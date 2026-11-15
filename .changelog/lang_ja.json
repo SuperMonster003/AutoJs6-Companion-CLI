@@ -1,0 +1,20 @@
+{
+  "changelog_label_hint": "ヒント",
+  "changelog_label_feature": "機能",
+  "changelog_label_fix": "修正",
+  "changelog_label_improvement": "改善",
+  "changelog_label_dependency": "依存関係",
+  "$data": {
+    "v1.0.0": {
+      "released_date": "2026/11/15",
+      "hint": [
+        "Node.js 22 以降が必要"
+      ],
+      "feature": [
+        "最初のリリース: `inspect` コマンドがコンパニオンパック (`.aj6pack`) を要約して検証します. zip の構造, `pack.json`, 各エントリのサイズと SHA-256, 設定アーカイブ, 同梱パッケージの署名証明書 (APK 署名ブロック v2 / v3) を確認し, AutoJs6 と同じ結論になります. `--json` と変わらない終了コードに対応し, 設定値は決して出力しません",
+        "`inspect --index` で公式プラグインインデックスと照合: 最新バージョン, インデックスにないプラグイン, 廃止されたパッケージ名の後継名",
+        "Node.js のライブラリとして利用可能: コンパニオンパックの読み取り, 検証, 書き出し, APK の署名証明書, adb 層 (端末情報, インストール失敗の理由, `content call`), 公式プラグインインデックスのクライアント (ミラー, ローカルキャッシュ, レジューム, SHA-256 の検証)"
+      ]
+    }
+  }
+}

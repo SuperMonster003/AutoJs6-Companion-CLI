@@ -1,0 +1,2 @@
+Performing Streamed Install
+adb: failed to install base.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package io.github.supermonster003.autojs6.plugin.pinyin4j signatures do not match newer version; ignoring!]

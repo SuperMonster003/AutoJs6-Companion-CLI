@@ -1,0 +1,1 @@
+adb: error: failed to copy 'pack.aj6pack' to '/sdcard/Android/data/org.autojs.autojs6/files/companion/inbox/pack.aj6pack': remote couldn't create file: Permission denied

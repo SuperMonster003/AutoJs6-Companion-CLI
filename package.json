@@ -1,0 +1,66 @@
+{
+  "name": "autojs6-companion",
+  "version": "1.0.0",
+  "description": "Command line tool for AutoJs6 companion packs (.aj6pack): inspect a pack and deploy it to devices over adb",
+  "keywords": [
+    "autojs6",
+    "companion",
+    "aj6pack",
+    "android",
+    "adb",
+    "plugins"
+  ],
+  "homepage": "https://github.com/SuperMonster003/AutoJs6-Companion-CLI#readme",
+  "bugs": {
+    "url": "https://github.com/SuperMonster003/AutoJs6-Companion-CLI/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SuperMonster003/AutoJs6-Companion-CLI.git"
+  },
+  "license": "MPL-2.0",
+  "author": "SuperMonster003",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "autojs6-companion": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    ".readme/README-*.md",
+    ".changelog/CHANGELOG-*.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "tsc -p tsconfig.json --noEmit && eslint .",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:online": "npm run build && node --test scripts/online-check.mjs",
+    "samples:sync": "node scripts/sync-samples.mjs",
+    "samples:check": "node scripts/sync-samples.mjs --check",
+    "docs:generate": "python .python/generate_markdown.py",
+    "docs:check": "python .python/generate_markdown.py --check",
+    "docs:test": "python -m unittest discover -s .python/tests",
+    "prepack": "npm run build",
+    "pack:check": "npm pack --dry-run"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.5",
+    "eslint": "10.14.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1"
+  }
+}

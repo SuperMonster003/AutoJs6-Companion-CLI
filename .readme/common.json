@@ -1,0 +1,23 @@
+{
+  "project_name": "AutoJs6 Companion CLI",
+  "repo_url": "https://github.com/SuperMonster003/AutoJs6-Companion-CLI",
+  "autojs6_url": "https://github.com/SuperMonster003/AutoJs6",
+  "format_url": "{{ autojs6_url }}/blob/master/docs/companion/pack-format-v1.md",
+  "index_url": "https://github.com/SuperMonster003/AutoJs6-Official-Plugins-Index",
+  "license_url": "{{ repo_url }}/blob/master/LICENSE",
+  "exit_codes": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "20",
+    "21",
+    "70"
+  ]
+}

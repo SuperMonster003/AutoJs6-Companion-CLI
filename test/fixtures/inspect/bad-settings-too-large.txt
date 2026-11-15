@@ -1,0 +1,3 @@
+pack bad-settings-too-large.aj6pack: 4155 bytes, 7 entries
+FAIL TOO_LARGE: pack.json: settings.sizeBytes is 16777217, more than 16777216
+structure: FAIL (1 problems)

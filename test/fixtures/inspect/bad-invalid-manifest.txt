@@ -1,0 +1,3 @@
+pack bad-invalid-manifest.aj6pack: 4147 bytes, 7 entries
+FAIL INVALID_MANIFEST: pack.json: host.versionCode is missing
+structure: FAIL (1 problems)

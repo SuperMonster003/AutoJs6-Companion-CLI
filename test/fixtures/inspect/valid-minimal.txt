@@ -1,0 +1,8 @@
+pack valid-minimal.aj6pack: 366 bytes, 1 entries
+manifest: autojs6-companion-pack v1, created 2026-11-14T21:00:00+08:00, name ""
+host: org.autojs.autojs6 6.8.1 (6641); device: XQ-AT72, API 31, arm64-v8a
+plugins: 0 (0 embedded, 0 manifest-only)
+settings: none
+permissions: none
+files: none
+structure: PASS (0 problems)

@@ -1,0 +1,1 @@
+Result: Bundle[{contract=1, json={"state":"running","items":[{"a":1},{"b":"x, y=z"}]}, taskId=7f3a}]

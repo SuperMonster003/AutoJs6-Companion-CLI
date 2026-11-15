@@ -1,0 +1,44 @@
+Activity Resolver Table:
+  Non-Data Actions:
+      org.autojs.plugin.action.WAKE:
+        55b141f io.github.supermonster003.autojs6.plugin.pinyin4j/.WakeActivity filter 6e3336c
+          Action: "org.autojs.plugin.action.WAKE"
+          Category: "android.intent.category.DEFAULT"
+
+Service Resolver Table:
+  Non-Data Actions:
+      org.autojs.plugin.PINYIN4J:
+        9effd35 io.github.supermonster003.autojs6.plugin.pinyin4j/.Pinyin4jPluginService filter 65325ca permission org.autojs.permission.PLUGIN
+          Action: "org.autojs.plugin.PINYIN4J"
+          Category: "pinyin4j"
+
+Domain verification status:
+
+Key Set Manager:
+  [io.github.supermonster003.autojs6.plugin.pinyin4j]
+      Signing KeySets: 94
+
+Packages:
+  Package [io.github.supermonster003.autojs6.plugin.pinyin4j] (643080a):
+    appId=10423
+    pkg=Package{8b9a87b io.github.supermonster003.autojs6.plugin.pinyin4j}
+    codePath=/data/app/~~oGMBCNOfzb4Rl7V3Xv2SDg==/io.github.supermonster003.autojs6.plugin.pinyin4j-jQZ5fGkhnkhuZto2aX4Zrw==
+    resourcePath=/data/app/~~oGMBCNOfzb4Rl7V3Xv2SDg==/io.github.supermonster003.autojs6.plugin.pinyin4j-jQZ5fGkhnkhuZto2aX4Zrw==
+    legacyNativeLibraryDir=/data/app/~~oGMBCNOfzb4Rl7V3Xv2SDg==/io.github.supermonster003.autojs6.plugin.pinyin4j-jQZ5fGkhnkhuZto2aX4Zrw==/lib
+    extractNativeLibs=false
+    primaryCpuAbi=null
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=9 minSdk=24 targetSdk=36
+    minExtensionVersions=[]
+    versionName=1.0.0
+    hiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=2
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    scannedAsStoppedSystemApp=false
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    timeStamp=2026-08-25 16:09:01

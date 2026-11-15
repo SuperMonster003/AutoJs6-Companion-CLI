@@ -1,0 +1,87 @@
+{
+  "$name": "日本語",
+  "text_current_lowercase": "現在",
+  "h2_languages": "言語 (Languages)",
+  "p_intro": "[AutoJs6]({{ autojs6_url }}) のコンパニオンパック (`.aj6pack`) を PC で扱うコマンドラインツールです. コンパニオンパックは AutoJs6 が書き出す 1 つのファイルで, 設定アーカイブ, プラグインのパッケージ (またはプラグインの一覧のみ), 任意で AutoJs6 本体のパッケージとスクリプトファイルを含み, 1 台の端末の構成をほかの端末へ複製するために使います. 本ツールは AutoJs6 がコンパニオンパックを読み込むときと同じ規則で, PC 上でパックを読み取り検証します.",
+  "p_status": "このバージョンは `inspect` コマンドと, ほかのプログラムから使えるライブラリ (パックの読み取りと検証, adb, 公式プラグインインデックス) を提供します. adb 経由で複数の端末へ一度に展開する `deploy` コマンドは開発中です. 1.0.0 はまだ npm に公開されていません.",
+  "h2_requirements": "要件",
+  "requirements": [
+    "Node.js 22 以降.",
+    "`inspect` はローカルファイルだけを読み, 端末は不要です. `--index` には公式プラグインインデックス (GitHub または jsDelivr のミラー) への接続が必要です.",
+    "ライブラリの adb 層には Android platform-tools (`adb`) が必要です. 環境変数 `AUTOJS6_COMPANION_ADB`, `ANDROID_HOME` / `ANDROID_SDK_ROOT` 配下の `platform-tools`, PATH, 一般的な SDK のインストール先の順に探します."
+  ],
+  "h2_install": "インストール",
+  "p_install": "npm に公開されるまではソースから使えます. このリポジトリをクローンし, `npm install` と `npm run build` を実行してから, `node dist/cli.js` または `npm link` で起動してください.",
+  "h2_usage": "使い方",
+  "usage_commands": [
+    "コンパニオンパック (.aj6pack) を要約して検証"
+  ],
+  "usage_options": [
+    "結果を JSON で出力",
+    "公式プラグインインデックスと照合 (最新バージョン, 廃止されたパッケージ名)",
+    "ヘルプを表示",
+    "バージョンを表示"
+  ],
+  "p_usage": "コマンドラインの出力は英語です. `--json` のフィールド名は安定しており, スクリプトやほかのツールから読み取れます.",
+  "h2_inspect": "`inspect` が検証する内容",
+  "inspect_checks": [
+    "zip の構造: ファイルの末尾にちょうど位置する終端レコードだけを受け付け, エントリはファイルの先頭から隙間なく並び, エントリ名は元のバイト列を UTF-8 として復号します. 切り詰められたファイル, データが付け足されたファイル, zip64, 暗号化, 分割アーカイブは拒否します.",
+    "`pack.json`: 最初のエントリでなければなりません. フィールドと型, エントリ名とその順序, 圧縮方式, 一覧にないエントリや欠けているエントリを検証します.",
+    "各エントリのサイズ, CRC, SHA-256 が `pack.json` と一致すること.",
+    "設定アーカイブ (`settings/archive.zip`): AutoJs6 が設定をインポートするときと同じ検証を行い, カテゴリとキー名だけを報告し, 値は読み出しません.",
+    "同梱パッケージの署名: APK 署名ブロック v2 / v3 から署名証明書を取り出し, その SHA-256 が AutoJs6 の公式証明書なら `official`, それ以外は `unofficial`, v2 / v3 ブロックがなければ `unverifiable` です. 展開時には後の 2 つを拒否します.",
+    "`--index`: 公式インデックスにある各プラグインの最新バージョン, インデックスにないプラグイン, 廃止されたパッケージ名の後継名."
+  ],
+  "p_inspect_output": "テキスト出力は, パックの要約, プラグイン表 (パッケージ名, バージョン, 入手元, ABI, 署名, `--index` 指定時はインデックスの状態), 設定アーカイブの検証結果, 警告と問題を順に示し, 最後の行は `structure: PASS` または `structure: FAIL` です. 問題コード (`HASH_MISMATCH`, `TRUNCATED` など) は AutoJs6 と [コンパニオンパックの形式]({{ format_url }}) と同じです.",
+  "h2_exit_codes": "終了コード",
+  "exit_table_headers": [
+    "終了コード",
+    "意味"
+  ],
+  "exit_meanings": [
+    "完了. `inspect`: 構造の検証に合格",
+    "検証に不合格: コンパニオンパックに問題がある",
+    "使い方の誤り: 不明なコマンドやオプション, 引数の不足",
+    "ローカルファイルを読み書きできない (パック, パッケージ)",
+    "adb が見つからない",
+    "端末が接続されていない",
+    "端末がこの PC の USB デバッグを許可していない",
+    "端末の準備ができていない (オフライン, USB の権限なし, recovery, bootloader)",
+    "端末の選択: 複数の端末があるのに `--serial` / `--all` がない, または不明なシリアル番号",
+    "その他の adb の失敗",
+    "公式インデックスに接続できない, または内容が不正",
+    "ダウンロードの失敗, またはインデックスとの不一致 (サイズ, SHA-256)",
+    "内部エラー (不具合です. 報告してください)"
+  ],
+  "p_exit_codes": "終了コードは変わらないため, スクリプトから利用できます. 10 - 15 と 21 は adb とダウンロードで使います (ライブラリと開発中の `deploy`).",
+  "h2_security": "セキュリティ",
+  "security_points": [
+    "設定値は決して出力しません. テキストと JSON の出力に含まれるのはカテゴリ名, キー名, 問題の説明だけです (設定アーカイブにはトークンなどの機密値が含まれることがあります).",
+    "公式と判定するのは APK ファイル自体の署名証明書だけです. `pack.json` に記録された署名ダイジェストは表示に使うだけで, 判定には使いません.",
+    "インデックスが使えないときも構造の検証結果は出力し, 終了コードだけを 20 にします. インデックスが構造の検証結果を変えることはありません.",
+    "ダウンロードしたパッケージはインデックスにあるサイズと SHA-256 で検証し, 一致しないファイルは残しません."
+  ],
+  "h2_library": "ライブラリとして使う",
+  "p_library": "Node.js のプログラムから `import { ... } from 'autojs6-companion'` で同じ実装を使えます (型定義を同梱):",
+  "library_modules": [
+    "パックの読み取りと検証: `inspectFile`, `inspectSource`, `extractEntry` (エントリを 1 つ検証付きで取り出す), `writePack` (コンパニオンパックを書き出す), `decodeManifest` / `encodeManifest`.",
+    "署名: `readApkSigners`, `checkApkSignature`.",
+    "adb: `Adb` (adb の検出, 端末の一覧, 端末情報, インストール済みパッケージとバージョン, インストールと失敗理由の解析 (MIUI / HyperOS の USB インストール制限の案内を含む), プッシュ, `content call`).",
+    "公式プラグインインデックス: `IndexClient` (パッケージ名, versionCode, ABI によるリリースマニフェストとパッケージの URL, ミラー, ローカルキャッシュ, 最新バージョン, 廃止されたパッケージ名) と `downloadPackage` (レジューム, SHA-256 の検証)."
+  ],
+  "h2_development": "開発",
+  "text_lint_comment": "型チェックと ESLint",
+  "text_test_comment": "ビルドして単体テストを実行",
+  "p_tests": "単体テストに端末やネットワークは不要です. adb 層は記録した adb の出力 (`test/fixtures/adb/`) で, インデックスクライアントはローカルの偽サーバーでテストします. `npm run test:online` は実際の公式インデックスから小さなプラグインをダウンロードし, SHA-256 と公式署名を確認します.",
+  "p_samples": "`test/fixtures/samples/` は AutoJs6 リポジトリの `tools/companion/samples/` にあるサンプルパックのコピーと, それらに対する AutoJs6 の `pack_inspect.py` の結果です. テストは本ツールが同じ結論になることを求めます. サンプルが更新されたら, AutoJs6 リポジトリをこのリポジトリの隣に置いて `npm run samples:sync` で再コピーしてください. `npm run samples:check` は一致しているかを確認するだけです.",
+  "h3_documentation": "多言語ドキュメント",
+  "p_documentation": "ドキュメントの保守には Python 3.10 以降が必要です. 追加の Python パッケージは不要です. `.readme/` と `.changelog/` の JSON ファイルが全 10 言語の唯一の原稿です. 原稿と共通テンプレートを編集してから Markdown を再生成してください. 生成ファイルは直接編集しません. `.readme/common.json` は共通リンクと終了コードを管理します. `package.json` はパッケージ名と, 最新の変更履歴と照合するバージョンを提供します.",
+  "p_documentation_commands": "ドキュメントの生成, 書き込みを行わない検証, 検証処理のテスト (Windows では `python` の代わりに `py` も使用可能)",
+  "p_documentation_check": "`npm run docs:generate`, `npm run docs:check`, `npm run docs:test` でも実行できます. CI は Ubuntu と Windows で言語ファイルの集合, キーとリストの長さ, リリース日とバージョン, ASCII 句読点, 未置換のプレースホルダー, 生成ファイルの不足, 不一致, 余分なファイルを検証します. 各言語の出力は `.readme/README-<code>.md` と `.changelog/CHANGELOG-<code>.md` です. ルートの `README.md` は簡体字中国語版と同期します. 各言語の README と変更履歴はそれぞれのディレクトリにのみ保存します. npm パッケージには全言語の生成ドキュメントが含まれます.",
+  "h2_changelog": "変更履歴",
+  "text_full_changelog": "すべての変更履歴",
+  "h2_license": "ライセンス",
+  "h2_links": "リンク",
+  "text_format_link": "コンパニオンパックの形式 v1",
+  "text_index_link": "公式プラグインインデックス"
+}

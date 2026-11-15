@@ -1,0 +1,87 @@
+{
+  "$name": "Français",
+  "text_current_lowercase": "actuel",
+  "h2_languages": "Langues",
+  "p_intro": "Outil en ligne de commande pour les packs compagnons (`.aj6pack`) d'[AutoJs6]({{ autojs6_url }}) sur l'ordinateur. Un pack compagnon est un fichier unique exporté par AutoJs6: il contient une archive des paramètres, les paquets des plugins (ou seulement la liste des plugins), et en option le paquet d'AutoJs6 et des fichiers de scripts, afin de copier la configuration d'un appareil sur d'autres. Cet outil lit et vérifie les packs compagnons sur l'ordinateur avec les mêmes règles qu'AutoJs6 lorsqu'il en lit un.",
+  "p_status": "Cette version fournit la commande `inspect` et une bibliothèque pour d'autres programmes (lecture et vérification des packs, adb, index officiel des plugins). La commande `deploy`, qui configure plusieurs appareils à la fois via adb, est en cours de développement. La version 1.0.0 n'est pas encore publiée sur npm.",
+  "h2_requirements": "Prérequis",
+  "requirements": [
+    "Node.js 22 ou ultérieur.",
+    "`inspect` ne lit que des fichiers locaux et ne nécessite aucun appareil; `--index` nécessite l'accès à l'index officiel des plugins (GitHub ou les miroirs jsDelivr).",
+    "La couche adb de la bibliothèque nécessite Android platform-tools (`adb`): elle cherche dans l'ordre la variable d'environnement `AUTOJS6_COMPANION_ADB`, `platform-tools` sous `ANDROID_HOME` / `ANDROID_SDK_ROOT`, le PATH et les emplacements habituels du SDK."
+  ],
+  "h2_install": "Installation",
+  "p_install": "En attendant la publication sur npm, utilisez-le depuis les sources: clonez ce dépôt, exécutez `npm install` puis `npm run build`, et lancez `node dist/cli.js` ou `npm link`.",
+  "h2_usage": "Utilisation",
+  "usage_commands": [
+    "Résumer et vérifier un pack compagnon (.aj6pack)"
+  ],
+  "usage_options": [
+    "Afficher le résultat en JSON",
+    "Comparer avec l'index officiel des plugins (dernières versions, noms retirés)",
+    "Afficher l'aide",
+    "Afficher la version"
+  ],
+  "p_usage": "La ligne de commande affiche ses messages en anglais. Les noms des champs de `--json` sont stables, pour les scripts et les autres outils.",
+  "h2_inspect": "Ce que vérifie `inspect`",
+  "inspect_checks": [
+    "La structure zip: seul un enregistrement de fin placé exactement en fin de fichier est accepté, les entrées se suivent sans espace depuis le début du fichier et leurs noms sont décodés en UTF-8 à partir des octets bruts; les fichiers tronqués ou suivis de données, zip64, le chiffrement et les archives en plusieurs volumes sont refusés.",
+    "`pack.json`: ce doit être la première entrée; ses champs et types, les noms des entrées et leur ordre, les méthodes de compression, ainsi que les entrées non listées ou manquantes.",
+    "La taille, le CRC et le SHA-256 de chaque entrée correspondent à `pack.json`.",
+    "L'archive des paramètres (`settings/archive.zip`): les mêmes vérifications qu'AutoJs6 lors de l'importation des paramètres, en signalant uniquement les catégories et les noms des clés, jamais les valeurs.",
+    "Les signatures des paquets inclus: le certificat de signature est lu dans le bloc APK Signature Scheme v2 / v3; `official` si son SHA-256 est un certificat officiel d'AutoJs6, `unofficial` sinon, `unverifiable` en l'absence de bloc v2 / v3. Le déploiement refuse ces deux derniers cas.",
+    "`--index`: la dernière version de chaque plugin dans l'index officiel, les plugins absents de l'index et le remplaçant des noms de paquet retirés."
+  ],
+  "p_inspect_output": "La sortie texte présente le résumé du pack, un tableau des plugins (nom du paquet, version, origine, ABI, signature et, avec `--index`, l'état dans l'index), le résultat des vérifications de l'archive des paramètres, les avertissements et les problèmes, et se termine par `structure: PASS` ou `structure: FAIL`. Les codes de problème (par exemple `HASH_MISMATCH` ou `TRUNCATED`) sont ceux d'AutoJs6 et du [format des packs compagnons]({{ format_url }}).",
+  "h2_exit_codes": "Codes de sortie",
+  "exit_table_headers": [
+    "Code",
+    "Signification"
+  ],
+  "exit_meanings": [
+    "Terminé; `inspect`: la vérification de la structure a réussi",
+    "Une vérification a échoué: le pack compagnon présente des problèmes",
+    "Utilisation: commande ou option inconnue, argument manquant",
+    "Un fichier local ne peut être ni lu ni écrit (le pack, un paquet)",
+    "adb introuvable",
+    "Aucun appareil connecté",
+    "L'appareil n'a pas autorisé cet ordinateur pour le débogage USB",
+    "L'appareil n'est pas prêt (hors ligne, pas d'autorisation USB, recovery, bootloader)",
+    "Choix de l'appareil: plusieurs appareils sans `--serial` / `--all`, ou numéro de série inconnu",
+    "Autre échec d'adb",
+    "L'index officiel est inaccessible ou mal formé",
+    "Un téléchargement a échoué ou ne correspond pas à l'index (taille, SHA-256)",
+    "Erreur interne (un bogue: merci de le signaler)"
+  ],
+  "p_exit_codes": "Les codes de sortie sont stables et les scripts peuvent s'y fier. Les codes 10 à 15 et 21 servent à adb et aux téléchargements (la bibliothèque et la commande `deploy` en développement).",
+  "h2_security": "Sécurité",
+  "security_points": [
+    "Les valeurs des paramètres ne sont jamais affichées: les sorties texte et JSON ne contiennent que les noms des catégories, les noms des clés et la description des problèmes (une archive des paramètres peut contenir des jetons et d'autres secrets).",
+    "Seul le certificat de signature du fichier APK lui-même compte comme officiel; l'empreinte du signataire enregistrée dans `pack.json` est affichée, jamais utilisée comme preuve.",
+    "Si l'index est indisponible, le résultat de la structure est tout de même donné et seul le code de sortie devient 20; l'index ne modifie jamais le résultat de la structure.",
+    "Les paquets téléchargés sont vérifiés avec la taille et le SHA-256 indiqués par l'index; un fichier qui ne correspond pas n'est pas conservé."
+  ],
+  "h2_library": "Utilisation comme bibliothèque",
+  "p_library": "Les programmes Node.js peuvent utiliser la même implémentation avec `import { ... } from 'autojs6-companion'` (les déclarations de types sont incluses):",
+  "library_modules": [
+    "Lecture et vérification des packs: `inspectFile`, `inspectSource`, `extractEntry` (extrait une entrée avec ses vérifications), `writePack` (écrit un pack compagnon), `decodeManifest` / `encodeManifest`.",
+    "Signatures: `readApkSigners`, `checkApkSignature`.",
+    "adb: `Adb` (localise adb, liste les appareils, lit les informations de l'appareil, les paquets installés et leurs versions, installe et explique les échecs (y compris la restriction d'installation USB de MIUI / HyperOS), envoie des fichiers, `content call`).",
+    "Index officiel des plugins: `IndexClient` (manifestes de version et adresses des paquets par nom de paquet, versionCode et ABI, miroirs, cache local, dernières versions, noms retirés) et `downloadPackage` (reprise, vérification SHA-256)."
+  ],
+  "h2_development": "Développement",
+  "text_lint_comment": "vérification des types et ESLint",
+  "text_test_comment": "compile et exécute les tests unitaires",
+  "p_tests": "Les tests unitaires ne nécessitent ni appareil ni réseau: la couche adb est testée avec des sorties adb enregistrées (`test/fixtures/adb/`), le client de l'index avec un faux serveur local. `npm run test:online` télécharge un petit plugin depuis le véritable index officiel et vérifie son SHA-256 et sa signature officielle.",
+  "p_samples": "`test/fixtures/samples/` contient des copies des packs d'exemple de `tools/companion/samples/` du dépôt AutoJs6, avec les résultats du `pack_inspect.py` d'AutoJs6 pour ces packs; les tests exigent que cet outil parvienne aux mêmes résultats. Lorsque les exemples changent, exécutez `npm run samples:sync` avec le dépôt AutoJs6 placé à côté de celui-ci pour les recopier; `npm run samples:check` vérifie seulement que les deux concordent.",
+  "h3_documentation": "Documentation multilingue",
+  "p_documentation": "La maintenance de la documentation nécessite Python 3.10 ou ultérieur, sans paquet Python supplémentaire. Les fichiers JSON de `.readme/` et `.changelog/` constituent la source unique des dix langues. Modifiez ces sources et les modèles communs, puis régénérez les fichiers Markdown. Ne modifiez pas les fichiers générés à la main. `.readme/common.json` centralise les liens et les codes de sortie; `package.json` fournit le nom du paquet et la version à comparer à la dernière entrée du journal.",
+  "p_documentation_commands": "Générer la documentation, la vérifier sans écriture et tester le validateur (sous Windows, `py` peut remplacer `python`)",
+  "p_documentation_check": "Les mêmes commandes sont disponibles via `npm run docs:generate`, `npm run docs:check` et `npm run docs:test`. La CI vérifie les fichiers de langue, les clés et longueurs des listes, les dates et versions, la ponctuation ASCII, les variables non remplacées et les fichiers générés manquants, périmés ou orphelins sur Ubuntu et Windows. Chaque langue produit `.readme/README-<code>.md` et `.changelog/CHANGELOG-<code>.md`. Le `README.md` racine reprend le chinois simplifié; les README et journaux localisés restent dans leurs répertoires respectifs. Le paquet npm inclut tous les documents générés.",
+  "h2_changelog": "Journal des modifications",
+  "text_full_changelog": "Journal complet",
+  "h2_license": "Licence",
+  "h2_links": "Liens",
+  "text_format_link": "Format des packs compagnons v1",
+  "text_index_link": "Index officiel des plugins"
+}

@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.aj6pack binary
+*.apk binary
+*.zip binary
+*.bin binary
+# Recorded adb output keeps its line endings (adb on Windows writes CRLF).
+test/fixtures/adb/*.txt -text

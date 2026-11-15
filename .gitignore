@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.tgz
+build/
+.idea/
+__pycache__/
+.bak/
+# Downloads of the online check and other local caches.
+.cache/
+
+# Local agent instruction files stay out of the repository.
+AGENTS.md
+CLAUDE.md

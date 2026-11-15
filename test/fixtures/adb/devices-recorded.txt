@@ -1,0 +1,8 @@
+List of devices attached
+63751f63               device product:OPD2413 model:OPD2413 device:OP615EL1 transport_id:5
+968e9f18               device product:liuqin model:23046RP50C device:liuqin transport_id:3
+BH900ASK9E             device product:G8441 model:G8441 device:G8441 transport_id:2
+QV710AF65F             device product:XQ-AT72_CN model:XQ_AT72 device:XQ-AT72 transport_id:4
+bek749scrwv4wo8h       device product:earth model:22120RN86C device:earth transport_id:1
+emulator-5612          device product:sdk_gphone64_x86_64 model:sdk_gphone64_x86_64 device:emu64xa transport_id:20
+

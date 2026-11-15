@@ -1,0 +1,3 @@
+pack bad-manifest-too-large.aj6pack: 5342 bytes, 7 entries
+FAIL TOO_LARGE: pack.json is larger than 1048576 bytes
+structure: FAIL (1 problems)

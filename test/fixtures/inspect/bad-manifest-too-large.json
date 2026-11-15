@@ -1,0 +1,19 @@
+{
+  "pack": "bad-manifest-too-large.aj6pack",
+  "bytes": 5342,
+  "entries": 7,
+  "formatVersion": null,
+  "plugins": [],
+  "settings": null,
+  "permissions": 0,
+  "files": 0,
+  "warnings": [],
+  "problems": [
+    {
+      "code": "TOO_LARGE",
+      "message": "pack.json is larger than 1048576 bytes"
+    }
+  ],
+  "structure": "FAIL",
+  "packages": []
+}

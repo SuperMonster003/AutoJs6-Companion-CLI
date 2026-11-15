@@ -1,0 +1,19 @@
+{
+  "pack": "bad-settings-too-large.aj6pack",
+  "bytes": 4155,
+  "entries": 7,
+  "formatVersion": null,
+  "plugins": [],
+  "settings": null,
+  "permissions": 0,
+  "files": 0,
+  "warnings": [],
+  "problems": [
+    {
+      "code": "TOO_LARGE",
+      "message": "pack.json: settings.sizeBytes is 16777217, more than 16777216"
+    }
+  ],
+  "structure": "FAIL",
+  "packages": []
+}

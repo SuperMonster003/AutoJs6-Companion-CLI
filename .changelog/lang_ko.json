@@ -1,0 +1,20 @@
+{
+  "changelog_label_hint": "힌트",
+  "changelog_label_feature": "기능",
+  "changelog_label_fix": "수정",
+  "changelog_label_improvement": "개선",
+  "changelog_label_dependency": "의존성",
+  "$data": {
+    "v1.0.0": {
+      "released_date": "2026/11/15",
+      "hint": [
+        "Node.js 22 이상 필요"
+      ],
+      "feature": [
+        "첫 릴리스: `inspect` 명령이 컴패니언 팩 (`.aj6pack`)을 요약하고 검사합니다. zip 구조, `pack.json`, 각 항목의 크기와 SHA-256, 설정 아카이브, 포함된 패키지의 서명 인증서 (APK 서명 블록 v2 / v3)를 확인하며 AutoJs6와 같은 결론을 냅니다. `--json`과 바뀌지 않는 종료 코드를 지원하고 설정 값은 절대 출력하지 않습니다",
+        "`inspect --index`로 공식 플러그인 인덱스와 비교: 최신 버전, 인덱스에 없는 플러그인, 폐기된 패키지 이름의 대체 이름",
+        "Node.js 라이브러리로 사용 가능: 컴패니언 팩 읽기, 검사, 쓰기, APK 서명 인증서, adb 계층 (기기 정보, 설치 실패 원인, `content call`), 공식 플러그인 인덱스 클라이언트 (미러, 로컬 캐시, 이어받기, SHA-256 검사)"
+      ]
+    }
+  }
+}

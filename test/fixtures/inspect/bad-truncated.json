@@ -1,0 +1,19 @@
+{
+  "pack": "bad-truncated.aj6pack",
+  "bytes": 3051,
+  "entries": 0,
+  "formatVersion": null,
+  "plugins": [],
+  "settings": null,
+  "permissions": 0,
+  "files": 0,
+  "warnings": [],
+  "problems": [
+    {
+      "code": "TRUNCATED",
+      "message": "the pack ends before its end of central directory record"
+    }
+  ],
+  "structure": "FAIL",
+  "packages": []
+}

@@ -1,0 +1,20 @@
+{
+  "changelog_label_hint": "提示",
+  "changelog_label_feature": "新增",
+  "changelog_label_fix": "修復",
+  "changelog_label_improvement": "優化",
+  "changelog_label_dependency": "依賴",
+  "$data": {
+    "v1.0.0": {
+      "released_date": "2026/11/15",
+      "hint": [
+        "需要 Node.js 22 或更新版本"
+      ],
+      "feature": [
+        "首個版本: `inspect` 命令匯總並校驗伴生包 (`.aj6pack`): zip 結構, `pack.json`, 各條目的大小與 SHA-256, 設定歸檔, 以及內嵌安裝包的簽名證書 (APK 簽名區塊 v2 / v3); 結論與 AutoJs6 一致, 支援 `--json`, 結束代碼保持穩定, 從不列印設定值",
+        "`inspect --index` 與官方插件索引比對: 最新版本, 不在索引中的插件, 已退役套件名稱的替代名稱",
+        "可作為 Node.js 程式庫使用: 讀取, 校驗與寫出伴生包, APK 簽名證書, adb 層 (裝置資訊, 安裝失敗原因, `content call`), 官方插件索引用戶端 (鏡像, 本機快取, 斷點續傳, SHA-256 校驗)"
+      ]
+    }
+  }
+}

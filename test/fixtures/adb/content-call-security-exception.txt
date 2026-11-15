@@ -1,0 +1,4 @@
+Error while accessing provider:org.autojs.autojs6.companion
+java.lang.SecurityException: only the shell or root may call org.autojs.autojs6.companion
+	at android.os.Parcel.createExceptionOrNull(Parcel.java:3069)
+	at com.android.commands.content.Content.main(Content.java:735)

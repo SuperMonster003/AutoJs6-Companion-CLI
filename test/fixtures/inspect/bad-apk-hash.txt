@@ -1,0 +1,15 @@
+pack bad-apk-hash.aj6pack: 4152 bytes, 7 entries
+manifest: autojs6-companion-pack v1, created 2026-11-14T21:00:00+08:00, name "sample"
+host: org.autojs.autojs6 6.8.1 (6641), embedded package 436 bytes; device: XQ-AT72, API 31, arm64-v8a, armeabi-v7a, armeabi
+plugins: 3 (2 embedded, 1 manifest-only)
+  PACKAGE                                                         VERSION       SOURCE              ABIS            SIGNATURE
+  io.github.supermonster003.autojs6.plugin.three.setup.installer  1.2.2 (149)   embedded 316 bytes  no native code  unverifiable
+  io.github.supermonster003.autojs6.plugin.ace.editor             2.49.0 (393)  embedded 376 bytes  arm64-v8a       not checked
+  io.github.supermonster003.autojs6.plugin.pinyin4j               1.4.0 (40)    manifest-only       no native code  -
+settings: 2 categories, 0 plugins, plain; 778 bytes; archive checks: 2 categories, 0 plugins, PASS
+permissions: 2 entries, accessibility service on
+files: 2 (322 bytes), policy hint skip
+AutoJs6 package: host/autojs6-v6.8.1-arm64-v8a.apk, signature unverifiable
+FAIL HASH_MISMATCH: plugins/io.github.supermonster003.autojs6.plugin.ace.editor/base.apk has another SHA-256 than pack.json lists
+signatures: 2 embedded package(s) not official or not verifiable; deploy refuses them (D4, R3)
+structure: FAIL (1 problems)

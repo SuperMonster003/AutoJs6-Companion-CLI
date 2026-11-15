@@ -1,0 +1,20 @@
+{
+  "changelog_label_hint": "提示",
+  "changelog_label_feature": "新增",
+  "changelog_label_fix": "修复",
+  "changelog_label_improvement": "优化",
+  "changelog_label_dependency": "依赖",
+  "$data": {
+    "v1.0.0": {
+      "released_date": "2026/11/15",
+      "hint": [
+        "需要 Node.js 22 或更新版本"
+      ],
+      "feature": [
+        "首个版本: `inspect` 命令汇总并校验伴生包 (`.aj6pack`): zip 结构, `pack.json`, 各条目的大小与 SHA-256, 设置归档, 以及内嵌安装包的签名证书 (APK 签名块 v2 / v3); 结论与 AutoJs6 一致, 支持 `--json`, 退出码保持稳定, 从不打印设置值",
+        "`inspect --index` 与官方插件索引比对: 最新版本, 不在索引中的插件, 已退役包名的替代包名",
+        "可作为 Node.js 库使用: 读取, 校验与写出伴生包, APK 签名证书, adb 层 (设备事实, 安装失败原因, `content call`), 官方插件索引客户端 (镜像, 本地缓存, 断点续传, SHA-256 校验)"
+      ]
+    }
+  }
+}

@@ -1,0 +1,3 @@
+pack bad-settings-archive-only.aj6pack: 778 bytes, 3 entries
+FAIL MANIFEST_NOT_FIRST: the first entry is 'manifest.json', not pack.json: the file is not a companion pack
+structure: FAIL (1 problems)

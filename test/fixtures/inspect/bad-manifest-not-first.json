@@ -1,0 +1,19 @@
+{
+  "pack": "bad-manifest-not-first.aj6pack",
+  "bytes": 4152,
+  "entries": 7,
+  "formatVersion": null,
+  "plugins": [],
+  "settings": null,
+  "permissions": 0,
+  "files": 0,
+  "warnings": [],
+  "problems": [
+    {
+      "code": "MANIFEST_NOT_FIRST",
+      "message": "the first entry is 'settings/archive.zip', not pack.json: the file is not a companion pack"
+    }
+  ],
+  "structure": "FAIL",
+  "packages": []
+}

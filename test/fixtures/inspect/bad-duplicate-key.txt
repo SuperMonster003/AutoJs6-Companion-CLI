@@ -1,0 +1,3 @@
+pack bad-duplicate-key.aj6pack: 4157 bytes, 7 entries
+FAIL INVALID_MANIFEST: pack.json: Duplicate key "name"
+structure: FAIL (1 problems)

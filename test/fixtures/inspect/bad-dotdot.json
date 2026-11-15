@@ -1,0 +1,75 @@
+{
+  "pack": "bad-dotdot.aj6pack",
+  "bytes": 4270,
+  "entries": 8,
+  "formatVersion": 1,
+  "plugins": [
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+      "versionCode": 149,
+      "embedded": true
+    },
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+      "versionCode": 393,
+      "embedded": true
+    },
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+      "versionCode": 40,
+      "embedded": false
+    }
+  ],
+  "settings": {
+    "categories": 2,
+    "plugins": 0,
+    "sealed": false,
+    "passwordSlot": false,
+    "sizeBytes": 778
+  },
+  "permissions": 2,
+  "files": 2,
+  "warnings": [],
+  "problems": [
+    {
+      "code": "BAD_ENTRY_NAME",
+      "message": "'files/../evil.js' is not an entry name of the format"
+    }
+  ],
+  "structure": "FAIL",
+  "packages": [
+    {
+      "entry": "host/autojs6-v6.8.1-arm64-v8a.apk",
+      "kind": "host",
+      "packageName": "org.autojs.autojs6",
+      "signature": {
+        "status": "unverifiable",
+        "scheme": null,
+        "signerSha256": [],
+        "reason": "no APK Signature Scheme v2 / v3 block"
+      }
+    },
+    {
+      "entry": "plugins/io.github.supermonster003.autojs6.plugin.three.setup.installer/base.apk",
+      "kind": "plugin",
+      "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+      "signature": {
+        "status": "unverifiable",
+        "scheme": null,
+        "signerSha256": [],
+        "reason": "no APK Signature Scheme v2 / v3 block"
+      }
+    },
+    {
+      "entry": "plugins/io.github.supermonster003.autojs6.plugin.ace.editor/base.apk",
+      "kind": "plugin",
+      "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+      "signature": {
+        "status": "unverifiable",
+        "scheme": null,
+        "signerSha256": [],
+        "reason": "no APK Signature Scheme v2 / v3 block"
+      }
+    }
+  ]
+}

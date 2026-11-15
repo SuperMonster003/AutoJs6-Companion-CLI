@@ -1,0 +1,20 @@
+{
+  "changelog_label_hint": "Hint",
+  "changelog_label_feature": "Feature",
+  "changelog_label_fix": "Fix",
+  "changelog_label_improvement": "Improvement",
+  "changelog_label_dependency": "Dependency",
+  "$data": {
+    "v1.0.0": {
+      "released_date": "2026/11/15",
+      "hint": [
+        "Requires Node.js 22 or newer"
+      ],
+      "feature": [
+        "First release: the `inspect` command summarizes and checks a companion pack (`.aj6pack`): the zip structure, `pack.json`, the size and SHA-256 of each entry, the settings archive and the signing certificates of the packages inside (APK Signature Scheme v2 / v3 block); it reaches the same results as AutoJs6, offers `--json` and stable exit statuses, and never prints setting values",
+        "`inspect --index` compares with the official plugin index: latest versions, plugins missing from the index, the replacement of retired package names",
+        "Usable as a Node.js library: reading, checking and writing companion packs, APK signing certificates, an adb layer (device facts, install failure reasons, `content call`) and a client of the official plugin index (mirrors, local cache, resumable downloads, SHA-256 checks)"
+      ]
+    }
+  }
+}

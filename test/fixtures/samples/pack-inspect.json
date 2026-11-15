@@ -1,0 +1,766 @@
+{
+  "note": "Written by scripts/sync-samples.mjs: the output of tools/companion/pack_inspect.py --json for each sample.",
+  "source": {
+    "repository": "AutoJs6",
+    "commit": "8d0c9a19e6ea7fc2779499792ac4a9a89ff6cf47",
+    "dirty": false
+  },
+  "results": {
+    "bad-absolute.aj6pack": {
+      "pack": "bad-absolute.aj6pack",
+      "bytes": 4262,
+      "entries": 8,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "BAD_ENTRY_NAME",
+          "message": "'/etc/evil.js' is not an entry name of the format"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-apk-hash.aj6pack": {
+      "pack": "bad-apk-hash.aj6pack",
+      "bytes": 4152,
+      "entries": 7,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "HASH_MISMATCH",
+          "message": "plugins/io.github.supermonster003.autojs6.plugin.ace.editor/base.apk has another SHA-256 than pack.json lists"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-backslash.aj6pack": {
+      "pack": "bad-backslash.aj6pack",
+      "bytes": 4264,
+      "entries": 8,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "BAD_ENTRY_NAME",
+          "message": "'files\\\\evil.js' is not an entry name of the format"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-compression.aj6pack": {
+      "pack": "bad-compression.aj6pack",
+      "bytes": 3916,
+      "entries": 7,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "BAD_COMPRESSION",
+          "message": "plugins/io.github.supermonster003.autojs6.plugin.ace.editor/base.apk is compressed, the format stores it (section 2.1)"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-crc.aj6pack": {
+      "pack": "bad-crc.aj6pack",
+      "bytes": 4152,
+      "entries": 7,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "CORRUPT",
+          "message": "damaged zip data in plugins/io.github.supermonster003.autojs6.plugin.ace.editor/base.apk: Bad CRC-32 for file 'plugins/io.github.supermonster003.autojs6.plugin.ace.editor/base.apk'"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-dotdot.aj6pack": {
+      "pack": "bad-dotdot.aj6pack",
+      "bytes": 4270,
+      "entries": 8,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "BAD_ENTRY_NAME",
+          "message": "'files/../evil.js' is not an entry name of the format"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-duplicate-entry.aj6pack": {
+      "pack": "bad-duplicate-entry.aj6pack",
+      "bytes": 5046,
+      "entries": 8,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "DUPLICATE_ENTRY",
+          "message": "settings/archive.zip is in the pack more than once"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-duplicate-key.aj6pack": {
+      "pack": "bad-duplicate-key.aj6pack",
+      "bytes": 4157,
+      "entries": 7,
+      "formatVersion": null,
+      "plugins": [],
+      "settings": null,
+      "permissions": 0,
+      "files": 0,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "INVALID_MANIFEST",
+          "message": "pack.json: Duplicate key \"name\""
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-entry-order.aj6pack": {
+      "pack": "bad-entry-order.aj6pack",
+      "bytes": 4152,
+      "entries": 7,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "ENTRY_ORDER",
+          "message": "plugins/io.github.supermonster003.autojs6.plugin.three.setup.installer/base.apk comes after an entry of file (section 2.1)"
+        },
+        {
+          "code": "ENTRY_ORDER",
+          "message": "plugins/io.github.supermonster003.autojs6.plugin.ace.editor/base.apk comes after an entry of file (section 2.1)"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-file-hash.aj6pack": {
+      "pack": "bad-file-hash.aj6pack",
+      "bytes": 4152,
+      "entries": 7,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "HASH_MISMATCH",
+          "message": "files/projects/demo/main.js has another SHA-256 than pack.json lists"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-invalid-manifest.aj6pack": {
+      "pack": "bad-invalid-manifest.aj6pack",
+      "bytes": 4147,
+      "entries": 7,
+      "formatVersion": null,
+      "plugins": [],
+      "settings": null,
+      "permissions": 0,
+      "files": 0,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "INVALID_MANIFEST",
+          "message": "pack.json: host.versionCode is missing"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-manifest-not-first.aj6pack": {
+      "pack": "bad-manifest-not-first.aj6pack",
+      "bytes": 4152,
+      "entries": 7,
+      "formatVersion": null,
+      "plugins": [],
+      "settings": null,
+      "permissions": 0,
+      "files": 0,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "MANIFEST_NOT_FIRST",
+          "message": "the first entry is 'settings/archive.zip', not pack.json: the file is not a companion pack"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-manifest-too-large.aj6pack": {
+      "pack": "bad-manifest-too-large.aj6pack",
+      "bytes": 5342,
+      "entries": 7,
+      "formatVersion": null,
+      "plugins": [],
+      "settings": null,
+      "permissions": 0,
+      "files": 0,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "TOO_LARGE",
+          "message": "pack.json is larger than 1048576 bytes"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-missing-entry.aj6pack": {
+      "pack": "bad-missing-entry.aj6pack",
+      "bytes": 3564,
+      "entries": 6,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "MISSING_ENTRY",
+          "message": "plugins/io.github.supermonster003.autojs6.plugin.ace.editor/base.apk is listed but missing"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-not-a-zip.aj6pack": {
+      "pack": "bad-not-a-zip.aj6pack",
+      "bytes": 29,
+      "entries": 0,
+      "formatVersion": null,
+      "plugins": [],
+      "settings": null,
+      "permissions": 0,
+      "files": 0,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "NOT_A_ZIP",
+          "message": "not a zip"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-settings-archive-only.aj6pack": {
+      "pack": "bad-settings-archive-only.aj6pack",
+      "bytes": 778,
+      "entries": 3,
+      "formatVersion": null,
+      "plugins": [],
+      "settings": null,
+      "permissions": 0,
+      "files": 0,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "MANIFEST_NOT_FIRST",
+          "message": "the first entry is 'manifest.json', not pack.json: the file is not a companion pack"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-settings-archive.aj6pack": {
+      "pack": "bad-settings-archive.aj6pack",
+      "bytes": 4150,
+      "entries": 7,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 775
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "INVALID_SETTINGS",
+          "message": "settings/archive.zip: format is 'other-format', not 'autojs6-settings'"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-settings-too-large.aj6pack": {
+      "pack": "bad-settings-too-large.aj6pack",
+      "bytes": 4155,
+      "entries": 7,
+      "formatVersion": null,
+      "plugins": [],
+      "settings": null,
+      "permissions": 0,
+      "files": 0,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "TOO_LARGE",
+          "message": "pack.json: settings.sizeBytes is 16777217, more than 16777216"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-size-mismatch.aj6pack": {
+      "pack": "bad-size-mismatch.aj6pack",
+      "bytes": 4155,
+      "entries": 7,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "SIZE_MISMATCH",
+          "message": "files/projects/demo/main.js has 267 bytes, pack.json lists 264"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-truncated.aj6pack": {
+      "pack": "bad-truncated.aj6pack",
+      "bytes": 3051,
+      "entries": 0,
+      "formatVersion": null,
+      "plugins": [],
+      "settings": null,
+      "permissions": 0,
+      "files": 0,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "TRUNCATED",
+          "message": "the pack ends before its end of central directory record"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "bad-unlisted-entry.aj6pack": {
+      "pack": "bad-unlisted-entry.aj6pack",
+      "bytes": 4295,
+      "entries": 8,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [
+        {
+          "code": "UNLISTED_ENTRY",
+          "message": "pack.json does not list files/projects/demo/extra.js"
+        }
+      ],
+      "structure": "FAIL"
+    },
+    "valid-full.aj6pack": {
+      "pack": "valid-full.aj6pack",
+      "bytes": 4152,
+      "entries": 7,
+      "formatVersion": 1,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [],
+      "problems": [],
+      "structure": "PASS"
+    },
+    "valid-minimal.aj6pack": {
+      "pack": "valid-minimal.aj6pack",
+      "bytes": 366,
+      "entries": 1,
+      "formatVersion": 1,
+      "plugins": [],
+      "settings": null,
+      "permissions": 0,
+      "files": 0,
+      "warnings": [],
+      "problems": [],
+      "structure": "PASS"
+    },
+    "valid-newer-format.aj6pack": {
+      "pack": "valid-newer-format.aj6pack",
+      "bytes": 4184,
+      "entries": 7,
+      "formatVersion": 2,
+      "plugins": [
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+          "versionCode": 149,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+          "versionCode": 393,
+          "embedded": true
+        },
+        {
+          "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+          "versionCode": 40,
+          "embedded": false
+        }
+      ],
+      "settings": {
+        "categories": 2,
+        "plugins": 0,
+        "sealed": false,
+        "passwordSlot": false,
+        "sizeBytes": 778
+      },
+      "permissions": 2,
+      "files": 2,
+      "warnings": [
+        {
+          "code": "NEWER_FORMAT",
+          "message": "formatVersion 2 is newer than 1: fields of the newer format are ignored"
+        }
+      ],
+      "problems": [],
+      "structure": "PASS"
+    }
+  }
+}

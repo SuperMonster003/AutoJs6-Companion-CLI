@@ -1,0 +1,1 @@
+adb: device 'QV710AF65F' not found

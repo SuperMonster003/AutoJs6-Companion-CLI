@@ -1,0 +1,115 @@
+{
+  "format": "autojs6-companion-pack",
+  "formatVersion": 1,
+  "createdAt": "2026-11-14T21:00:00+08:00",
+  "name": "测试机标准环境",
+  "host": {
+    "packageName": "org.autojs.autojs6",
+    "versionCode": 6641,
+    "versionName": "6.8.1",
+    "abis": [
+      "arm64-v8a"
+    ],
+    "signerSha256": [
+      "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+    ],
+    "apk": {
+      "file": "host/autojs6-v6.8.1-arm64-v8a.apk",
+      "sha256": "4740ae6347b0172c01254ff55bae5aff5199f4446e7f6d643d40185b3f475145",
+      "sizeBytes": 37748736
+    }
+  },
+  "device": {
+    "model": "XQ-AT72",
+    "sdk": 31,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "armeabi"
+    ]
+  },
+  "plugins": [
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.three.setup.installer",
+      "title": "3-Setup Installer",
+      "versionCode": 149,
+      "versionName": "1.2.2",
+      "abis": [],
+      "minSdk": 24,
+      "requiresHostVersion": null,
+      "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+      ],
+      "apk": {
+        "file": "plugins/io.github.supermonster003.autojs6.plugin.three.setup.installer/base.apk",
+        "sha256": "647e20d167ad5e4e9830ce7933cb434344650aa6ca63f66cd45740792c5342a3",
+        "sizeBytes": 2232335
+      }
+    },
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+      "title": "Ace Editor",
+      "versionCode": 393,
+      "versionName": "2.49.0",
+      "abis": [
+        "arm64-v8a"
+      ],
+      "minSdk": 24,
+      "requiresHostVersion": 5352,
+      "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+      ],
+      "apk": {
+        "file": "plugins/io.github.supermonster003.autojs6.plugin.ace.editor/base.apk",
+        "sha256": "06b139fa293e4f930680d191c914213adb2e80d274b7bdeedd3b02bf0a65af9a",
+        "sizeBytes": 18130684
+      }
+    },
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+      "title": "Pinyin4j",
+      "versionCode": 40,
+      "versionName": "1.4.0",
+      "abis": [],
+      "minSdk": null,
+      "requiresHostVersion": null,
+      "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+      ],
+      "apk": null
+    }
+  ],
+  "settings": {
+    "file": "settings/archive.zip",
+    "sha256": "cde0fb0dec1400c54a0f7e7eafa73624c53e4da258bbd34b3380a0defeba95c1",
+    "sizeBytes": 20480,
+    "categories": 24,
+    "plugins": 2,
+    "sealed": true,
+    "passwordSlot": true
+  },
+  "permissions": {
+    "entries": [
+      "post_notifications",
+      "all_files_access",
+      "ignore_battery_optimizations",
+      "display_over_other_apps"
+    ],
+    "accessibilityService": true
+  },
+  "files": {
+    "policyHint": "skip",
+    "entries": [
+      {
+        "path": "projects/demo/main.js",
+        "sizeBytes": 1024,
+        "sha256": "58417e0f781b6656949d37258c8b9052ed266e2eb7a5163cad7b0863e6b2916a"
+      },
+      {
+        "path": "projects/demo/project.json",
+        "sizeBytes": 256,
+        "sha256": "7680eb66f8e7b2155dfc25c4aa16a606a8fd3decb988265f218f3e11a8afa2be"
+      }
+    ]
+  }
+}

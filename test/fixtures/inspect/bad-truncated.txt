@@ -1,0 +1,3 @@
+pack bad-truncated.aj6pack: 3051 bytes, 0 entries
+FAIL TRUNCATED: the pack ends before its end of central directory record
+structure: FAIL (1 problems)

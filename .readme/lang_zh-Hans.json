@@ -1,0 +1,87 @@
+{
+  "$name": "简体中文",
+  "text_current_lowercase": "当前",
+  "h2_languages": "语言 (Languages)",
+  "p_intro": "[AutoJs6]({{ autojs6_url }}) 伴生包 (`.aj6pack`) 的电脑端命令行. 伴生包是 AutoJs6 导出的单个文件, 内含设置归档, 插件安装包 (或仅插件清单), 可选的宿主安装包与脚本文件, 用于把一台设备的配置复制到其他设备. 本工具在电脑上读取并校验伴生包, 校验规则与宿主读取伴生包时相同.",
+  "p_status": "当前版本提供 `inspect` 命令, 以及可供其他程序调用的库 (包读取与校验, adb, 官方插件索引). 经 adb 一次部署到多台设备的 `deploy` 命令正在开发中. 1.0.0 尚未发布到 npm.",
+  "h2_requirements": "要求",
+  "requirements": [
+    "Node.js 22 或更新版本.",
+    "`inspect` 只读取本地文件, 不需要设备; `--index` 需要能访问官方插件索引 (GitHub 或 jsDelivr 镜像).",
+    "库中的 adb 层需要 Android platform-tools (`adb`): 依次查找环境变量 `AUTOJS6_COMPANION_ADB`, `ANDROID_HOME` / `ANDROID_SDK_ROOT` 下的 `platform-tools`, PATH 与常见的 SDK 安装位置."
+  ],
+  "h2_install": "安装",
+  "p_install": "发布到 npm 之前可从源码使用: 克隆本仓库, 执行 `npm install` 与 `npm run build`, 然后用 `node dist/cli.js` 或 `npm link` 运行.",
+  "h2_usage": "用法",
+  "usage_commands": [
+    "汇总并校验伴生包 (.aj6pack)"
+  ],
+  "usage_options": [
+    "以 JSON 输出结果",
+    "与官方插件索引比对 (最新版本, 已退役包名)",
+    "显示帮助",
+    "显示版本"
+  ],
+  "p_usage": "命令行的输出使用英语. `--json` 的字段名保持稳定, 供脚本与其他工具读取.",
+  "h2_inspect": "`inspect` 检查的内容",
+  "inspect_checks": [
+    "zip 结构: 只接受恰好位于文件末尾的结尾记录, 条目从文件开头起连续存放, 条目名按原始字节以 UTF-8 解码; 截断或附加了数据的文件, zip64, 加密与分卷都会被拒绝.",
+    "`pack.json`: 必须是第一个条目; 检查字段与类型, 条目名与顺序, 压缩方式, 以及未列出或缺失的条目.",
+    "每个条目的大小, CRC 与 SHA-256 都与 `pack.json` 一致.",
+    "设置归档 (`settings/archive.zip`): 与宿主导入设置时相同的检查, 只报告分类与键名, 不读出值.",
+    "内嵌安装包的签名: 从 APK 签名块 v2 / v3 取签名证书, 其 SHA-256 属于 AutoJs6 官方证书时为 `official`, 否则为 `unofficial`; 没有 v2 / v3 签名块时为 `unverifiable`. 部署时后两类都会被拒绝.",
+    "`--index`: 每个插件在官方索引中的最新版本, 不在索引中的插件, 以及已退役包名的替代包名."
+  ],
+  "p_inspect_output": "文本输出依次列出包的摘要, 插件表 (包名, 版本, 来源, ABI, 签名, 指定 `--index` 时还有索引状态), 设置归档的检查结果, 警告与问题, 最后一行是 `structure: PASS` 或 `structure: FAIL`. 问题代码 (例如 `HASH_MISMATCH`, `TRUNCATED`) 与宿主及 [伴生包格式文档]({{ format_url }}) 相同.",
+  "h2_exit_codes": "退出码",
+  "exit_table_headers": [
+    "退出码",
+    "含义"
+  ],
+  "exit_meanings": [
+    "完成; `inspect`: 结构校验通过",
+    "校验未通过: 伴生包有问题",
+    "用法错误: 未知的命令或选项, 缺少参数",
+    "本地文件无法读写 (伴生包, 安装包)",
+    "找不到 adb",
+    "没有连接设备",
+    "设备未授权本电脑进行 USB 调试",
+    "设备未就绪 (离线, 没有 USB 权限, recovery, bootloader)",
+    "设备选择: 连接了多台设备却未指定 `--serial` / `--all`, 或序列号不存在",
+    "其他 adb 失败",
+    "官方索引无法访问或内容有误",
+    "下载失败, 或与索引不符 (大小, SHA-256)",
+    "内部错误 (程序缺陷, 请报告)"
+  ],
+  "p_exit_codes": "退出码保持稳定, 脚本可以依赖它们. 10 - 15 与 21 由 adb 与下载使用 (库, 以及开发中的 `deploy`).",
+  "h2_security": "安全",
+  "security_points": [
+    "从不打印设置值: 文本与 JSON 输出只包含分类名, 键名与问题说明 (设置归档里可能有令牌等敏感值).",
+    "官方签名只认 APK 文件自身的签名证书; `pack.json` 里记录的签名摘要只用于显示, 不作依据.",
+    "索引不可用时仍给出结构校验结果, 只把退出码设为 20; 索引不会改变结构校验的结论.",
+    "下载的安装包按索引给出的大小与 SHA-256 校验, 不符的文件不会保留."
+  ],
+  "h2_library": "作为库使用",
+  "p_library": "Node.js 程序可以用 `import { ... } from 'autojs6-companion'` 调用同一套实现 (类型声明随包提供):",
+  "library_modules": [
+    "包读取与校验: `inspectFile`, `inspectSource`, `extractEntry` (导出单个条目并校验), `writePack` (写出伴生包), `decodeManifest` / `encodeManifest`.",
+    "签名: `readApkSigners`, `checkApkSignature`.",
+    "adb: `Adb` (定位 adb, 列设备, 读设备事实, 已装包与版本, 安装并解析失败原因 (含 MIUI / HyperOS 的 USB 安装限制提示), 推送, `content call`).",
+    "官方插件索引: `IndexClient` (按包名, versionCode 与 ABI 取发布清单与安装包地址, 镜像, 本地缓存, 最新版本, 已退役包名) 与 `downloadPackage` (断点续传, SHA-256 校验)."
+  ],
+  "h2_development": "开发",
+  "text_lint_comment": "类型检查与 ESLint",
+  "text_test_comment": "构建并运行单元测试",
+  "p_tests": "单元测试不需要设备或网络: adb 层使用录制的 adb 输出 (`test/fixtures/adb/`), 索引客户端使用本地假服务器. `npm run test:online` 从真实的官方索引下载一个小插件, 核对其 SHA-256 与官方签名.",
+  "p_samples": "`test/fixtures/samples/` 是 AutoJs6 仓库 `tools/companion/samples/` 中样本包的副本, 以及宿主 `pack_inspect.py` 对它们的结果; 测试要求本工具的结论与之一致. 样本更新后, 在 AutoJs6 仓库位于本仓库旁边时执行 `npm run samples:sync` 重新复制; `npm run samples:check` 只检查两者是否一致.",
+  "h3_documentation": "多语言文档",
+  "p_documentation": "维护文档需要 Python 3.10 或更新版本, 无需安装额外的 Python 包. `.readme/` 与 `.changelog/` 中的 JSON 文件是全部 10 种语言的唯一文案源. 请修改这些源文件与共享模板后重新生成 Markdown, 不要手工编辑生成产物. `.readme/common.json` 集中维护公共链接与退出码; `package.json` 提供包名, 并用于校验最新更新日志的版本.",
+  "p_documentation_commands": "生成文档, 执行只读检查, 并测试校验器 (Windows 可用 `py` 替代 `python`)",
+  "p_documentation_check": "也可使用 `npm run docs:generate`, `npm run docs:check` 与 `npm run docs:test`. CI 在 Ubuntu 与 Windows 上检查语言文件集合, 字段与列表长度, 发行日期与版本, ASCII 标点, 未替换占位符, 以及缺失, 过期或多余的生成文件. 每种语言生成 `.readme/README-<code>.md` 与 `.changelog/CHANGELOG-<code>.md`. 根目录 `README.md` 同步简体中文版本, 各语言 README 与更新日志仅存放在对应目录中. npm 包包含全部生成的语言文档.",
+  "h2_changelog": "更新日志",
+  "text_full_changelog": "完整更新日志",
+  "h2_license": "许可",
+  "h2_links": "链接",
+  "text_format_link": "伴生包格式 v1",
+  "text_index_link": "官方插件索引"
+}
