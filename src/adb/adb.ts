@@ -24,7 +24,7 @@ import {
     type InstalledPackage,
     type PushResult,
 } from './parse.js';
-import { ProcessRunner, type AdbRunner, type AdbRunResult } from './runner.js';
+import { ProcessRunner, type AdbInputProcess, type AdbRunner, type AdbRunResult } from './runner.js';
 
 /** Time limits: installing waits for confirmations some systems show (MIUI / HyperOS "Install via USB", ColorOS). */
 export const INSTALL_TIMEOUT_MS = 5 * 60_000;
@@ -71,6 +71,41 @@ export class Adb {
             throw new AdbCommandError(`adb shell ${args[0]} on ${serial} exited with ${result.code}`, Adb.text(result));
         }
         return result.stdout.toString('utf8');
+    }
+
+    /**
+     * `adb shell <command line>` given as one string for the device's shell (redirections, pipes), with its exit status
+     * and output (stdout and stderr) instead of throwing on a non-zero status. adb's own device errors still throw.
+     */
+    async shellLine(serial: string, commandLine: string, timeoutMs?: number): Promise<{ code: number | null; output: string }> {
+        const result = await this.onDevice(serial, ['shell', commandLine], timeoutMs);
+        if (result.timedOut) {
+            throw new AdbCommandError(`adb shell on ${serial} did not finish in time`, Adb.text(result));
+        }
+        return { code: result.code, output: Adb.text(result).replace(/\r\n/g, '\n') };
+    }
+
+    /** `adb shell <args>` (quoted) with its exit status and output, not throwing on a non-zero status. */
+    async shellStatus(serial: string, args: string[], timeoutMs?: number): Promise<{ code: number | null; output: string }> {
+        return this.shellLine(serial, args.map(quoteShell).join(' '), timeoutMs);
+    }
+
+    /**
+     * `adb -s <serial> exec-in <command line>`: the command reads what is written to the standard input of the
+     * returned process. adb ends the connection when that input is closed, and adbd then ends the command, so callers
+     * keep it open until the device confirms the bytes arrived (contract section 4).
+     */
+    execIn(serial: string, commandLine: string): AdbInputProcess {
+        if (!this.runner.start) {
+            throw new AdbCommandError('this adb runner cannot write to a device (exec-in)');
+        }
+        return this.runner.start(['-s', serial, 'exec-in', commandLine]);
+    }
+
+    /** Whether the content tool of the device has the write command (its usage text names `content write`). */
+    async contentHasWrite(serial: string): Promise<boolean> {
+        const { output } = await this.shellLine(serial, 'content 2>&1');
+        return /\bcontent write\b/.test(output);
     }
 
     async version(): Promise<string> {

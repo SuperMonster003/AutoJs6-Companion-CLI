@@ -1,0 +1,776 @@
+import { randomBytes } from 'node:crypto';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { INSTALL_TIMEOUT_MS, type Adb } from '../adb/adb.js';
+import { AdbError } from '../adb/errors.js';
+import type { AdbDevice, DeviceFacts } from '../adb/parse.js';
+import { readApkInfo, type ApkInfo } from '../apk/manifest.js';
+import { checkApkSignature } from '../apk/signing.js';
+import { DownloadError, downloadPackage } from '../index-client/download.js';
+import { IndexContentError, IndexUnavailableError, type DownloadTarget, type IndexClient } from '../index-client/index-client.js';
+import { OFFICIAL_SIGNERS, SETTINGS } from '../pack/format.js';
+import { extractEntry, inspectSource, storedEntrySource, type Problem } from '../pack/inspector.js';
+import { listedEntries, type PackManifest } from '../pack/manifest.js';
+import { writePack, type EntryContent } from '../pack/writer.js';
+import type { ZipEntry } from '../pack/zip.js';
+import { FileSource } from '../util/source.js';
+import { EntryClient, HOST_PACKAGE, type InfoAnswer, type TaskRecord, type TaskResult } from './entry.js';
+import { ACCESSIBILITY_ID, grantFailed, grantPlan, withAccessibilityService, type GrantStep } from './grants.js';
+import { inboxRoute, writeInbox, type InboxRoute } from './inbox.js';
+import {
+    needsIndex,
+    planHost,
+    planPlugins,
+    type EmbeddedCheck,
+    type HostCandidate,
+    type HostPlan,
+    type IndexRelease,
+    type PlanIndex,
+    type PlanInstalled,
+    type PluginPlan,
+} from './plan.js';
+import { RETIRED_PACKAGES } from './retired.js';
+
+/**
+ * The deploy command (P7.5): a pack onto devices over adb with no tap on the device. For each device, in parallel
+ * when several are chosen (R10): AutoJs6 (T18) -> the plugins with adb (T33; embedded, or from the official index for
+ * manifest-only packs, an ABI mismatch or --latest, D3 / D11) -> permissions with adb (T17) -> the slim pack (T16) and
+ * the password file into the inbox (Q26 A, D9) -> `apply` -> `status` until the task ends -> the report. Setting
+ * values and the password never reach the output (R4).
+ */
+
+export interface DeployOptions {
+    pack: string;
+    serials?: string[];
+    all?: boolean;
+    hostApk?: string;
+    latest?: boolean;
+    offline?: boolean;
+    plugins?: boolean;
+    settings?: boolean;
+    permissions?: boolean;
+    files?: boolean;
+    /** Comma-separated setting category ids (Q27 A: without them the defaults of the import wizard). */
+    categories?: string;
+    filePolicy?: 'skip' | 'overwrite';
+    /** The password of the sealed settings (D9); zeroed by the caller after deploy. */
+    password?: Buffer | null;
+    dryRun?: boolean;
+    /** How long to wait for the task on the device (default 30 min). */
+    taskTimeoutMs?: number;
+}
+
+export interface DeployEnvironment {
+    adb: Adb;
+    /** The official index client, created when a plan needs it. */
+    index: () => IndexClient;
+    /** The package store for downloads (P7.6). */
+    cacheDir: string;
+    progress?: (serial: string, text: string) => void;
+    now?: () => number;
+    delay?: (ms: number) => Promise<void>;
+    tempRoot?: string;
+    /** A random part of the inbox file names (tests make it fixed). */
+    nonce?: () => string;
+    /** The poll interval of status (long polling, default 15 s) and of the inbox listing. */
+    statusWaitMs?: number;
+    inboxPollMs?: number;
+}
+
+/** The pack failed its checks: nothing is deployed (exit status 1). */
+export class PackRejectedError extends Error {
+    constructor(readonly file: string, readonly problems: Problem[]) {
+        super(`the pack ${file} has ${problems.length} problem(s); nothing was deployed`);
+        this.name = 'PackRejectedError';
+    }
+}
+
+/** A package given to deploy is refused before any device is touched (R3; exit status 1). */
+export class PackageRefusedError extends Error {
+    constructor(message: string, readonly hint?: string) {
+        super(message);
+        this.name = 'PackageRefusedError';
+    }
+}
+
+/** A step of one device failed; the device's report says which and why. */
+export class StepError extends Error {
+    constructor(readonly step: string, message: string, readonly hint?: string) {
+        super(message);
+        this.name = 'StepError';
+    }
+}
+
+export type DeviceStatus = 'done' | 'incomplete' | 'failed' | 'planned';
+
+export type PluginOutcome = 'INSTALLED' | 'SKIPPED' | 'FAILED' | 'NOT_APPLICABLE' | 'UNAVAILABLE' | 'REJECTED' | 'EXCLUDED' | 'PLANNED';
+
+export interface PluginReport extends PluginPlan {
+    outcome: PluginOutcome;
+    message: string | null;
+    hint: string | null;
+    /** What the task reported for the plugin (outcome, ready, plugin center switch). */
+    onDevice: { outcome: string; ready: boolean | null; enabled: boolean | null } | null;
+}
+
+export interface HostReport extends HostPlan {
+    outcome: 'INSTALLED' | 'SKIPPED' | 'KEPT' | 'FAILED' | 'PLANNED';
+    message: string | null;
+    hint: string | null;
+}
+
+export interface GrantReport {
+    id: string;
+    /** GRANTED by adb, FAILED, ON_DEVICE (no adb way, T17), NOT_NEEDED on this API level, PLANNED (--dry-run). */
+    outcome: 'GRANTED' | 'FAILED' | 'ON_DEVICE' | 'NOT_NEEDED' | 'PLANNED';
+    commands: string[];
+    reason: 'files' | null;
+    message: string | null;
+}
+
+export interface DeviceReport {
+    serial: string;
+    model: string;
+    sdk: number;
+    release: string;
+    abis: string[];
+    rom: DeviceFacts['rom'] | null;
+    status: DeviceStatus;
+    /** The step that stopped the device, when it failed. */
+    error: { step: string; message: string; hint: string | null } | null;
+    /** Items not done although the device did not fail (status incomplete). */
+    undone: string[];
+    durationMs: number;
+    host: HostReport | null;
+    plugins: PluginReport[];
+    grants: GrantReport[] | null;
+    inbox: { route: InboxRoute; pack: string; bytes: number; passwordFile: boolean } | null;
+    apply: { sections: string[]; categories: string | null; filePolicy: string | null; passwordFile: boolean } | null;
+    task: { id: string; state: string; code: string | null; detail: string | null; durationMs: number } | null;
+    result: TaskResult | null;
+    notes: string[];
+}
+
+export interface DeployReport {
+    pack: { file: string; bytes: number; name: string; plugins: number; settings: boolean; permissions: number; files: number; slimBytes: number | null };
+    dryRun: boolean;
+    devices: DeviceReport[];
+    summary: { devices: number; done: number; incomplete: number; failed: number; planned: number };
+    durationMs: number;
+}
+
+const PLUGIN_PREFIX = 'io.github.supermonster003.autojs6.plugin.';
+
+/** The short name of a plugin package for messages. */
+export function shortName(packageName: string): string {
+    return packageName.startsWith(PLUGIN_PREFIX) ? packageName.slice(PLUGIN_PREFIX.length) : packageName;
+}
+
+const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+
+function memo<T>(map: Map<string, Promise<T>>, key: string, make: () => Promise<T>): Promise<T> {
+    let p = map.get(key);
+    if (!p) {
+        p = make();
+        map.set(key, p);
+        // A failure is not kept: another device may try again.
+        p.catch(() => map.delete(key));
+    }
+    return p;
+}
+
+/** The sections the task applies (contract 5.2): those the pack has and the options keep. */
+export function chosenSections(manifest: PackManifest, options: Pick<DeployOptions, 'settings' | 'permissions' | 'files'>): string[] {
+    const sections: string[] = [];
+    if (options.settings !== false && manifest.settings) sections.push('settings');
+    if (options.permissions !== false && manifest.permissions) sections.push('permissions');
+    if (options.files !== false && manifest.files) sections.push('files');
+    return sections;
+}
+
+/** The slim pack of T16: pack.json without packages (the plugin list stays), the settings archive and the files. */
+export function slimManifest(manifest: PackManifest): PackManifest {
+    return { ...manifest, host: { ...manifest.host, apk: null }, plugins: manifest.plugins.map(p => ({ ...p, apk: null })) };
+}
+
+class Run {
+    readonly extracted = new Map<string, Promise<string>>();
+    readonly downloads = new Map<string, Promise<string>>();
+    readonly verifiedDownloads = new Map<string, Promise<void>>();
+    indexSnapshot: Promise<{ index: PlanIndex | null; retired: ReadonlyMap<string, string>; error: string | null }> | null = null;
+    slim: Promise<{ file: string; size: number }> | null = null;
+    readonly nonce: string;
+
+    constructor(
+        readonly options: DeployOptions,
+        readonly env: DeployEnvironment,
+        readonly source: FileSource,
+        readonly manifest: PackManifest,
+        readonly verified: Map<string, ZipEntry>,
+        readonly embedded: ReadonlyMap<string, EmbeddedCheck>,
+        readonly hostCandidate: HostCandidate | null,
+        readonly temp: string,
+    ) {
+        this.nonce = env.nonce?.() ?? randomBytes(4).toString('hex');
+    }
+
+    get now(): () => number {
+        return this.env.now ?? Date.now;
+    }
+
+    get delay(): (ms: number) => Promise<void> {
+        return this.env.delay ?? sleep;
+    }
+
+    progress(serial: string, text: string): void {
+        this.env.progress?.(serial, text);
+    }
+
+    /** An embedded package written to the temporary directory once for all devices (checked while written, R5). */
+    extract(entryName: string): Promise<string> {
+        return memo(this.extracted, entryName, async () => {
+            const entry = this.verified.get(entryName);
+            const listed = listedEntries(this.manifest).get(entryName);
+            if (!entry || !listed) throw new StepError('extract', `the pack has no checked entry ${entryName}`);
+            const target = path.join(this.temp, `entry-${this.extracted.size}-${path.basename(entryName)}`);
+            await extractEntry(this.source, entry, listed, target);
+            return target;
+        });
+    }
+
+    /** The slim pack, written once for all devices. */
+    slimPack(): Promise<{ file: string; size: number }> {
+        this.slim ??= (async () => {
+            const contents = new Map<string, EntryContent>();
+            const names = [...(this.manifest.settings ? [SETTINGS] : []), ...(this.manifest.files?.entries ?? []).map(f => `files/${f.path}`)];
+            for (const name of names) {
+                contents.set(name, { file: await this.extract(name) });
+            }
+            const file = path.join(this.temp, 'slim.aj6pack');
+            await writePack(file, slimManifest(this.manifest), contents);
+            return { file, size: (await stat(file)).size };
+        })();
+        return this.slim;
+    }
+
+    /** What deploy knows of the official index (once): the latest releases and the pack's versions of its plugins. */
+    indexOnce(): Promise<{ index: PlanIndex | null; retired: ReadonlyMap<string, string>; error: string | null }> {
+        this.indexSnapshot ??= (async () => {
+            if (this.options.offline) return { index: null, retired: RETIRED_PACKAGES, error: null };
+            try {
+                const client = this.env.index();
+                const latest = await client.latestReleases();
+                const retired = await client.retiredPackages().catch(() => RETIRED_PACKAGES);
+                const releases = new Map<string, IndexRelease[]>();
+                for (const plugin of this.manifest.plugins) {
+                    const list: IndexRelease[] = [];
+                    const newest = latest.get(plugin.packageName);
+                    if (newest) {
+                        list.push({
+                            versionCode: newest.versionCode,
+                            versionName: newest.versionName,
+                            abis: newest.supportedAbis ?? [],
+                            minSdk: null,
+                            requiresHostVersion: newest.requiresHostVersion,
+                        });
+                    }
+                    if (newest && newest.versionCode !== plugin.versionCode && (plugin.apk === null || plugin.abis.length > 0)) {
+                        const pinned = await client.releaseManifest(plugin.packageName, plugin.versionCode);
+                        if (pinned) {
+                            list.push({
+                                versionCode: pinned.versionCode,
+                                versionName: pinned.versionName,
+                                abis: pinned.supportedAbis ?? [],
+                                minSdk: null,
+                                requiresHostVersion: plugin.requiresHostVersion,
+                            });
+                        }
+                    }
+                    if (list.length > 0) releases.set(plugin.packageName, list);
+                }
+                return { index: { releases }, retired: retired.size > 0 ? retired : RETIRED_PACKAGES, error: null };
+            } catch (error) {
+                if (error instanceof IndexUnavailableError || error instanceof IndexContentError) {
+                    return { index: null, retired: RETIRED_PACKAGES, error: error.message };
+                }
+                throw error;
+            }
+        })();
+        return this.indexSnapshot;
+    }
+
+    /** A package of the index, downloaded (or found in the package store) once for all devices and checked (T6, R3). */
+    download(target: DownloadTarget, serial: string): Promise<string> {
+        return memo(this.downloads, target.sha256, async () => {
+            let reported = -1;
+            const client = this.env.index();
+            const result = await downloadPackage(this.env.cacheDir, target, {
+                fetch: client.fetch,
+                userAgent: client.userAgent,
+                onProgress: (done, total) => {
+                    const percent = total > 0 ? Math.floor((done * 100) / total / 25) * 25 : 0;
+                    if (percent !== reported) {
+                        reported = percent;
+                        this.progress(serial, `downloading ${shortName(target.packageName)} ${target.versionName} (${target.versionCode}): ${percent}%`);
+                    }
+                },
+            });
+            const source = await FileSource.open(result.path);
+            try {
+                const verdict = await checkApkSignature(source);
+                if (verdict.status !== 'official') {
+                    throw new StepError('plugins', `the downloaded package of ${shortName(target.packageName)} is not signed with the official certificate (R3)`);
+                }
+                const info = await readApkInfo(source);
+                if (info.packageName !== target.packageName || info.versionCode !== target.versionCode) {
+                    throw new StepError('plugins', `the downloaded package is ${info.packageName} ${info.versionCode}, not ${target.packageName} ${target.versionCode} (R3)`);
+                }
+            } finally {
+                await source.close();
+            }
+            return result.path;
+        });
+    }
+}
+
+/** Deploys [options.pack] to the chosen devices and returns the report; throws before any device for a bad pack. */
+export async function deploy(options: DeployOptions, env: DeployEnvironment): Promise<DeployReport> {
+    const now = env.now ?? Date.now;
+    const started = now();
+    const source = await FileSource.open(options.pack);
+    let temp: string | undefined;
+    try {
+        const inspected = await inspectSource(source);
+        if (inspected.problems.length > 0 || !inspected.manifest) {
+            throw new PackRejectedError(path.basename(options.pack), inspected.problems);
+        }
+        const manifest = inspected.manifest;
+        const embedded = new Map<string, EmbeddedCheck>();
+        const blobs = [manifest.host.apk, ...manifest.plugins.map(p => p.apk)].filter(b => b !== null);
+        for (const blob of blobs) {
+            const entry = inspected.verified.get(blob.file);
+            if (!entry) continue;
+            const apk = storedEntrySource(source, entry);
+            const verdict = await checkApkSignature(apk);
+            const info = await readApkInfo(apk).catch(() => null);
+            embedded.set(blob.file, { official: verdict.status === 'official', packageName: info?.packageName ?? null, versionCode: info?.versionCode ?? null });
+        }
+        const hostCandidate = await hostCandidateOf(options, manifest, embedded);
+        const devices = await env.adb.select({ serials: options.serials, all: options.all });
+        temp = await mkdtemp(path.join(env.tempRoot ?? os.tmpdir(), 'autojs6-companion-'));
+        const run = new Run(options, env, source, manifest, inspected.verified, embedded, hostCandidate, temp);
+        const reports = await Promise.all(devices.map(d => deployDevice(run, d)));
+        const slim = run.slim ? await run.slim.catch(() => null) : null;
+        const count = (s: DeviceStatus): number => reports.filter(r => r.status === s).length;
+        return {
+            pack: {
+                file: path.basename(options.pack),
+                bytes: source.size,
+                name: manifest.name,
+                plugins: manifest.plugins.length,
+                settings: manifest.settings !== null,
+                permissions: manifest.permissions?.entries.length ?? 0,
+                files: manifest.files?.entries.length ?? 0,
+                slimBytes: slim?.size ?? null,
+            },
+            dryRun: options.dryRun === true,
+            devices: reports,
+            summary: { devices: reports.length, done: count('done'), incomplete: count('incomplete'), failed: count('failed'), planned: count('planned') },
+            durationMs: now() - started,
+        };
+    } finally {
+        await source.close();
+        if (temp) await rm(temp, { recursive: true, force: true });
+    }
+}
+
+async function hostCandidateOf(options: DeployOptions, manifest: PackManifest, embedded: ReadonlyMap<string, EmbeddedCheck>): Promise<HostCandidate | null> {
+    if (options.hostApk) {
+        const source = await FileSource.open(options.hostApk);
+        let info: ApkInfo;
+        let official: boolean;
+        try {
+            info = await readApkInfo(source).catch(error => {
+                throw new PackageRefusedError(`--host-apk ${path.basename(options.hostApk!)} cannot be read as an APK: ${(error as Error).message}`);
+            });
+            official = (await checkApkSignature(source)).status === 'official';
+        } finally {
+            await source.close();
+        }
+        if (info.packageName !== HOST_PACKAGE) {
+            throw new PackageRefusedError(`--host-apk is ${info.packageName}, not AutoJs6 (${HOST_PACKAGE})`, 'deploy installs AutoJs6 itself (the app with the unattended entry, T32).');
+        }
+        if (!official) {
+            throw new PackageRefusedError(`--host-apk is not signed with the official certificate of AutoJs6 (R3)`);
+        }
+        return { source: 'option', packageName: info.packageName, versionCode: info.versionCode, versionName: info.versionName, official };
+    }
+    const blob = manifest.host.apk;
+    if (!blob) return null;
+    const check = embedded.get(blob.file);
+    const matches = check?.packageName === manifest.host.packageName && check?.versionCode === manifest.host.versionCode;
+    return {
+        source: 'pack',
+        packageName: check?.packageName ?? manifest.host.packageName,
+        versionCode: check?.versionCode ?? null,
+        versionName: manifest.host.versionName,
+        official: check?.official === true && matches,
+    };
+}
+
+function failure(error: unknown, step: string): { step: string; message: string; hint: string | null } {
+    if (error instanceof StepError) return { step: error.step, message: error.message, hint: error.hint ?? null };
+    if (error instanceof AdbError) return { step, message: error.message, hint: error.hint ?? null };
+    if (error instanceof DownloadError) return { step, message: error.message, hint: null };
+    return { step, message: error instanceof Error ? `${error.name}: ${error.message}` : String(error), hint: null };
+}
+
+async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> {
+    const { adb } = run.env;
+    const serial = device.serial;
+    const started = run.now();
+    const report: DeviceReport = {
+        serial,
+        model: device.model ?? '',
+        sdk: 0,
+        release: '',
+        abis: [],
+        rom: null,
+        status: run.options.dryRun ? 'planned' : 'done',
+        error: null,
+        undone: [],
+        durationMs: 0,
+        host: null,
+        plugins: [],
+        grants: null,
+        inbox: null,
+        apply: null,
+        task: null,
+        result: null,
+        notes: [],
+    };
+    let step = 'device';
+    try {
+        const facts = await adb.facts(serial);
+        Object.assign(report, { model: facts.model || report.model, sdk: facts.sdk, release: facts.release, abis: facts.abis, rom: facts.rom });
+        const names = [HOST_PACKAGE, ...run.manifest.plugins.map(p => p.packageName)];
+        const installed = await adb.installedPackages(serial, names);
+
+        step = 'host';
+        const hostInstalled = installed.get(HOST_PACKAGE)?.versionCode ?? null;
+        const hostPlan = planHost(HOST_PACKAGE, run.hostCandidate, hostInstalled);
+        report.host = { ...hostPlan, outcome: 'PLANNED', message: null, hint: null };
+        let hostVersion = hostInstalled;
+        if (hostPlan.action === 'MISSING') {
+            throw new StepError(
+                'host',
+                `AutoJs6 is not installed on ${serial} and ${hostPlan.reason === 'NO_PACKAGE' ? 'the pack has no AutoJs6 package' : 'the AutoJs6 package of the pack cannot be used (not official or another package)'}`,
+                'Pass --host-apk with an AutoJs6 package (6.8.1 or later).',
+            );
+        }
+        if (!run.options.dryRun) {
+            if (hostPlan.action === 'INSTALL') {
+                const apk = hostPlan.source === 'option' ? run.options.hostApk! : await run.extract(run.manifest.host.apk!.file);
+                run.progress(serial, `installing AutoJs6 ${hostPlan.versionName ?? ''} (${hostPlan.versionCode})`);
+                const t = run.now();
+                const result = await adb.install(serial, apk, await installTimeout(apk));
+                if (!result.ok) {
+                    report.host.outcome = 'FAILED';
+                    throw new StepError('host', `installing AutoJs6 failed: ${result.code} ${result.message}`, result.hint);
+                }
+                report.host.outcome = 'INSTALLED';
+                report.host.message = `${Math.round((run.now() - t) / 100) / 10} s`;
+                hostVersion = hostPlan.versionCode;
+            } else {
+                report.host.outcome = hostPlan.action === 'SKIP' ? 'SKIPPED' : 'KEPT';
+            }
+        }
+
+        step = 'plugins';
+        const pluginChoices = { latest: run.options.latest === true, plugins: run.options.plugins !== false };
+        const planDevice = { sdk: facts.sdk, abis: facts.abis, hostVersionCode: hostVersion };
+        let index: PlanIndex | null = null;
+        let retired: ReadonlyMap<string, string> = RETIRED_PACKAGES;
+        if (needsIndex(run.manifest, planDevice, pluginChoices)) {
+            const snapshot = await run.indexOnce();
+            index = snapshot.index;
+            retired = snapshot.retired;
+            if (snapshot.error) report.notes.push(`official index unreachable: ${snapshot.error}`);
+            else if (run.options.offline) report.notes.push('official index not used (--offline)');
+        }
+        const officialOf = new Map<string, PlanInstalled>();
+        for (const plugin of run.manifest.plugins) {
+            const info = installed.get(plugin.packageName);
+            if (!info || info.versionCode === null) continue;
+            let official: boolean | null = null;
+            if (pluginChoices.plugins) {
+                // Reading the signing block of the installed base.apk takes about 2 s on a phone (P7.3).
+                const signers = await adb.installedSigners(serial, plugin.packageName).catch(() => null);
+                official = signers === null || signers.scheme === null ? null : signers.signerSha256.some(s => OFFICIAL_SIGNERS.has(s));
+            }
+            officialOf.set(plugin.packageName, { versionCode: info.versionCode, official });
+        }
+        const plans = planPlugins(run.manifest, planDevice, officialOf, index, pluginChoices, run.embedded, retired);
+        report.plugins = plans.map(p => ({ ...p, outcome: 'PLANNED', message: null, hint: null, onDevice: null }));
+        for (const plugin of report.plugins) {
+            if (run.options.dryRun) continue;
+            plugin.outcome = await installPlugin(run, serial, facts, plugin);
+        }
+
+        step = 'permissions';
+        const sections = chosenSections(run.manifest, run.options);
+        const grantPermissions = run.options.permissions !== false && run.manifest.permissions !== null;
+        const filesChosen = sections.includes('files');
+        const steps = grantPlan({
+            ids: grantPermissions ? run.manifest.permissions!.entries : [],
+            accessibility: grantPermissions && run.manifest.permissions!.accessibilityService,
+            storageForFiles: filesChosen,
+            pkg: HOST_PACKAGE,
+            sdk: facts.sdk,
+        });
+        report.grants = [];
+        for (const s of steps) {
+            report.grants.push(await grant(run, serial, s));
+        }
+
+        step = 'apply';
+        const route = await inboxRoute(adb, serial);
+        const passwordGiven = !!run.options.password && run.options.password.length > 0 && sections.includes('settings') && run.manifest.settings !== null;
+        report.apply = {
+            sections,
+            categories: sections.includes('settings') ? (run.options.categories ?? null) : null,
+            filePolicy: filesChosen ? (run.options.filePolicy ?? null) : null,
+            passwordFile: passwordGiven,
+        };
+        if (run.manifest.settings?.passwordSlot && sections.includes('settings') && !passwordGiven) {
+            report.notes.push('the pack has settings sealed with a password; without the password they are left out (D9)');
+        }
+        if (sections.length === 0) {
+            report.notes.push('no part of the pack is chosen: apply is skipped');
+            report.apply = null;
+        }
+        if (run.options.dryRun) {
+            report.inbox = { route, pack: '', bytes: 0, passwordFile: passwordGiven };
+            return finish(run, report, started);
+        }
+        if (sections.length === 0) return finish(run, report, started);
+
+        const entry = new EntryClient(adb, serial, undefined, run.delay);
+        const info = await entry.info();
+        if (info.task) {
+            throw new StepError('apply', `AutoJs6 on ${serial} is already applying a pack (task ${info.task.id}, ${info.task.phase})`, 'Wait until it ends, then run deploy again.');
+        }
+        const slim = await run.slimPack();
+        const packName = `aj6c-${run.nonce}.aj6pack`;
+        const passwordName = `aj6c-${run.nonce}.pw`;
+        report.inbox = { route, pack: packName, bytes: slim.size, passwordFile: passwordGiven };
+        run.progress(serial, `writing the slim pack (${slim.size} bytes) into the inbox (${route === 'write' ? 'content write' : 'adb push'})`);
+        const inboxOptions = { delay: run.delay, now: run.now, pollMs: run.env.inboxPollMs };
+        try {
+            await writeInbox(adb, entry, route, info, packName, slim, inboxOptions);
+            if (passwordGiven) await writeInbox(adb, entry, route, info, passwordName, run.options.password!, inboxOptions);
+            const answer = await entry.apply(packName, {
+                sections: sections.length < 3 ? sections.join(',') : undefined,
+                categories: report.apply!.categories ?? undefined,
+                filePolicy: report.apply!.filePolicy ?? undefined,
+                passwordFile: passwordGiven ? passwordName : undefined,
+            });
+            if (passwordGiven && answer.passwordFileDeleted !== true) {
+                report.notes.push('AutoJs6 did not confirm that it deleted the password file');
+            }
+            if (answer.code !== 'STARTED' || typeof answer.taskId !== 'string') {
+                throw new StepError('apply', `apply was refused: ${answer.code}${answer.detail ? ` (${answer.detail})` : ''}`, applyHint(answer.code));
+            }
+            run.progress(serial, `applying (task ${answer.taskId.slice(0, 8)})`);
+            let phase = '';
+            const task = await entry.waitTask(answer.taskId, {
+                timeoutMs: run.options.taskTimeoutMs ?? 30 * 60_000,
+                pollMs: run.env.statusWaitMs ?? 15_000,
+                now: run.now,
+                onTask: t => {
+                    if (t.phase !== phase) {
+                        phase = t.phase;
+                        if (t.state === 'running') run.progress(serial, `applying: ${phase}`);
+                    }
+                },
+            });
+            reportTask(report, task);
+        } finally {
+            if (route === 'push' && info.inbox) {
+                // The host deletes what it read; files of a refused or failed apply are removed here (contract 4).
+                await adb.shellLine(serial, `rm -f ${[packName, passwordName].map(n => `'${info.inbox}/${n}'`).join(' ')}`).catch(() => undefined);
+            }
+        }
+        return finish(run, report, started);
+    } catch (error) {
+        report.status = 'failed';
+        report.error = failure(error, step);
+        report.durationMs = run.now() - started;
+        return report;
+    }
+}
+
+function applyHint(code: string): string | undefined {
+    switch (code) {
+        case 'BUSY':
+            return 'AutoJs6 is applying another pack; wait until it ends and run deploy again.';
+        case 'PASSWORD_EMPTY':
+            return 'The password is empty: give the password of the pack, or none to leave the sealed settings out.';
+        case 'BAD_ARGUMENT':
+            return 'Check --categories (ids such as appearance,developer).';
+        case 'INVALID_PACK':
+            return 'The pack was damaged on the way: run deploy again.';
+        default:
+            return undefined;
+    }
+}
+
+async function installPlugin(run: Run, serial: string, facts: DeviceFacts, plugin: PluginReport): Promise<PluginOutcome> {
+    const name = shortName(plugin.packageName);
+    switch (plugin.action) {
+        case 'SKIP':
+            return 'SKIPPED';
+        case 'EXCLUDED':
+            return 'EXCLUDED';
+        case 'REJECTED':
+            return 'REJECTED';
+        case 'NOT_APPLICABLE':
+            return 'NOT_APPLICABLE';
+        case 'UNAVAILABLE':
+            return 'UNAVAILABLE';
+        default:
+            break;
+    }
+    const target = plugin.target!;
+    let apk: string;
+    try {
+        if (plugin.action === 'INSTALL') {
+            apk = await run.extract(target.entry!);
+        } else {
+            const resolved = await run.env.index().resolve(plugin.packageName, target.versionCode, facts.abis);
+            if (!resolved) {
+                plugin.message = `version ${target.versionCode} is not in the official index`;
+                return 'UNAVAILABLE';
+            }
+            target.sizeBytes = resolved.target.sizeBytes;
+            apk = await run.download(resolved.target, serial);
+        }
+    } catch (error) {
+        const f = failure(error, 'plugins');
+        plugin.message = f.message;
+        plugin.hint = f.hint;
+        return error instanceof StepError ? 'REJECTED' : 'FAILED';
+    }
+    run.progress(serial, `installing ${name} ${target.versionName} (${target.versionCode})${target.source === 'index' ? ' from the official index' : ''}`);
+    const result = await run.env.adb.install(serial, apk, await installTimeout(apk));
+    if (!result.ok) {
+        plugin.message = `${result.code}: ${result.message}`;
+        plugin.hint = result.hint ?? null;
+        return 'FAILED';
+    }
+    return 'INSTALLED';
+}
+
+/**
+ * How long adb install may take: at least INSTALL_TIMEOUT_MS, more for a large package (2 min + 5 s per MiB), since a
+ * slow or busy device (an old phone, an emulator just after its first boot) can take minutes to install 50 MB.
+ */
+export async function installTimeout(apk: string): Promise<number> {
+    const bytes = await stat(apk).then(s => s.size, () => 0);
+    return Math.max(INSTALL_TIMEOUT_MS, 120_000 + Math.ceil(bytes / 1_048_576) * 5_000);
+}
+
+async function grant(run: Run, serial: string, step: GrantStep): Promise<GrantReport> {
+    const report: GrantReport = { id: step.id, outcome: 'PLANNED', commands: step.commands.map(c => c.join(' ')), reason: step.reason ?? null, message: null };
+    if (step.kind === 'on-device') {
+        report.outcome = 'ON_DEVICE';
+        return report;
+    }
+    if (step.kind === 'not-needed') {
+        report.outcome = 'NOT_NEEDED';
+        return report;
+    }
+    const { adb } = run.env;
+    if (step.kind === 'accessibility') {
+        report.commands = ['settings put secure enabled_accessibility_services <current>:org.autojs.autojs6/...AccessibilityServiceUsher', 'settings put secure accessibility_enabled 1'];
+        if (run.options.dryRun) return report;
+        const current = await adb.shellStatus(serial, ['settings', 'get', 'secure', 'enabled_accessibility_services']);
+        const next = withAccessibilityService(current.output, HOST_PACKAGE);
+        if (next.already) {
+            report.outcome = 'GRANTED';
+            report.message = 'already on';
+            return report;
+        }
+        const put = await adb.shellStatus(serial, ['settings', 'put', 'secure', 'enabled_accessibility_services', next.value]);
+        const enabled = await adb.shellStatus(serial, ['settings', 'put', 'secure', 'accessibility_enabled', '1']);
+        const failed = grantFailed(put.code, put.output) || grantFailed(enabled.code, enabled.output);
+        report.outcome = failed ? 'FAILED' : 'GRANTED';
+        if (failed) report.message = (put.output || enabled.output).trim().split('\n').pop()!.slice(0, 200);
+        return report;
+    }
+    if (run.options.dryRun) return report;
+    for (const command of step.commands) {
+        const result = await adb.shellStatus(serial, command);
+        if (grantFailed(result.code, result.output)) {
+            report.outcome = 'FAILED';
+            report.message = result.output.trim().split('\n').filter(Boolean).pop()?.slice(0, 200) ?? `exit ${result.code}`;
+            return report;
+        }
+    }
+    report.outcome = 'GRANTED';
+    return report;
+}
+
+function reportTask(report: DeviceReport, task: TaskRecord): void {
+    report.task = { id: task.id, state: task.state, code: task.code, detail: task.detail, durationMs: Math.max(0, task.updatedAt - task.createdAt) };
+    report.result = task.result;
+    const onDevice = new Map((task.result?.plugins ?? []).map(p => [p.packageName, p]));
+    for (const plugin of report.plugins) {
+        const p = onDevice.get(plugin.packageName);
+        if (p) plugin.onDevice = { outcome: p.outcome, ready: p.ready, enabled: p.enabled };
+    }
+    if (task.state !== 'done' || task.code !== 'OK') {
+        throw new StepError(
+            'apply',
+            `the task ended ${task.state} with ${task.code ?? 'no code'}${task.detail ? ` (${task.detail})` : ''}`,
+            task.code === 'PASSWORD_WRONG'
+                ? 'The password does not open the sealed settings; nothing was changed by the task. Run again with the right password, or without one.'
+                : task.code === 'INTERRUPTED'
+                  ? 'AutoJs6 was stopped during the task; run deploy again (finished parts are skipped).'
+                  : undefined,
+        );
+    }
+}
+
+/** Sets the status: failed already set; incomplete when items were not done (listed in undone); else done. */
+function finish(run: Run, report: DeviceReport, started: number): DeviceReport {
+    report.durationMs = run.now() - started;
+    if (run.options.dryRun) {
+        report.status = 'planned';
+        return report;
+    }
+    const undone: string[] = [];
+    for (const p of report.plugins) {
+        if (['FAILED', 'NOT_APPLICABLE', 'UNAVAILABLE', 'REJECTED'].includes(p.outcome)) undone.push(`plugin ${shortName(p.packageName)}: ${p.outcome}`);
+    }
+    for (const g of report.grants ?? []) {
+        if (g.outcome === 'FAILED') undone.push(`permission ${g.id}: FAILED`);
+    }
+    const r = report.result;
+    if (r) {
+        if (r.cancelled) undone.push('task cancelled');
+        for (const part of ['settings', 'permissions'] as const) {
+            const state = r[part]?.state;
+            if (state === 'FAILED' || state === 'CANCELLED') undone.push(`${part}: ${state}`);
+        }
+        const files = (r.files ?? []).filter(f => ['FAILED', 'CONFLICT', 'REFUSED', 'CANCELLED'].includes(f.outcome));
+        if (files.length > 0) undone.push(`files: ${files.length} not written (${[...new Set(files.map(f => f.outcome))].join(', ')})`);
+    }
+    report.undone = undone;
+    report.status = undone.length > 0 ? 'incomplete' : 'done';
+    return report;
+}
+
+export { ACCESSIBILITY_ID };
+export type { InfoAnswer };

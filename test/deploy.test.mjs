@@ -1,0 +1,487 @@
+// deploy (ROADMAP P7.5) without devices: the APK manifest reader, the plans of AutoJs6 and of the plugins (the rules
+// of the app's CompanionPackPlanner), the grants of appendix G, the client of the unattended entry, and whole
+// deployments on fake devices (test/helpers/fake-adb.mjs): two devices in parallel by both inbox routes (Q26 A), the
+// slim pack (T16), the password file (D9, R4), skips on a second run, failures and their exit statuses (30, 31), the
+// dry run, and the options.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import * as path from 'node:path';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+    Adb,
+    BufferSource,
+    checkApkSignature,
+    EntryClient,
+    EntryContractError,
+    EXIT,
+    FileSource,
+    grantFailed,
+    grantPlan,
+    inspectSource,
+    main,
+    planHost,
+    planPlugin,
+    planPlugins,
+    readApkInfo,
+    readEntryBytes,
+    withAccessibilityService,
+    writePack,
+} from '../dist/index.js';
+import { buildSignedApk, OTHER_CERTIFICATE } from './helpers/apk.mjs';
+import { FakeAdb, fakeDevice } from './helpers/fake-adb.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const SAMPLE = path.join(here, 'fixtures', 'samples', 'valid-full.aj6pack');
+const PREFIX = 'io.github.supermonster003.autojs6.plugin.';
+const INSTALLER = `${PREFIX}three.setup.installer`;
+const PINYIN = `${PREFIX}pinyin4j`;
+const MACAW = `${PREFIX}three.macaw.speech`;
+const HOST = 'org.autojs.autojs6';
+const OFFICIAL = '31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213';
+// A password with characters that must reach the device unchanged and never the output (R4).
+const SECRET = 'pa\u00df-W\u00f6rt 7:x';
+
+const temps = [];
+after(async () => {
+    for (const dir of temps) await rm(dir, { recursive: true, force: true });
+});
+
+async function tempDir() {
+    const dir = await mkdtemp(path.join(tmpdir(), 'aj6c-deploy-'));
+    temps.push(dir);
+    return dir;
+}
+
+const sha256 = data => createHash('sha256').update(data).digest('hex');
+
+const APKS = {
+    host: buildSignedApk({ packageName: HOST, versionCode: 6641, versionName: '6.8.1' }),
+    installer: buildSignedApk({ packageName: INSTALLER, versionCode: 149, versionName: '1.2.2' }),
+    macaw64: buildSignedApk({ packageName: MACAW, versionCode: 191, versionName: '1.6.0', abis: ['x86_64'] }),
+    macaw86: buildSignedApk({ packageName: MACAW, versionCode: 191, versionName: '1.6.0', abis: ['x86'] }),
+    pinyin: buildSignedApk({ packageName: PINYIN, versionCode: 40, versionName: '1.4.0' }),
+};
+
+/** A pack from valid-full's settings and files with official (test) packages: AutoJs6, 3-Setup Installer, 3-Macaw Speech (x86_64 only), Pinyin4j (manifest-only). */
+async function makePack(options = {}) {
+    const source = await FileSource.open(SAMPLE);
+    const inspected = await inspectSource(source);
+    const m = inspected.manifest;
+    const contents = new Map();
+    for (const [name, entry] of inspected.verified) {
+        if (name === 'settings/archive.zip' || name.startsWith('files/')) contents.set(name, await readEntryBytes(source, entry, 1 << 20));
+    }
+    await source.close();
+    const blob = (file, data) => ({ file, sha256: sha256(data), sizeBytes: data.length });
+    const host = options.host === false ? null : (options.hostApk ?? APKS.host);
+    const manifest = {
+        ...m,
+        host: { ...m.host, abis: [], apk: host ? blob('host/autojs6-v6.8.1-universal.apk', host) : null },
+        settings: { ...m.settings, passwordSlot: options.passwordSlot ?? true, sealed: options.passwordSlot ?? true },
+        plugins: [
+            { ...m.plugins[2], apk: null },
+            { ...m.plugins[0], apk: blob(`plugins/${INSTALLER}/base.apk`, options.installerApk ?? APKS.installer) },
+            {
+                packageName: MACAW,
+                title: '3-Macaw Speech',
+                versionCode: 191,
+                versionName: '1.6.0',
+                abis: ['x86_64'],
+                minSdk: 24,
+                requiresHostVersion: null,
+                signerSha256: [OFFICIAL],
+                apk: blob(`plugins/${MACAW}/base.apk`, APKS.macaw64),
+            },
+        ],
+    };
+    if (host) contents.set(manifest.host.apk.file, host);
+    contents.set(manifest.plugins[1].apk.file, options.installerApk ?? APKS.installer);
+    contents.set(manifest.plugins[2].apk.file, APKS.macaw64);
+    const file = path.join(await tempDir(), 'test.aj6pack');
+    await writePack(file, manifest, contents);
+    return file;
+}
+
+/** A fake official index with 3-Macaw Speech 1.6.0 (x86_64 and x86 packages) and Pinyin4j 1.4.0. */
+function fakeIndex() {
+    const files = new Map();
+    const target = (pkg, versionCode, versionName, name, data) => {
+        const url = `https://example.invalid/${name}`;
+        files.set(url, data);
+        return { packageName: pkg, versionCode, versionName, name, url, sha256: sha256(data), sizeBytes: data.length, signerSha256: [OFFICIAL] };
+    };
+    const releases = {
+        [MACAW]: { versionCode: 191, versionName: '1.6.0', abis: ['x86_64', 'x86'], targets: { x86_64: target(MACAW, 191, '1.6.0', 'macaw-x86_64.apk', APKS.macaw64), x86: target(MACAW, 191, '1.6.0', 'macaw-x86.apk', APKS.macaw86) } },
+        [PINYIN]: { versionCode: 40, versionName: '1.4.0', abis: null, targets: { any: target(PINYIN, 40, '1.4.0', 'pinyin.apk', APKS.pinyin) } },
+    };
+    const index = {
+        requests: [],
+        userAgent: 'test',
+        fetch: async url => {
+            index.requests.push(url);
+            const data = files.get(url);
+            return data ? new Response(data, { status: 200, headers: { ETag: '"e"', 'Content-Length': String(data.length) } }) : new Response('', { status: 404 });
+        },
+        latestReleases: async () =>
+            new Map(Object.entries(releases).map(([pkg, r]) => [pkg, { packageName: pkg, title: pkg, versionCode: r.versionCode, versionName: r.versionName, requiresHostVersion: null, supportedAbis: r.abis, assets: [] }])),
+        retiredPackages: async () => new Map(),
+        releaseManifest: async () => null,
+        resolve: async (pkg, versionCode, abis) => {
+            const r = releases[pkg];
+            if (!r || r.versionCode !== versionCode) return null;
+            const t = r.targets.any ?? r.targets[abis.find(a => r.targets[a])];
+            return { manifest: {}, target: t };
+        },
+    };
+    return index;
+}
+
+async function runCli(argv, devices, options = {}) {
+    const fake = new FakeAdb(devices);
+    const out = [];
+    const err = [];
+    const cache = await tempDir();
+    const index = options.index ?? fakeIndex();
+    const code = await main(argv, {
+        stdout: t => out.push(t),
+        stderr: t => err.push(t),
+        env: { AUTOJS6_COMPANION_CACHE: cache, ...(options.env ?? {}) },
+        version: '1.0.0',
+        adb: new Adb(fake),
+        index,
+        delay: async () => undefined,
+        nonce: () => 'n0',
+        statusWaitMs: 1,
+        inboxPollMs: 1,
+        readPassword: options.readPassword,
+    });
+    return { code, stdout: out.join(''), stderr: err.join(''), fake, index };
+}
+
+test('readApkInfo: package, versionCode, versionName, minSdk and native ABIs from binary XML (UTF-8 and UTF-16 pools)', async () => {
+    for (const utf8 of [true, false]) {
+        const apk = buildSignedApk({ packageName: MACAW, versionCode: 191, versionName: '1.6.0', minSdk: 26, abis: ['x86_64', 'arm64-v8a'], utf8 });
+        assert.deepEqual(await readApkInfo(new BufferSource(apk)), { packageName: MACAW, versionCode: 191, versionName: '1.6.0', minSdk: 26, nativeAbis: ['x86_64', 'arm64-v8a'] });
+        assert.equal((await checkApkSignature(new BufferSource(apk))).status, 'official');
+    }
+    const other = buildSignedApk({ packageName: PINYIN, versionCode: 40, certificate: OTHER_CERTIFICATE });
+    assert.equal((await checkApkSignature(new BufferSource(other))).status, 'unofficial');
+    await assert.rejects(readApkInfo(new BufferSource(Buffer.from('not a zip at all, not even close to one'))), /not a zip/);
+});
+
+const plugin = (overrides = {}) => ({
+    packageName: MACAW,
+    title: '3-Macaw Speech',
+    versionCode: 191,
+    versionName: '1.6.0',
+    abis: ['x86_64'],
+    minSdk: 24,
+    requiresHostVersion: null,
+    signerSha256: [OFFICIAL],
+    apk: { file: `plugins/${MACAW}/base.apk`, sha256: 'a'.repeat(64), sizeBytes: 10 },
+    ...overrides,
+});
+const device64 = { sdk: 35, abis: ['x86_64', 'arm64-v8a'], hostVersionCode: 6641 };
+const device86 = { sdk: 24, abis: ['x86'], hostVersionCode: 6641 };
+const release = (versionCode, abis = [], extra = {}) => ({ versionCode, versionName: `v${versionCode}`, abis, minSdk: null, requiresHostVersion: null, ...extra });
+const choices = { latest: false, plugins: true };
+
+test('plugin plans follow the order of checks of the app planner (pack-format-v1.md section 7)', () => {
+    const p = (pl, device, installed, index, ch = choices, embedded, replacement = null) => planPlugin(pl, device, installed, index, ch, embedded, replacement);
+    const index = { releases: new Map([[MACAW, [release(195, ['x86_64', 'x86']), release(191, ['x86_64', 'x86'])]]]) };
+    assert.deepEqual([p(plugin(), device64).action, p(plugin(), device64).reason, p(plugin(), device64).target.source], ['INSTALL', 'PACK_VERSION', 'pack']);
+    assert.equal(p(plugin(), device64, { versionCode: 191, official: true }).reason, 'INSTALLED_SAME');
+    assert.equal(p(plugin(), device64, { versionCode: 200, official: null }).reason, 'INSTALLED_NEWER');
+    assert.equal(p(plugin(), device64, { versionCode: 100, official: false }).reason, 'INSTALLED_UNOFFICIAL');
+    assert.equal(p(plugin({ signerSha256: ['b'.repeat(64)] }), device64).reason, 'UNOFFICIAL_SIGNER');
+    assert.equal(p(plugin(), device64, undefined, null, choices, { official: false, packageName: MACAW, versionCode: 191 }).reason, 'UNOFFICIAL_PACKAGE');
+    assert.equal(p(plugin(), device64, undefined, null, choices, { official: true, packageName: PINYIN, versionCode: 191 }).reason, 'PACKAGE_MISMATCH');
+    // --latest (D11): the newest applicable release; not below the installed version (R7).
+    const latest = p(plugin(), device64, { versionCode: 191, official: true }, index, { latest: true, plugins: true });
+    assert.deepEqual([latest.action, latest.reason, latest.target.versionCode, latest.target.abi], ['DOWNLOAD', 'LATEST', 195, 'x86_64']);
+    assert.equal(p(plugin(), device64, { versionCode: 195, official: true }, index, { latest: true, plugins: true }).reason, 'INSTALLED_SAME');
+    // The hint of a newer release without --latest.
+    assert.deepEqual(p(plugin(), device64, undefined, index).latest, { versionCode: 195, versionName: 'v195' });
+    // ABI mismatch: the same version from the index, else the newest applicable; without index NOT_APPLICABLE.
+    const abi = p(plugin(), device86, undefined, index);
+    assert.deepEqual([abi.action, abi.reason, abi.target.versionCode, abi.target.abi], ['DOWNLOAD', 'ABI_MISMATCH', 191, 'x86']);
+    assert.equal(p(plugin(), device86, undefined, null).reason, 'ABI');
+    assert.equal(p(plugin({ minSdk: 36 }), device64).reason, 'MIN_SDK');
+    assert.equal(p(plugin({ requiresHostVersion: 7000 }), device64).reason, 'HOST_VERSION');
+    // Manifest-only: offline, not in the index, the pinned version, or not applicable.
+    const only = plugin({ apk: null, abis: [] });
+    assert.equal(p(only, device64, undefined, null).reason, 'OFFLINE');
+    assert.equal(p(only, device64, undefined, { releases: new Map() }).reason, 'NOT_IN_INDEX');
+    const pinned = p(only, device64, undefined, index);
+    assert.deepEqual([pinned.action, pinned.reason, pinned.target.versionCode], ['DOWNLOAD', 'MANIFEST_ONLY', 191]);
+    assert.equal(p(only, { ...device64, abis: ['mips'] }, undefined, index).reason, 'ABI');
+    assert.equal(p(plugin(), device64, undefined, null, { latest: false, plugins: false }).action, 'EXCLUDED');
+    // Q18 A: a retired name is planned like any other, with the replacement named.
+    assert.deepEqual([p(plugin(), device64, undefined, null, choices, undefined, PINYIN).action, p(plugin(), device64, undefined, null, choices, undefined, PINYIN).replacement], ['INSTALL', PINYIN]);
+});
+
+test('plugin plans put 3-Setup Installer first (T7); the host plan never downgrades (T18, R7)', () => {
+    const manifest = { plugins: [plugin(), plugin({ packageName: INSTALLER, abis: [], apk: { file: `plugins/${INSTALLER}/base.apk`, sha256: 'c'.repeat(64), sizeBytes: 3 } })] };
+    assert.deepEqual(
+        planPlugins(manifest, device64, new Map(), null, choices, new Map(), new Map()).map(x => x.packageName),
+        [INSTALLER, MACAW],
+    );
+    const candidate = { source: 'pack', packageName: HOST, versionCode: 6641, versionName: '6.8.1', official: true };
+    assert.deepEqual([planHost(HOST, candidate, null).action, planHost(HOST, candidate, null).reason], ['INSTALL', 'NOT_INSTALLED']);
+    assert.equal(planHost(HOST, candidate, 6600).reason, 'OLDER');
+    assert.equal(planHost(HOST, candidate, 6641).reason, 'INSTALLED_SAME');
+    assert.equal(planHost(HOST, candidate, 6700).reason, 'INSTALLED_NEWER');
+    assert.deepEqual([planHost(HOST, null, 6641).action, planHost(HOST, null, null).action], ['KEEP', 'MISSING']);
+    assert.deepEqual([planHost(HOST, { ...candidate, official: false }, null).action, planHost(HOST, { ...candidate, official: false }, null).reason], ['MISSING', 'UNOFFICIAL_PACKAGE']);
+});
+
+test('grants of appendix G by API level; storage for files (T33); the accessibility service is added, not replaced', () => {
+    const kinds = steps => steps.map(s => `${s.id}:${s.kind}${s.reason ? `:${s.reason}` : ''}:${s.commands.map(c => c.join(' ')).join(' & ')}`);
+    assert.deepEqual(kinds(grantPlan({ ids: ['post_notifications', 'shizuku', 'notification_access'], accessibility: true, storageForFiles: true, pkg: HOST, sdk: 24 })), [
+        'post_notifications:not-needed:',
+        'shizuku:on-device:',
+        'notification_access:on-device:',
+        `all_files_access:adb:files:pm grant ${HOST} android.permission.READ_EXTERNAL_STORAGE & pm grant ${HOST} android.permission.WRITE_EXTERNAL_STORAGE`,
+        'accessibility_service:accessibility:',
+    ]);
+    assert.deepEqual(kinds(grantPlan({ ids: ['post_notifications', 'all_files_access', 'usage_stats'], accessibility: false, storageForFiles: true, pkg: HOST, sdk: 35 })), [
+        `post_notifications:adb:pm grant ${HOST} android.permission.POST_NOTIFICATIONS`,
+        `all_files_access:adb:appops set ${HOST} MANAGE_EXTERNAL_STORAGE allow`,
+        `usage_stats:adb:appops set ${HOST} GET_USAGE_STATS allow`,
+    ]);
+    assert.deepEqual(withAccessibilityService('null', HOST), { value: `${HOST}/org.autojs.autojs.core.accessibility.AccessibilityServiceUsher`, already: false });
+    assert.deepEqual(withAccessibilityService('a/b.C:x/y.Z', HOST).value.split(':').length, 3);
+    assert.equal(withAccessibilityService(`a/b.C:${HOST}/org.autojs.autojs.core.accessibility.AccessibilityServiceUsher`, HOST).already, true);
+    assert.equal(grantFailed(0, ''), false);
+    assert.equal(grantFailed(0, 'Exception occurred while executing: java.lang.SecurityException'), true);
+    assert.equal(grantFailed(255, ''), true);
+});
+
+test('the entry client: info retried after a slow first start, contract and code checks, waitTask until the task ends', async () => {
+    const outputs = [
+        'Error while accessing provider:org.autojs.autojs6.companion\njava.lang.IllegalStateException: timeout publishing content providers\n',
+        'Result: Bundle[{json={"contract":1,"ok":true,"code":"OK","host":{"packageName":"org.autojs.autojs6","versionName":"6.8.1","versionCode":6641,"sdk":35},"inboxFiles":[]}}]\n',
+        'Result: Bundle[{json={"contract":2,"ok":true,"code":"OK"}}]\n',
+    ];
+    const runner = { calls: 0, run: async () => ({ code: 0, stdout: Buffer.from(outputs[runner.calls++]), stderr: Buffer.alloc(0), timedOut: false }) };
+    const client = new EntryClient(new Adb(runner), 'emulator-5554', undefined, async () => undefined);
+    assert.equal((await client.info()).host.versionCode, 6641);
+    assert.equal(runner.calls, 2);
+    await assert.rejects(client.info(), EntryContractError);
+
+    let polls = 0;
+    const states = ['running', 'running', 'done'];
+    const statusRunner = {
+        run: async args => {
+            assert.ok(args.join(' ').includes('--extra wait:i:'));
+            const state = states[polls++];
+            return { code: 0, stdout: Buffer.from(`Result: Bundle[{json={"contract":1,"ok":true,"code":"OK","task":{"id":"t1","state":"${state}","phase":"p${polls}","code":${state === 'done' ? '"OK"' : 'null'},"result":null}}}]\n`), stderr: Buffer.alloc(0), timedOut: false };
+        },
+    };
+    const seen = [];
+    const task = await new EntryClient(new Adb(statusRunner), 'emulator-5554').waitTask('t1', { timeoutMs: 60_000, pollMs: 1000, onTask: t => seen.push(t.phase) });
+    assert.deepEqual([task.state, seen], ['done', ['p1', 'p2', 'p3']]);
+});
+
+test('deploy to two devices in parallel: AutoJs6, plugins (pack, ABI mismatch, manifest-only), grants, both inbox routes, password, summary', async () => {
+    const pack = await makePack();
+    const a = fakeDevice('emulator-5554', { sdk: 24, release: '7.0', abis: ['x86'], model: 'sdk_phone_x86' });
+    const b = fakeDevice('emulator-5556', { sdk: 35, abis: ['x86_64', 'arm64-v8a'] });
+    const r = await runCli(['deploy', pack, '-s', a.serial, '--serial', b.serial, '--json'], [a, b], { env: { AUTOJS6_COMPANION_PASSWORD: SECRET } });
+    assert.equal(r.code, EXIT.OK, r.stderr + r.stdout);
+    const report = JSON.parse(r.stdout);
+    assert.deepEqual(report.summary, { devices: 2, done: 2, incomplete: 0, failed: 0, planned: 0 });
+    assert.equal(report.exitCode, 0);
+    // AutoJs6 and the plugins: 3-Setup Installer first, 3-Macaw Speech from the index for x86, Pinyin4j manifest-only.
+    assert.deepEqual(a.installs, [`${HOST}:6641`, `${INSTALLER}:149`, `${PINYIN}:40`, `${MACAW}:191`]);
+    assert.deepEqual(b.installs, [`${HOST}:6641`, `${INSTALLER}:149`, `${PINYIN}:40`, `${MACAW}:191`]);
+    const [ra, rb] = report.devices;
+    assert.deepEqual(
+        ra.plugins.map(p => [p.packageName.slice(PREFIX.length), p.reason, p.outcome, p.target?.abi ?? null]),
+        [
+            ['three.setup.installer', 'PACK_VERSION', 'INSTALLED', null],
+            ['pinyin4j', 'MANIFEST_ONLY', 'INSTALLED', null],
+            ['three.macaw.speech', 'ABI_MISMATCH', 'INSTALLED', 'x86'],
+        ],
+    );
+    assert.equal(rb.plugins[2].reason, 'PACK_VERSION');
+    assert.deepEqual(rb.plugins[2].onDevice, { outcome: 'SKIPPED', ready: true, enabled: true });
+    // The index file of the x86 package was downloaded once; Pinyin4j once for both devices.
+    assert.deepEqual(r.index.requests.sort(), ['https://example.invalid/macaw-x86.apk', 'https://example.invalid/pinyin.apk']);
+    // Grants: API 24 storage permissions, API 35 all files access and notifications; the accessibility service.
+    assert.ok(a.shell.includes(`pm grant ${HOST} android.permission.WRITE_EXTERNAL_STORAGE`));
+    assert.ok(b.shell.includes(`appops set ${HOST} MANAGE_EXTERNAL_STORAGE allow`) && b.shell.includes(`pm grant ${HOST} android.permission.POST_NOTIFICATIONS`));
+    assert.match(a.accessibility, /AccessibilityServiceUsher$/);
+    assert.deepEqual(ra.grants.map(g => `${g.id}:${g.outcome}`), ['post_notifications:NOT_NEEDED', 'all_files_access:GRANTED', 'accessibility_service:GRANTED']);
+    // Q26 A: API 24 has no `content write` (push route), API 35 writes through the provider.
+    assert.deepEqual([ra.inbox.route, rb.inbox.route], ['push', 'write']);
+    // On the push route the password goes through a private temporary file and adb push (exec-in delivers no input on API 24).
+    assert.equal(r.fake.log.filter(l => l.startsWith(`-s ${a.serial} push `)).length, 2);
+    assert.ok(!r.fake.log.some(l => l.startsWith(`-s ${a.serial} exec-in`)));
+    assert.ok(r.fake.log.some(l => l.startsWith(`-s ${b.serial} exec-in head -c `) && l.includes('| content write --uri content://org.autojs.autojs6.companion/inbox/aj6c-n0.aj6pack')));
+    // T16: the slim pack has no package, keeps the plugin list and passes the checks.
+    for (const d of [a, b]) {
+        const slim = await inspectSource(new BufferSource(d.slimPacks[0]));
+        assert.deepEqual(slim.problems, []);
+        assert.equal([...slim.verified.keys()].some(n => n.endsWith('.apk')), false);
+        assert.equal(slim.manifest.plugins.length, 3);
+        assert.deepEqual(d.passwords, [SECRET]);
+        assert.deepEqual(d.applies[0].extras, { passwordFile: 'aj6c-n0.pw' });
+        assert.equal(d.inbox.size, 0);
+    }
+    // R4: the password is in no output.
+    assert.ok(!r.stdout.includes(SECRET) && !r.stderr.includes(SECRET));
+    assert.match(r.stderr, /emulator-5554: installing AutoJs6 6\.8\.1 \(6641\)/);
+
+    // The text summary: one row per device and item.
+    const text = await runCli(['deploy', pack, '-s', a.serial, '-s', b.serial], [fakeDevice(a.serial, { sdk: 24, abis: ['x86'] }), fakeDevice(b.serial)]);
+    assert.equal(text.code, EXIT.OK, text.stdout);
+    for (const row of [
+        /^emulator-5554 +AutoJs6 +INSTALLED +6\.8\.1 \(6641\) from the pack; before: not installed/m,
+        /^emulator-5554 +three\.macaw\.speech +INSTALLED +1\.6\.0 \(191\); from the official index: the embedded package has no native code for this device/m,
+        /^emulator-5554 +permissions +GRANTED 2\/2 +granted: all_files_access \(for the files\), accessibility_service|^emulator-5554 +permissions +GRANTED 2\/2/m,
+        /^emulator-5554 +inbox +PUSH +adb push/m,
+        /^emulator-5556 +inbox +WRITE +content write/m,
+        /^emulator-5556 +settings +DONE +1 categories and 0 plugins imported; left out: developer; locked \(password\): credentials; password none/m,
+        /^emulator-5556 +files +2 FILES +2 written/m,
+        /^emulator-5556 +task +OK/m,
+        /^emulator-5556 +device +DONE +Android 15 \(API 35\), x86_64/m,
+        /^emulator-5556 +note +- +the pack has settings sealed with a password; without the password they are left out \(D9\)/m,
+        /^deploy: 2 device\(s\): 2 done, 0 incomplete, 0 failed/m,
+    ]) {
+        assert.match(text.stdout, row);
+    }
+});
+
+test('a second deploy skips what is there (T9, R7); --password asks on the terminal', async () => {
+    const pack = await makePack();
+    const installed = { [HOST]: 6641, [INSTALLER]: 149, [PINYIN]: 41, [MACAW]: 191 };
+    const d = fakeDevice('emulator-5554', { packages: installed });
+    let asked = 0;
+    const r = await runCli(['deploy', pack, '--password', '--json'], [d], { readPassword: async () => (asked++, SECRET) });
+    assert.equal(r.code, EXIT.OK, r.stdout + r.stderr);
+    const report = JSON.parse(r.stdout).devices[0];
+    assert.deepEqual(d.installs, []);
+    assert.equal(report.host.outcome, 'SKIPPED');
+    assert.deepEqual(report.plugins.map(p => `${p.reason}:${p.outcome}`), ['INSTALLED_SAME:SKIPPED', 'INSTALLED_NEWER:SKIPPED', 'INSTALLED_SAME:SKIPPED']);
+    assert.equal(asked, 1);
+    assert.deepEqual(d.passwords, [SECRET]);
+    assert.ok(!r.stdout.includes(SECRET));
+});
+
+test('a failed device gives 30 while the other is done; items not done give 31', async () => {
+    const pack = await makePack();
+    const bad = fakeDevice('emulator-5554', { failInstall: { [HOST]: 'INSTALL_FAILED_INSUFFICIENT_STORAGE' } });
+    const good = fakeDevice('emulator-5556');
+    const r = await runCli(['deploy', pack, '--all'], [bad, good], { env: {} });
+    assert.equal(r.code, EXIT.DEPLOY_FAILED);
+    assert.match(r.stdout, /^emulator-5554 +device +FAILED +host: installing AutoJs6 failed: INSTALL_FAILED_INSUFFICIENT_STORAGE/m);
+    assert.match(r.stdout, /^emulator-5554 +hint +- +The device does not have enough free storage\./m);
+    assert.match(r.stdout, /^emulator-5556 +device +DONE/m);
+    assert.equal(bad.calls.length, 0);
+
+    const partial = fakeDevice('emulator-5554', { failInstall: { [INSTALLER]: 'INSTALL_FAILED_USER_RESTRICTED' } });
+    const r2 = await runCli(['deploy', pack, '--offline'], [partial]);
+    assert.equal(r2.code, EXIT.DEPLOY_INCOMPLETE);
+    assert.match(r2.stdout, /^emulator-5554 +three\.setup\.installer +FAILED +1\.2\.2 \(149\); from the pack; INSTALL_FAILED_USER_RESTRICTED: refused/m);
+    assert.match(r2.stdout, /^emulator-5554 +pinyin4j +UNAVAILABLE +manifest-only and the official index is not used/m);
+    assert.match(r2.stdout, /^emulator-5554 +device +INCOMPLETE .*not done: plugin three\.setup\.installer: FAILED; plugin pinyin4j: UNAVAILABLE/m);
+    assert.deepEqual(r2.index.requests, []);
+
+    // The task fails (e.g. PASSWORD_WRONG): the device failed.
+    const wrong = fakeDevice('emulator-5554', { taskCode: 'PASSWORD_WRONG' });
+    const r3 = await runCli(['deploy', pack], [wrong], { env: { AUTOJS6_COMPANION_PASSWORD: 'nope' } });
+    assert.equal(r3.code, EXIT.DEPLOY_FAILED);
+    assert.match(r3.stdout, /apply: the task ended failed with PASSWORD_WRONG/);
+    assert.match(r3.stdout, /nothing was changed by the task/);
+});
+
+test('--dry-run plans without changing anything; options become the extras of apply', async () => {
+    const pack = await makePack();
+    const d = fakeDevice('emulator-5554', { sdk: 24, abis: ['x86'] });
+    const r = await runCli(['deploy', pack, '--dry-run', '--password'], [d], { readPassword: async () => assert.fail('a dry run asks for no password') });
+    assert.equal(r.code, EXIT.OK, r.stdout + r.stderr);
+    assert.deepEqual([d.installs, d.calls, d.inbox.size], [[], [], 0]);
+    assert.ok(!d.shell.some(l => /^(pm grant|appops|settings put)/.test(l)));
+    assert.match(r.stdout, /^emulator-5554 +AutoJs6 +INSTALL +6\.8\.1 \(6641\) from the pack; before: not installed/m);
+    assert.match(r.stdout, /^emulator-5554 +three\.macaw\.speech +DOWNLOAD +1\.6\.0 \(191\); from the official index/m);
+    assert.match(r.stdout, /^emulator-5554 +apply +PLANNED +sections settings, permissions, files; categories default; files policy of the pack; password given/m);
+    assert.match(r.stdout, /^dry run: 1 device\(s\) planned, 0 cannot be deployed; nothing was changed/m);
+
+    const e = fakeDevice('emulator-5554');
+    const r2 = await runCli(['deploy', pack, '--no-plugins', '--no-permissions', '--categories', 'appearance,developer', '--files', 'overwrite', '--json'], [e]);
+    assert.equal(r2.code, EXIT.OK, r2.stdout + r2.stderr);
+    assert.deepEqual(e.installs, [`${HOST}:6641`]);
+    assert.deepEqual(e.applies[0].extras, { sections: 'settings,files', categories: 'appearance,developer', filePolicy: 'overwrite' });
+    // --no-permissions: no grant of the profile, but storage for the files (T33).
+    assert.deepEqual(JSON.parse(r2.stdout).devices[0].grants.map(g => `${g.id}:${g.reason}`), ['all_files_access:files']);
+    assert.ok(!e.shell.some(l => l.includes('POST_NOTIFICATIONS')));
+});
+
+test('devices that cannot be deployed: busy, no entry, no AutoJs6; packs and packages refused before any device', async () => {
+    const pack = await makePack();
+    const busy = fakeDevice('emulator-5554', { packages: { [HOST]: 6641 }, busy: true });
+    const r = await runCli(['deploy', pack], [busy]);
+    assert.equal(r.code, EXIT.DEPLOY_FAILED);
+    assert.match(r.stdout, /apply: AutoJs6 on emulator-5554 is already applying a pack \(task busy-task, settings\)/);
+
+    const old = fakeDevice('emulator-5554', { packages: { [HOST]: 6700 }, hostEntry: false });
+    const r2 = await runCli(['deploy', pack], [old]);
+    assert.equal(r2.code, EXIT.DEPLOY_FAILED);
+    assert.match(r2.stdout, /AutoJs6 on emulator-5554 has no unattended entry/);
+    assert.match(r2.stdout, /It needs AutoJs6 6\.8\.1 or later/);
+
+    const noHost = await makePack({ host: false });
+    const r3 = await runCli(['deploy', noHost], [fakeDevice('emulator-5554')]);
+    assert.equal(r3.code, EXIT.DEPLOY_FAILED);
+    assert.match(r3.stdout, /host: AutoJs6 is not installed on emulator-5554 and the pack has no AutoJs6 package/);
+    assert.match(r3.stdout, /Pass --host-apk/);
+
+    const fake = fakeDevice('emulator-5554');
+    const r4 = await runCli(['deploy', path.join(here, 'fixtures', 'samples', 'bad-crc.aj6pack')], [fake]);
+    assert.equal(r4.code, EXIT.CHECK_FAILED);
+    assert.match(r4.stderr, /FAIL CORRUPT/);
+    assert.deepEqual(r4.fake.log, []);
+
+    const unofficial = path.join(await tempDir(), 'host.apk');
+    await writeFile(unofficial, buildSignedApk({ packageName: HOST, versionCode: 6700, certificate: OTHER_CERTIFICATE }));
+    const r5 = await runCli(['deploy', pack, '--host-apk', unofficial], [fakeDevice('emulator-5554')]);
+    assert.equal(r5.code, EXIT.CHECK_FAILED);
+    assert.match(r5.stderr, /--host-apk is not signed with the official certificate/);
+    const plugin = path.join(await tempDir(), 'plugin.apk');
+    await writeFile(plugin, APKS.pinyin);
+    const r6 = await runCli(['deploy', pack, '--host-apk', plugin], [fakeDevice('emulator-5554')]);
+    assert.equal(r6.code, EXIT.CHECK_FAILED);
+    assert.match(r6.stderr, /--host-apk is io\.github\.supermonster003\.autojs6\.plugin\.pinyin4j, not AutoJs6/);
+
+    // An embedded package of another signer is refused (R3) and the rest deployed.
+    const signed = await makePack({ installerApk: buildSignedApk({ packageName: INSTALLER, versionCode: 149, certificate: OTHER_CERTIFICATE }) });
+    const r7 = await runCli(['deploy', signed], [fakeDevice('emulator-5554')]);
+    assert.equal(r7.code, EXIT.DEPLOY_INCOMPLETE);
+    assert.match(r7.stdout, /^emulator-5554 +three\.setup\.installer +REJECTED +the embedded package is not signed with the official certificate \(R3\)/m);
+});
+
+test('deploy usage errors (exit status 2) and options of the other command', async () => {
+    const pack = await makePack();
+    const cases = [
+        [['deploy', pack, '--all', '-s', 'x'], /give --serial or --all, not both/],
+        [['deploy', pack, '--files', 'keep'], /--files takes skip or overwrite/],
+        [['deploy', pack, '--categories', 'Appearance'], /--categories takes setting category ids/],
+        [['deploy', pack, '--latest', '--offline'], /--latest needs the official index/],
+        [['deploy', pack, '--no-settings', '--password'], /they cannot go with --no-settings/],
+        [['deploy'], /deploy needs the path of a pack/],
+        [['inspect', pack, '--serial', 'x'], /inspect does not take --serial/],
+        [['deploy', pack, '--index'], /deploy does not take --index/],
+    ];
+    for (const [argv, message] of cases) {
+        const r = await runCli(argv, [fakeDevice('emulator-5554')]);
+        assert.equal(r.code, EXIT.USAGE, argv.join(' '));
+        assert.match(r.stderr, message);
+    }
+    const noTty = await runCli(['deploy', pack, '--password'], [fakeDevice('emulator-5554')], { readPassword: async () => Promise.reject(new Error('no terminal to type the password in')) });
+    assert.equal(noTty.code, EXIT.USAGE);
+    assert.match(noTty.stderr, /no terminal to type the password in; set AUTOJS6_COMPANION_PASSWORD instead/);
+});

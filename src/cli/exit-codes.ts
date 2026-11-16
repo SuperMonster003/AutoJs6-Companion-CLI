@@ -1,4 +1,5 @@
 import { AdbError } from '../adb/errors.js';
+import { PackageRefusedError, PackRejectedError } from '../deploy/deploy.js';
 import { DownloadError } from '../index-client/download.js';
 import { IndexContentError, IndexUnavailableError } from '../index-client/index-client.js';
 
@@ -19,6 +20,8 @@ import { IndexContentError, IndexUnavailableError } from '../index-client/index-
  * | 15 | Another adb failure |
  * | 20 | The official index is unreachable or malformed |
  * | 21 | A download failed or does not match the index (size, SHA-256) |
+ * | 30 | deploy: the deployment failed on at least one device (the others may be done; see the summary) |
+ * | 31 | deploy: no device failed, but items were not done on at least one (a plugin, a permission, files) |
  * | 70 | Internal error (a bug: please report it) |
  */
 export const EXIT = {
@@ -34,6 +37,8 @@ export const EXIT = {
     ADB_FAILED: 15,
     INDEX_UNAVAILABLE: 20,
     DOWNLOAD_FAILED: 21,
+    DEPLOY_FAILED: 30,
+    DEPLOY_INCOMPLETE: 31,
     INTERNAL: 70,
 } as const;
 
@@ -49,6 +54,7 @@ export class UsageError extends Error {
 /** The exit status for an error that ends a command. */
 export function exitCodeOf(error: unknown): ExitCode {
     if (error instanceof UsageError) return EXIT.USAGE;
+    if (error instanceof PackRejectedError || error instanceof PackageRefusedError) return EXIT.CHECK_FAILED;
     if (error instanceof AdbError) {
         switch (error.code) {
             case 'ADB_NOT_FOUND':

@@ -1,6 +1,6 @@
 /**
- * The library of autojs6-companion: the companion pack format (read, check, write), APK signatures, the adb layer and
- * the official index client. The command line is built on it, and the VSCode extension of AutoJs6 can use it (D7).
+ * The library of autojs6-companion: the companion pack format (read, check, write), APK signatures, the adb layer,
+ * the official index client and deploy. The command line is built on it, and the VSCode extension of AutoJs6 can use it (D7).
  */
 
 export * from './pack/format.js';
@@ -17,6 +17,8 @@ export type { EntryContent } from './pack/writer.js';
 
 export { ApkFormatError, checkApkSignature, readApkSigners, V2_BLOCK_ID, V3_BLOCK_ID, V31_BLOCK_ID } from './apk/signing.js';
 export type { ApkSigner, ApkSigners, SignatureStatus, SignatureVerdict } from './apk/signing.js';
+export { parseBinaryXml, readApkInfo } from './apk/manifest.js';
+export type { ApkInfo } from './apk/manifest.js';
 
 export { Adb, INSTALL_TIMEOUT_MS, PUSH_TIMEOUT_MS } from './adb/adb.js';
 export * from './adb/errors.js';
@@ -24,13 +26,62 @@ export { adbCandidates, locateAdb } from './adb/locate.js';
 export type { LocateOptions, LocatedAdb } from './adb/locate.js';
 export * from './adb/parse.js';
 export { DEFAULT_TIMEOUT_MS, ProcessRunner } from './adb/runner.js';
-export type { AdbRunner, AdbRunOptions, AdbRunResult } from './adb/runner.js';
+export type { AdbInputProcess, AdbRunner, AdbRunOptions, AdbRunResult } from './adb/runner.js';
 
 export * from './index-client/abi.js';
 export * from './index-client/index-client.js';
 export * from './index-client/download.js';
 
+export {
+    chosenSections,
+    deploy,
+    installTimeout,
+    PackageRefusedError,
+    PackRejectedError,
+    shortName,
+    slimManifest,
+    StepError,
+} from './deploy/deploy.js';
+export type {
+    DeployEnvironment,
+    DeployOptions,
+    DeployReport,
+    DeviceReport,
+    DeviceStatus,
+    GrantReport,
+    HostReport,
+    PluginOutcome,
+    PluginReport,
+} from './deploy/deploy.js';
+export { CONTRACT_VERSION, ENTRY_AUTHORITY, EntryClient, EntryContractError, EntryUnavailableError, HOST_PACKAGE } from './deploy/entry.js';
+export type { EntryAnswer, EntryCode, InboxFile, InfoAnswer, TaskRecord, TaskResult, TaskState } from './deploy/entry.js';
+export { ACCESSIBILITY_ID, ACCESSIBILITY_SERVICE, grantCommands, grantFailed, grantPlan, NOTIFICATION_LISTENER, ON_DEVICE_ONLY, withAccessibilityService } from './deploy/grants.js';
+export type { GrantStep } from './deploy/grants.js';
+export { INBOX_NAME, inboxRoute, writeInbox } from './deploy/inbox.js';
+export type { InboxRoute, InboxWriteOptions } from './deploy/inbox.js';
+export { needsIndex, planHost, planPlugin, planPlugins } from './deploy/plan.js';
+export type {
+    EmbeddedCheck,
+    HostAction,
+    HostCandidate,
+    HostPlan,
+    IndexRelease,
+    PlanChoices,
+    PlanDevice,
+    PlanIndex,
+    PlanInstalled,
+    PluginAction,
+    PluginPlan,
+    PluginReason,
+    PluginTarget,
+} from './deploy/plan.js';
+export { renderDeployJson, renderDeployText } from './deploy/render.js';
+export { RETIRED_PACKAGES } from './deploy/retired.js';
+
 export { EXIT, exitCodeOf, UsageError } from './cli/exit-codes.js';
+export { deployExitCode, runDeploy } from './cli/deploy.js';
+export type { DeployCliValues, DeployIo } from './cli/deploy.js';
+export { PASSWORD_ENV, readHiddenLine } from './cli/password.js';
 export type { ExitCode } from './cli/exit-codes.js';
 export { inspectPackFile, renderJson, renderText, reportExitCode } from './cli/inspect.js';
 export type { IndexNote, InspectReport, PackageSignature } from './cli/inspect.js';
