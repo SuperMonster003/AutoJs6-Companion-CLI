@@ -15,15 +15,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.readme/README-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.readme/README-ar.md)
 
-Herramienta de línea de comandos para los paquetes complementarios (`.aj6pack`) de [AutoJs6](https://github.com/SuperMonster003/AutoJs6) en el ordenador. Un paquete complementario es un único archivo exportado por AutoJs6 que contiene un archivo de ajustes, los paquetes de los plugins (o solo la lista de plugins) y, de forma opcional, el paquete de AutoJs6 y archivos de scripts, y sirve para copiar la configuración de un dispositivo a otros. Esta herramienta lee y comprueba los paquetes complementarios en el ordenador con las mismas reglas que aplica AutoJs6 al leer uno.
+Herramienta de línea de comandos para los paquetes complementarios (`.aj6pack`) de [AutoJs6](https://github.com/SuperMonster003/AutoJs6) en el ordenador. Un paquete complementario es un único archivo exportado por AutoJs6 que contiene un archivo de ajustes, los paquetes de los plugins (o solo la lista de plugins) y, de forma opcional, el paquete de AutoJs6 y archivos de scripts, y sirve para copiar la configuración de un dispositivo a otros. Esta herramienta lee y comprueba los paquetes complementarios en el ordenador (con las mismas reglas que aplica AutoJs6 al leer uno) y los despliega mediante adb en uno o varios dispositivos, sin tocar nada en el dispositivo.
 
-Esta versión ofrece el comando `inspect` y una biblioteca para otros programas (lectura y comprobación de paquetes, adb, índice oficial de plugins). El comando `deploy`, que configura varios dispositivos a la vez mediante adb, está en desarrollo. La versión 1.0.0 aún no se ha publicado en npm.
+Esta versión ofrece los comandos `inspect` y `deploy` y una biblioteca para otros programas (lectura y comprobación de paquetes, adb, índice oficial de plugins, despliegue). `deploy` necesita AutoJs6 6.8.1 o posterior en el dispositivo (esta herramienta puede instalarlo). La versión 1.0.0 aún no se ha publicado en npm.
 
 ## Requisitos
 
 - Node.js 22 o posterior.
 - `inspect` solo lee archivos locales y no necesita ningún dispositivo; `--index` necesita acceso al índice oficial de plugins (GitHub o los espejos de jsDelivr).
-- La capa adb de la biblioteca necesita Android platform-tools (`adb`): busca, en este orden, la variable de entorno `AUTOJS6_COMPANION_ADB`, `platform-tools` dentro de `ANDROID_HOME` / `ANDROID_SDK_ROOT`, el PATH y las ubicaciones habituales del SDK.
+- `deploy` necesita dispositivos con Android 7.0 (API 24) o posterior, con la depuración USB activada y este ordenador autorizado; AutoJs6 en el dispositivo debe ser la versión 6.8.1 o posterior, o se instala desde el paquete complementario o `--host-apk`. Descargar los plugins que solo figuran en la lista necesita acceso al índice oficial de plugins.
+- La capa adb (`deploy` y la biblioteca) necesita Android platform-tools (`adb`): busca, en este orden, `--adb`, la variable de entorno `AUTOJS6_COMPANION_ADB`, `platform-tools` dentro de `ANDROID_HOME` / `ANDROID_SDK_ROOT`, el PATH y las ubicaciones habituales del SDK.
 
 ## Instalación
 
@@ -32,19 +33,34 @@ npm install -g autojs6-companion
 autojs6-companion --version
 ```
 
-Hasta que se publique en npm, se puede usar desde el código fuente: clone este repositorio, ejecute `npm install` y `npm run build`, y luego `node dist/cli.js` o `npm link`.
+Hasta que se publique en npm, se puede usar desde el código fuente: clone este repositorio, ejecute `npm install` y `npm run build`, y luego `node dist/cli.js` o `npm link`. Una vez publicada, también se puede ejecutar sin instalarla: `npx autojs6-companion <command>`.
 
 ## Uso
 
 ```text
 autojs6-companion <command> [options]
 
-  inspect <pack>      Resumir y comprobar un paquete complementario (.aj6pack)
+  inspect <pack>          Resumir y comprobar un paquete complementario (.aj6pack)
+  deploy <pack>           Desplegar un paquete complementario en dispositivos mediante adb: AutoJs6, plugins, permisos, ajustes y archivos, sin tocar el dispositivo
 
-  --json              Mostrar el resultado en JSON
-  --index             Comparar con el índice oficial de plugins (últimas versiones, nombres retirados)
-  -h, --help          Mostrar la ayuda
-  -v, --version       Mostrar la versión
+  --json                  Mostrar el resultado en JSON (inspect y deploy)
+  --index                 inspect: comparar con el índice oficial de plugins (últimas versiones, nombres retirados)
+  -s, --serial <serial>   deploy: el dispositivo (repetir para varios dispositivos, que se despliegan en paralelo)
+  --all                   deploy: todos los dispositivos conectados y listos
+  --host-apk <apk>        deploy: el paquete de AutoJs6 que se instala (en lugar del incluido)
+  --latest                deploy: instalar la última versión de cada plugin desde el índice oficial
+  --offline               deploy: no usar nunca el índice oficial (los plugins que solo figuran en la lista se omiten)
+  --no-plugins            deploy: no instalar plugins
+  --no-settings           deploy: no importar ajustes
+  --no-permissions        deploy: no conceder los permisos del paquete complementario (el almacenamiento se concede igualmente si hay archivos)
+  --no-files              deploy: no escribir los archivos del paquete complementario
+  --categories <ids>      deploy: categorías de ajustes que se importan, p. ej. appearance,developer (por defecto: las que marca el asistente de importación)
+  --files skip|overwrite  deploy: archivos existentes con otro contenido: omitirlos o sobrescribirlos (los antiguos van a la papelera)
+  --password              deploy: pedir la contraseña de los ajustes cifrados (no se muestra al escribirla); o definir AUTOJS6_COMPANION_PASSWORD
+  --dry-run               deploy: mostrar el plan de cada dispositivo sin cambiar nada
+  --adb <path>            deploy: el ejecutable de adb (o su directorio platform-tools)
+  -h, --help              Mostrar la ayuda
+  -v, --version           Mostrar la versión
 ```
 
 La línea de comandos muestra sus mensajes en inglés. Los nombres de los campos de `--json` son estables, para scripts y otras herramientas.
@@ -53,6 +69,9 @@ La línea de comandos muestra sus mensajes en inglés. Los nombres de los campos
 autojs6-companion inspect backup.aj6pack
 autojs6-companion inspect backup.aj6pack --index
 autojs6-companion inspect backup.aj6pack --json
+autojs6-companion deploy backup.aj6pack --all --dry-run
+autojs6-companion deploy backup.aj6pack --serial emulator-5554 --serial R58M1234ABC --password
+autojs6-companion deploy backup.aj6pack --all --categories appearance,running --files overwrite --json
 ```
 
 ## Qué comprueba `inspect`
@@ -65,6 +84,25 @@ autojs6-companion inspect backup.aj6pack --json
 - `--index`: la última versión de cada plugin en el índice oficial, los plugins que no están en el índice y el sustituto de los nombres de paquete retirados.
 
 La salida de texto muestra el resumen del paquete, una tabla de plugins (nombre del paquete, versión, origen, ABI, firma y, con `--index`, el estado en el índice), el resultado de las comprobaciones del archivo de ajustes, los avisos y los problemas, y termina con `structure: PASS` o `structure: FAIL`. Los códigos de problema (como `HASH_MISMATCH` o `TRUNCATED`) son los de AutoJs6 y del [formato de los paquetes complementarios](https://github.com/SuperMonster003/AutoJs6/blob/master/docs/companion/pack-format-v1.md).
+
+## Qué hace `deploy`
+
+1. Lee y comprueba el paquete complementario (como `inspect`); si tiene problemas, no se toca ningún dispositivo y el código de salida es 1.
+2. AutoJs6: instala el paquete de AutoJs6 incluido o el de `--host-apk` (solo con firma oficial); se omite si el dispositivo tiene la misma versión o una más reciente, y nunca se instala una versión anterior.
+3. Plugins: los instala en el orden de `pack.json`, 3-Setup Installer primero; se omiten si está instalada la misma versión o una más reciente. Los plugins que solo figuran en la lista, los plugins cuyo paquete incluido no tiene código nativo para las ABI del dispositivo y, con `--latest`, todos los plugins se descargan del índice oficial (se comprueban el tamaño, el SHA-256 y la firma oficial). Un plugin que necesita una versión más reciente de Android o de AutoJs6 se omite indicando el motivo.
+4. Permisos: concede de antemano mediante adb los permisos que indica el paquete complementario (p. ej. acceso a todos los archivos, notificaciones, excluir de la optimización de batería, mostrar sobre otras aplicaciones, acceso a datos de uso, modificar los ajustes del sistema, el servicio de accesibilidad, acceso a las notificaciones); los que solo se pueden activar en el dispositivo (p. ej. Shizuku, las páginas de ventanas emergentes en segundo plano de Xiaomi / vivo) se listan en el resumen. Si el paquete complementario contiene archivos, el almacenamiento se concede incluso con `--no-permissions`, porque de lo contrario no se podrían escribir.
+5. Bandeja de entrada: entrega a AutoJs6 el paquete reducido (el paquete complementario sin los paquetes de aplicaciones) y el archivo de la contraseña. Si la herramienta `content` del dispositivo tiene `write`, van a la bandeja de entrada privada de AutoJs6; si no (versiones antiguas de Android), `adb push` los deja en la bandeja de entrada de AutoJs6 en el almacenamiento compartido y se eliminan al terminar la tarea.
+6. Importación: importa los ajustes, los permisos y los archivos mediante la entrada desatendida de AutoJs6 (`adb shell content call`) y espera a que termine la tarea. Sin `--categories`, se importan las categorías que el asistente de importación del dispositivo marca por defecto; el resumen lista las categorías y los plugins que se dejan fuera (como `developer`).
+7. Resumen: una fila por dispositivo y elemento con el resultado y el motivo; la última línea cuenta los dispositivos terminados, incompletos y fallidos.
+
+- Varios dispositivos se despliegan en paralelo (`--serial` repetido, o `--all`); un dispositivo que falla no afecta a los demás.
+- Todo se hace mediante adb y no hay que tocar el dispositivo; lo que solo se puede hacer en el dispositivo (algunos permisos, la restricción de instalación por USB de MIUI / HyperOS, etc.) se indica en el resumen.
+- `--dry-run` solo lee el estado de los dispositivos y muestra el plan de cada uno: no instala, no concede ni escribe nada.
+- Contraseña: con `--password` se escribe sin que se muestre; también se puede definir antes la variable de entorno `AUTOJS6_COMPANION_PASSWORD`. Sin contraseña, las partes cifradas que la necesitan no se importan y se listan en el resumen.
+- Volver a desplegar el mismo paquete complementario es seguro: AutoJs6 y los plugins instalados se omiten, los archivos con el mismo contenido no cambian y los archivos con otro contenido siguen `--files` o la política de archivos del paquete (los archivos sobrescritos van a la papelera de AutoJs6). Los ajustes importados se pueden revertir en el dispositivo con "Deshacer la última importación".
+- Si AutoJs6 en el dispositivo es anterior a 6.8.1 (sin entrada desatendida), primero se instala la versión más reciente incluida o la de `--host-apk`; sin ninguna de las dos, el dispositivo falla con una indicación.
+
+La tabla del resumen tiene las columnas `DEVICE`, `ITEM`, `RESULT` y `DETAIL`; los elementos son, en este orden, `AutoJs6`, cada plugin, `permissions`, `inbox`, `settings`, `files`, `task` y `device`. `--json` da el mismo contenido (los campos `host`, `plugins`, `grants`, `inbox`, `task`, `result` y otros de cada dispositivo) y `exitCode`, con nombres de campos estables.
 
 ## Códigos de salida
 
@@ -82,9 +120,11 @@ La salida de texto muestra el resumen del paquete, una tabla de plugins (nombre 
 | `15` | Otro fallo de adb |
 | `20` | El índice oficial no está accesible o tiene un formato incorrecto |
 | `21` | Una descarga ha fallado o no coincide con el índice (tamaño, SHA-256) |
-| `70` | Error interno (un fallo del programa: por favor, notifíquelo) |
+| `30` | Error interno (un fallo del programa: por favor, notifíquelo) |
+| `31` | `deploy`: al menos un dispositivo ha fallado (su despliegue se detuvo en el paso que falló) |
+| `70` | `deploy`: ningún dispositivo ha fallado, pero quedan elementos sin hacer (p. ej. un plugin que no sirve para el dispositivo, un permiso que no se pudo conceder, un conflicto de archivos) |
 
-Los códigos de salida son estables y los scripts pueden depender de ellos. Los códigos 10 a 15 y 21 los usan adb y las descargas (la biblioteca y el comando `deploy` en desarrollo).
+Los códigos de salida son estables y los scripts pueden depender de ellos. Los problemas que `deploy` encuentra antes de desplegar usan 1 a 15 (1 si el paquete complementario tiene problemas o si `--host-apk` no es AutoJs6 con la firma oficial); una vez iniciado el despliegue, el código es 30 si un dispositivo ha fallado y, si no, 31 si quedan elementos sin hacer; los motivos de cada dispositivo están en la tabla del resumen y en `--json`. El código 20 lo usa `inspect --index` y el 21 las descargas de la biblioteca; los problemas del índice y de las descargas durante un despliegue cuentan para el plugin afectado.
 
 ## Seguridad
 
@@ -92,6 +132,9 @@ Los códigos de salida son estables y los scripts pueden depender de ellos. Los 
 - Solo el certificado de firma del propio archivo APK cuenta como oficial; el resumen del firmante guardado en `pack.json` se muestra, pero nunca se usa como prueba.
 - Si el índice no está disponible, el resultado de la estructura se sigue mostrando y solo el código de salida pasa a ser 20; el índice nunca cambia el resultado de la estructura.
 - Los paquetes descargados se comprueban con el tamaño y el SHA-256 que indica el índice; un archivo que no coincide no se conserva.
+- El despliegue solo instala AutoJs6 y plugins con la firma oficial (el certificado del propio archivo APK): se rechaza un plugin cuyo paquete incluido no coincide; si `--host-apk` no es AutoJs6 con la firma oficial, el comando termina con el código 1 sin cambiar ningún dispositivo.
+- Nunca se instala una versión anterior de AutoJs6 ni de los plugins, y nunca se sustituye una aplicación del mismo nombre instalada con otra firma.
+- La contraseña nunca aparece en los argumentos de la línea de comandos, la salida, los registros ni las evidencias: llega a AutoJs6 por la entrada estándar de `content write`, o mediante un archivo temporal que solo puede leer el usuario actual y `adb push`; el archivo temporal local se pone a cero y se elimina tras usarlo, y el archivo de la contraseña del dispositivo se elimina al terminar la tarea.
 
 ## Uso como biblioteca
 
@@ -101,6 +144,7 @@ Los programas de Node.js pueden usar la misma implementación con `import { ... 
 - Firmas: `readApkSigners`, `checkApkSignature`.
 - adb: `Adb` (localiza adb, lista los dispositivos, lee los datos del dispositivo, los paquetes instalados y sus versiones, instala y explica los fallos (incluida la restricción de instalación por USB de MIUI / HyperOS), envía archivos, `content call`).
 - Índice oficial de plugins: `IndexClient` (manifiestos de versión y direcciones de los paquetes por nombre de paquete, versionCode y ABI, espejos, caché local, últimas versiones, nombres retirados) y `downloadPackage` (reanudable, con comprobación SHA-256).
+- Despliegue: `deploy` (el proceso completo; adb, el índice y las funciones de progreso se pueden inyectar), `EntryClient` (`info`, `apply`, `status` y `cancel` de la entrada desatendida), `planHost` / `planPlugins`, `grantPlan`, `writeInbox`, `readApkInfo` (nombre del paquete, versión, versión mínima de Android y ABI nativas del manifiesto del APK), `renderDeployText` / `renderDeployJson`.
 
 ## Desarrollo
 
@@ -112,7 +156,9 @@ npm run samples:check
 npm run pack:check
 ```
 
-Las pruebas unitarias no necesitan dispositivo ni red: la capa adb se prueba con salidas de adb grabadas (`test/fixtures/adb/`) y el cliente del índice con un servidor falso local. `npm run test:online` descarga un plugin pequeño del índice oficial real y comprueba su SHA-256 y su firma oficial.
+Las pruebas unitarias no necesitan dispositivo ni red: la capa adb se prueba con salidas de adb grabadas (`test/fixtures/adb/`), el cliente del índice con un servidor falso local y `deploy` con un adb y unos dispositivos simulados (`test/helpers/fake-adb.mjs`). `npm run test:online` descarga un plugin pequeño del índice oficial real y comprueba su SHA-256 y su firma oficial.
+
+La prueba de extremo a extremo `npm run test:e2e -- --pack <paquete complementario> --host-apk <paquete de AutoJs6> [--api 24,35] [--password-file <archivo>]` crea un emulador temporal por cada nivel de API, despliega en todos a la vez, comprueba mediante adb AutoJs6, los plugins, los ajustes, los archivos, el permiso de almacenamiento, que la bandeja de entrada quede vacía y que no aparezca ningún cuadro de diálogo en el dispositivo, despliega otra vez para comprobar que todos los elementos se omiten o no cambian y elimina los emuladores; el informe se guarda en `docs/evidence/`. Necesita el SDK de Android (emulator, avdmanager y las system images) y solo se ejecuta en una máquina de desarrollo; la CI solo ejecuta su autocomprobación (`--self-check`).
 
 `test/fixtures/samples/` contiene copias de los paquetes de ejemplo de `tools/companion/samples/` del repositorio de AutoJs6, junto con los resultados del `pack_inspect.py` de AutoJs6 para ellos; las pruebas exigen que esta herramienta llegue a los mismos resultados. Cuando cambien los ejemplos, ejecute `npm run samples:sync` con el repositorio de AutoJs6 junto a este para volver a copiarlos; `npm run samples:check` solo comprueba que ambos coinciden.
 
@@ -137,9 +183,11 @@ También están disponibles `npm run docs:generate`, `npm run docs:check` y `npm
 _2026/11/15_
 
 - `Aviso` Requiere Node.js 22 o posterior
+- `Aviso` `deploy` necesita AutoJs6 6.8.1 o posterior en el dispositivo (esta herramienta puede instalarlo)
 - `Función` Primera versión: el comando `inspect` resume y comprueba un paquete complementario (`.aj6pack`): la estructura zip, `pack.json`, el tamaño y el SHA-256 de cada entrada, el archivo de ajustes y los certificados de firma de los paquetes incluidos (bloque APK Signature Scheme v2 / v3); llega a los mismos resultados que AutoJs6, ofrece `--json` y códigos de salida estables, y nunca muestra los valores de los ajustes
+- `Función` El comando `deploy` despliega un paquete complementario mediante adb en uno o varios dispositivos sin tocar el dispositivo: instala AutoJs6 y los plugins (solo con firma oficial, se omiten si está instalada la misma versión o una más reciente, nunca se instala una versión anterior, se descargan del índice oficial cuando hace falta), concede los permisos de antemano, importa los ajustes y los archivos mediante la entrada desatendida de AutoJs6 y termina con una tabla resumen por dispositivo y elemento; ofrece `--dry-run`, `--json` y la introducción de la contraseña sin mostrarla, y los códigos de salida 30 / 31 distinguen un despliegue fallido de uno incompleto
 - `Función` `inspect --index` compara con el índice oficial de plugins: últimas versiones, plugins que no están en el índice, sustituto de los nombres de paquete retirados
-- `Función` Se puede usar como biblioteca de Node.js: lectura, comprobación y escritura de paquetes complementarios, certificados de firma APK, una capa adb (datos del dispositivo, causas de los fallos de instalación, `content call`) y un cliente del índice oficial de plugins (espejos, caché local, descargas reanudables, comprobación SHA-256)
+- `Función` Se puede usar como biblioteca de Node.js: lectura, comprobación y escritura de paquetes complementarios, certificados de firma y manifiestos APK, una capa adb (datos del dispositivo, causas de los fallos de instalación, `content call`), un cliente del índice oficial de plugins (espejos, caché local, descargas reanudables, comprobación SHA-256), y el proceso de despliegue con un cliente de la entrada desatendida
 
 [Registro completo](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-es.md)
 

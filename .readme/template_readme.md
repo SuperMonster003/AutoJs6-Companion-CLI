@@ -39,6 +39,9 @@ npm install -g {{ package_name }}
 {{ package_name }} inspect backup.aj6pack
 {{ package_name }} inspect backup.aj6pack --index
 {{ package_name }} inspect backup.aj6pack --json
+{{ package_name }} deploy backup.aj6pack --all --dry-run
+{{ package_name }} deploy backup.aj6pack --serial emulator-5554 --serial R58M1234ABC --password
+{{ package_name }} deploy backup.aj6pack --all --categories appearance,running --files overwrite --json
 ```
 
 ## {{ h2_inspect }}
@@ -46,6 +49,14 @@ npm install -g {{ package_name }}
 {{ placeholder_inspect_checks }}
 
 {{ p_inspect_output }}
+
+## {{ h2_deploy }}
+
+{{ placeholder_deploy_steps }}
+
+{{ placeholder_deploy_notes }}
+
+{{ p_deploy_output }}
 
 ## {{ h2_exit_codes }}
 
@@ -74,6 +85,8 @@ npm run pack:check
 ```
 
 {{ p_tests }}
+
+{{ p_e2e }}
 
 {{ p_samples }}
 

@@ -24,8 +24,27 @@ EXTRA_NON_ASCII = re.compile("[\u2190-\u21ff\u3000\uff01-\uff65]")
 PLACEHOLDER_MARKERS = ("TODO_TRANSLATION", "TRANSLATION_PENDING", "MACHINE_TRANSLATION_PLACEHOLDER")
 ROOT = Path(__file__).resolve().parents[1]
 # The commands and options of `autojs6-companion --help` (src/cli/main.ts); the descriptions are translated.
-USAGE_COMMANDS = ["inspect <pack>"]
-USAGE_OPTIONS = ["--json", "--index", "-h, --help", "-v, --version"]
+USAGE_COMMANDS = ["inspect <pack>", "deploy <pack>"]
+USAGE_OPTIONS = [
+    "--json",
+    "--index",
+    "-s, --serial <serial>",
+    "--all",
+    "--host-apk <apk>",
+    "--latest",
+    "--offline",
+    "--no-plugins",
+    "--no-settings",
+    "--no-permissions",
+    "--no-files",
+    "--categories <ids>",
+    "--files skip|overwrite",
+    "--password",
+    "--dry-run",
+    "--adb <path>",
+    "-h, --help",
+    "-v, --version",
+]
 
 
 class MarkdownGenerationError(Exception):
@@ -181,11 +200,15 @@ def validate_changelogs(changelogs: dict[str, dict[str, Any]], version: str) -> 
 
 
 def usage_lines(flags: list[str], descriptions: list[str]) -> str:
-    return "\n".join(f"  {flag:<20}{description}" for flag, description in zip(flags, descriptions))
+    return "\n".join(f"  {flag:<24}{description}" for flag, description in zip(flags, descriptions))
 
 
 def bullet_list(items: list[str]) -> str:
     return "\n".join(f"- {item}" for item in items)
+
+
+def numbered_list(items: list[str]) -> str:
+    return "\n".join(f"{index}. {item}" for index, item in enumerate(items, 1))
 
 
 def table(headers: list[str], rows: list[list[str]]) -> str:
@@ -235,8 +258,9 @@ def build_artifacts(root: Path) -> dict[Path, str]:
     for code, content in languages.items():
         values = dict(content)
         values["placeholder_ul_languages_all_supported"] = language_list(code, languages, ".readme", "README")
-        for key in ("requirements", "inspect_checks", "security_points", "library_modules"):
+        for key in ("requirements", "inspect_checks", "deploy_notes", "security_points", "library_modules"):
             values[f"placeholder_{key}"] = bullet_list(content[key])
+        values["placeholder_deploy_steps"] = numbered_list(content["deploy_steps"])
         require(len(content["usage_commands"]) == len(USAGE_COMMANDS), f"README {code}: expected {len(USAGE_COMMANDS)} commands")
         require(len(content["usage_options"]) == len(USAGE_OPTIONS), f"README {code}: expected {len(USAGE_OPTIONS)} options")
         values["placeholder_usage_commands"] = usage_lines(USAGE_COMMANDS, content["usage_commands"])

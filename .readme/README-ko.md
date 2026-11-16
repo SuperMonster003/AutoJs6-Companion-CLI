@@ -15,15 +15,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.readme/README-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.readme/README-ar.md)
 
-[AutoJs6](https://github.com/SuperMonster003/AutoJs6) 컴패니언 팩 (`.aj6pack`)을 PC에서 다루는 명령줄 도구입니다. 컴패니언 팩은 AutoJs6가 내보내는 하나의 파일로, 설정 아카이브, 플러그인 패키지 (또는 플러그인 목록만), 선택적으로 AutoJs6 패키지와 스크립트 파일을 담고 있으며, 한 기기의 구성을 다른 기기로 복제하는 데 쓰입니다. 이 도구는 AutoJs6가 컴패니언 팩을 읽을 때와 같은 규칙으로 PC에서 팩을 읽고 검사합니다.
+[AutoJs6](https://github.com/SuperMonster003/AutoJs6) 컴패니언 팩 (`.aj6pack`)을 PC에서 다루는 명령줄 도구입니다. 컴패니언 팩은 AutoJs6가 내보내는 하나의 파일로, 설정 아카이브, 플러그인 패키지 (또는 플러그인 목록만), 선택적으로 AutoJs6 패키지와 스크립트 파일을 담고 있으며, 한 기기의 구성을 다른 기기로 복제하는 데 쓰입니다. 이 도구는 PC에서 컴패니언 팩을 읽고 검사하며 (AutoJs6가 컴패니언 팩을 읽을 때와 같은 규칙), adb로 하나 이상의 기기에 배포합니다. 기기에서 탭할 필요가 없습니다.
 
-이 버전은 `inspect` 명령과 다른 프로그램에서 쓸 수 있는 라이브러리 (팩 읽기와 검사, adb, 공식 플러그인 인덱스)를 제공합니다. adb로 여러 기기에 한 번에 배포하는 `deploy` 명령은 개발 중입니다. 1.0.0은 아직 npm에 게시되지 않았습니다.
+이 버전은 `inspect`와 `deploy` 두 명령과 다른 프로그램에서 쓸 수 있는 라이브러리 (팩 읽기와 검사, adb, 공식 플러그인 인덱스, 배포)를 제공합니다. `deploy`에는 기기의 AutoJs6 6.8.1 이상이 필요합니다 (이 도구로 함께 설치할 수 있습니다). 1.0.0은 아직 npm에 게시되지 않았습니다.
 
 ## 요구 사항
 
 - Node.js 22 이상.
 - `inspect`는 로컬 파일만 읽으므로 기기가 필요 없습니다. `--index`에는 공식 플러그인 인덱스 (GitHub 또는 jsDelivr 미러)에 접속할 수 있어야 합니다.
-- 라이브러리의 adb 계층에는 Android platform-tools (`adb`)가 필요합니다. 환경 변수 `AUTOJS6_COMPANION_ADB`, `ANDROID_HOME` / `ANDROID_SDK_ROOT` 아래의 `platform-tools`, PATH, 일반적인 SDK 설치 위치 순서로 찾습니다.
+- `deploy`에는 USB 디버깅이 켜져 있고 이 PC를 허용한 Android 7.0 (API 24) 이상의 기기가 필요합니다. 기기의 AutoJs6는 6.8.1 이상이어야 하며, 아니면 팩 또는 `--host-apk`의 AutoJs6로 설치됩니다. 목록만 있는 플러그인을 내려받으려면 공식 플러그인 인덱스에 접속할 수 있어야 합니다.
+- adb 계층 (`deploy`와 라이브러리)에는 Android platform-tools (`adb`)가 필요합니다. `--adb`, 환경 변수 `AUTOJS6_COMPANION_ADB`, `ANDROID_HOME` / `ANDROID_SDK_ROOT` 아래의 `platform-tools`, PATH, 일반적인 SDK 설치 위치 순서로 찾습니다.
 
 ## 설치
 
@@ -32,19 +33,34 @@ npm install -g autojs6-companion
 autojs6-companion --version
 ```
 
-npm에 게시되기 전에는 소스에서 사용할 수 있습니다. 이 저장소를 클론하고 `npm install`과 `npm run build`를 실행한 뒤 `node dist/cli.js` 또는 `npm link`로 실행하세요.
+npm에 게시되기 전에는 소스에서 사용할 수 있습니다. 이 저장소를 클론하고 `npm install`과 `npm run build`를 실행한 뒤 `node dist/cli.js` 또는 `npm link`로 실행하세요. 게시된 뒤에는 설치하지 않고 `npx autojs6-companion <command>`로도 실행할 수 있습니다.
 
 ## 사용법
 
 ```text
 autojs6-companion <command> [options]
 
-  inspect <pack>      컴패니언 팩 (.aj6pack) 요약 및 검사
+  inspect <pack>          컴패니언 팩 (.aj6pack) 요약 및 검사
+  deploy <pack>           adb로 컴패니언 팩을 기기에 배포: AutoJs6, 플러그인, 권한, 설정, 파일 (기기에서 탭할 필요 없음)
 
-  --json              결과를 JSON으로 출력
-  --index             공식 플러그인 인덱스와 비교 (최신 버전, 폐기된 패키지 이름)
-  -h, --help          도움말 표시
-  -v, --version       버전 표시
+  --json                  결과를 JSON으로 출력 (inspect와 deploy)
+  --index                 inspect: 공식 플러그인 인덱스와 비교 (최신 버전, 폐기된 패키지 이름)
+  -s, --serial <serial>   deploy: 대상 기기 (반복 가능, 여러 기기에 병렬로 배포)
+  --all                   deploy: 연결되어 준비된 모든 기기
+  --host-apk <apk>        deploy: 설치할 AutoJs6 패키지 (팩에 든 것 대신)
+  --latest                deploy: 공식 인덱스에서 각 플러그인의 최신 버전을 설치
+  --offline               deploy: 공식 인덱스를 쓰지 않음 (목록만 있는 플러그인은 설치하지 않음)
+  --no-plugins            deploy: 플러그인을 설치하지 않음
+  --no-settings           deploy: 설정을 가져오지 않음
+  --no-permissions        deploy: 팩의 권한을 부여하지 않음 (파일이 있으면 저장소 권한은 부여)
+  --no-files              deploy: 팩의 파일을 쓰지 않음
+  --categories <ids>      deploy: 가져올 설정 카테고리, 예: appearance,developer (기본값: 가져오기 마법사가 선택하는 카테고리)
+  --files skip|overwrite  deploy: 내용이 다른 기존 파일: 건너뛰기 또는 덮어쓰기 (이전 파일은 휴지통으로)
+  --password              deploy: 암호화된 설정의 비밀번호 입력 (화면에 표시되지 않음). AUTOJS6_COMPANION_PASSWORD로도 지정 가능
+  --dry-run               deploy: 기기별 계획만 보여 주고 아무것도 바꾸지 않음
+  --adb <path>            deploy: adb 실행 파일 (또는 그 platform-tools 디렉터리)
+  -h, --help              도움말 표시
+  -v, --version           버전 표시
 ```
 
 명령줄 출력은 영어입니다. `--json`의 필드 이름은 바뀌지 않으므로 스크립트와 다른 도구에서 읽을 수 있습니다.
@@ -53,6 +69,9 @@ autojs6-companion <command> [options]
 autojs6-companion inspect backup.aj6pack
 autojs6-companion inspect backup.aj6pack --index
 autojs6-companion inspect backup.aj6pack --json
+autojs6-companion deploy backup.aj6pack --all --dry-run
+autojs6-companion deploy backup.aj6pack --serial emulator-5554 --serial R58M1234ABC --password
+autojs6-companion deploy backup.aj6pack --all --categories appearance,running --files overwrite --json
 ```
 
 ## `inspect`가 검사하는 내용
@@ -65,6 +84,25 @@ autojs6-companion inspect backup.aj6pack --json
 - `--index`: 공식 인덱스에 있는 각 플러그인의 최신 버전, 인덱스에 없는 플러그인, 폐기된 패키지 이름의 대체 이름.
 
 텍스트 출력은 팩 요약, 플러그인 표 (패키지 이름, 버전, 출처, ABI, 서명, `--index` 지정 시 인덱스 상태), 설정 아카이브 검사 결과, 경고와 문제를 차례로 보여 주고, 마지막 줄은 `structure: PASS` 또는 `structure: FAIL`입니다. 문제 코드 (`HASH_MISMATCH`, `TRUNCATED` 등)는 AutoJs6 및 [컴패니언 팩 형식](https://github.com/SuperMonster003/AutoJs6/blob/master/docs/companion/pack-format-v1.md)과 같습니다.
+
+## `deploy`가 하는 일
+
+1. 컴패니언 팩을 읽고 검사합니다 (`inspect`와 같음). 문제가 있으면 기기에 연결하지 않고 종료 코드 1로 끝납니다.
+2. AutoJs6: 팩 또는 `--host-apk`의 AutoJs6를 설치합니다 (공식 서명만). 기기에 같거나 더 새로운 버전이 있으면 건너뛰며, 다운그레이드하지 않습니다.
+3. 플러그인: `pack.json`에 적힌 대로 설치하며 3-Setup Installer가 먼저입니다. 같거나 더 새로운 버전이 설치되어 있으면 건너뜁니다. 목록만 있는 플러그인, 포함된 패키지에 기기 ABI용 네이티브 코드가 없는 플러그인, `--latest`를 지정했을 때의 모든 플러그인은 공식 인덱스에서 내려받습니다 (크기, SHA-256, 공식 서명 확인). 기기의 Android 또는 AutoJs6 버전이 부족한 플러그인은 이유와 함께 건너뜁니다.
+4. 권한: 팩에 있는 권한을 adb로 미리 부여합니다 (예: 모든 파일 접근, 알림, 배터리 최적화 제외, 다른 앱 위에 표시, 사용 정보 접근, 시스템 설정 수정, 접근성 서비스, 알림 접근). 기기에서만 켤 수 있는 것 (예: Shizuku, Xiaomi / vivo의 백그라운드 팝업 화면)은 요약에 적습니다. 팩에 파일이 있으면 `--no-permissions`를 지정해도 저장소 권한을 부여합니다 (그렇지 않으면 파일을 쓸 수 없습니다).
+5. 받은 편지함: 패키지를 뺀 경량 팩 (과 비밀번호 파일)을 AutoJs6에 넘깁니다. 기기의 `content` 도구에 `write`가 있으면 AutoJs6의 비공개 받은 편지함에 쓰고, 없으면 (이전 Android 버전) `adb push`로 공유 저장소에 있는 AutoJs6의 받은 편지함에 두었다가 작업이 끝난 뒤 지웁니다.
+6. 가져오기: AutoJs6의 무인 진입점 (`adb shell content call`)으로 설정, 권한, 파일을 가져오고 작업이 끝날 때까지 기다립니다. `--categories`가 없으면 기기 안의 가져오기 마법사가 기본으로 선택하는 카테고리를 가져오며, 가져오지 않은 카테고리와 플러그인 (예: `developer`)을 요약에 적습니다.
+7. 요약: 기기와 항목마다 한 줄로 결과와 이유를 보여 주며, 마지막 줄에 완료, 미완료, 실패한 기기 수를 보여 줍니다.
+
+- 여러 기기에 병렬로 배포합니다 (`--serial` 반복 또는 `--all`). 한 기기가 실패해도 다른 기기에는 영향이 없습니다.
+- 모든 과정이 adb로 이루어지며 기기에서 탭할 필요가 없습니다. 기기에서만 할 수 있는 일 (일부 권한, MIUI / HyperOS의 USB 설치 제한 등)은 요약에 적습니다.
+- `--dry-run`은 기기 상태를 읽어 기기별 계획만 보여 줍니다. 설치, 권한 부여, 쓰기는 하지 않습니다.
+- 비밀번호: `--password`를 지정하면 화면에 표시되지 않게 입력하며, 미리 환경 변수 `AUTOJS6_COMPANION_PASSWORD`를 설정해도 됩니다. 비밀번호가 없으면 비밀번호가 필요한 암호화 부분은 가져오지 않고 요약에 적습니다.
+- 같은 팩을 다시 배포해도 안전합니다. 설치된 AutoJs6와 플러그인은 건너뛰고, 내용이 같은 파일은 그대로 두며, 내용이 다른 파일은 `--files` 또는 팩의 파일 정책을 따릅니다 (덮어쓴 이전 파일은 AutoJs6의 휴지통으로). 가져온 설정은 기기에서 "마지막 가져오기 취소"로 되돌릴 수 있습니다.
+- 기기의 AutoJs6가 6.8.1보다 오래된 경우 (무인 진입점 없음) 먼저 팩 또는 `--host-apk`의 새 버전을 설치합니다. 둘 다 없으면 그 기기는 안내와 함께 실패합니다.
+
+요약 표의 열은 `DEVICE`, `ITEM`, `RESULT`, `DETAIL`이고, 항목은 `AutoJs6`, 각 플러그인, `permissions`, `inbox`, `settings`, `files`, `task`, `device` 순서입니다. `--json`은 같은 내용 (기기마다 `host`, `plugins`, `grants`, `inbox`, `task`, `result` 등의 필드)과 `exitCode`를 출력하며, 필드 이름은 바뀌지 않습니다.
 
 ## 종료 코드
 
@@ -82,9 +120,11 @@ autojs6-companion inspect backup.aj6pack --json
 | `15` | 기타 adb 실패 |
 | `20` | 공식 인덱스에 접속할 수 없거나 내용이 잘못됨 |
 | `21` | 다운로드 실패 또는 인덱스와 불일치 (크기, SHA-256) |
-| `70` | 내부 오류 (버그이니 신고해 주세요) |
+| `30` | 내부 오류 (버그이니 신고해 주세요) |
+| `31` | `deploy`: 하나 이상의 기기에서 배포 실패 (그 기기의 배포는 실패한 단계에서 중단) |
+| `70` | `deploy`: 실패한 기기는 없지만 끝내지 못한 항목이 있음 (예: 기기에 맞지 않는 플러그인, 부여하지 못한 권한, 파일 충돌) |
 
-종료 코드는 바뀌지 않으므로 스크립트에서 이를 기준으로 삼을 수 있습니다. 10 - 15와 21은 adb와 다운로드에서 사용합니다 (라이브러리 및 개발 중인 `deploy`).
+종료 코드는 바뀌지 않으므로 스크립트에서 이를 기준으로 삼을 수 있습니다. 배포를 시작하기 전에 `deploy`가 만난 문제에는 1 - 15를 씁니다 (팩에 문제가 있거나 `--host-apk`가 공식 서명의 AutoJs6가 아니면 1). 배포를 시작한 뒤에는 실패한 기기가 있으면 30, 그렇지 않고 끝내지 못한 항목이 있으면 31이며, 기기별 이유는 요약 표와 `--json`에 있습니다. 20은 `inspect --index`에서, 21은 라이브러리의 다운로드에서 씁니다. 배포 중의 인덱스와 다운로드 문제는 해당 플러그인의 결과에 포함됩니다.
 
 ## 보안
 
@@ -92,6 +132,9 @@ autojs6-companion inspect backup.aj6pack --json
 - 공식 서명은 APK 파일 자체의 서명 인증서로만 판단합니다. `pack.json`에 기록된 서명 다이제스트는 표시에만 쓰고 판단 근거로 삼지 않습니다.
 - 인덱스를 쓸 수 없을 때도 구조 검사 결과는 출력하고 종료 코드만 20으로 설정합니다. 인덱스가 구조 검사 결론을 바꾸지는 않습니다.
 - 다운로드한 패키지는 인덱스에 있는 크기와 SHA-256으로 검사하며, 일치하지 않는 파일은 남기지 않습니다.
+- 배포는 공식 서명의 AutoJs6와 플러그인만 설치합니다 (APK 파일 자체의 인증서로 판단). 포함된 패키지의 서명이 맞지 않는 플러그인은 거부합니다. `--host-apk`가 공식 서명의 AutoJs6가 아니면 명령은 종료 코드 1로 끝나며 어떤 기기도 바꾸지 않습니다.
+- AutoJs6나 플러그인을 다운그레이드하지 않으며, 다른 서명으로 설치된 같은 이름의 앱을 교체하지 않습니다.
+- 비밀번호는 명령줄 인수, 출력, 로그, 증거 자료에 나타나지 않습니다. `content write`의 표준 입력, 또는 현재 사용자만 읽을 수 있는 임시 파일과 `adb push`로 AutoJs6에 전달합니다. PC의 임시 파일은 사용 후 0으로 덮어쓰고 지우며, 기기의 비밀번호 파일은 작업이 끝난 뒤 지웁니다.
 
 ## 라이브러리로 사용
 
@@ -101,6 +144,7 @@ Node.js 프로그램에서 `import { ... } from 'autojs6-companion'`으로 같�
 - 서명: `readApkSigners`, `checkApkSignature`.
 - adb: `Adb` (adb 찾기, 기기 목록, 기기 정보, 설치된 패키지와 버전, 설치 및 실패 원인 분석 (MIUI / HyperOS의 USB 설치 제한 안내 포함), 푸시, `content call`).
 - 공식 플러그인 인덱스: `IndexClient` (패키지 이름, versionCode, ABI로 릴리스 매니페스트와 패키지 주소 조회, 미러, 로컬 캐시, 최신 버전, 폐기된 패키지 이름)와 `downloadPackage` (이어받기, SHA-256 검사).
+- 배포: `deploy` (전체 과정. adb, 인덱스, 진행 콜백을 주입 가능), `EntryClient` (무인 진입점의 `info`, `apply`, `status`, `cancel`), `planHost` / `planPlugins`, `grantPlan`, `writeInbox`, `readApkInfo` (APK 매니페스트의 패키지 이름, 버전, 최소 Android 버전, 네이티브 ABI), `renderDeployText` / `renderDeployJson`.
 
 ## 개발
 
@@ -112,7 +156,9 @@ npm run samples:check
 npm run pack:check
 ```
 
-단위 테스트에는 기기나 네트워크가 필요 없습니다. adb 계층은 녹화한 adb 출력 (`test/fixtures/adb/`)으로, 인덱스 클라이언트는 로컬 가짜 서버로 테스트합니다. `npm run test:online`은 실제 공식 인덱스에서 작은 플러그인을 내려받아 SHA-256과 공식 서명을 확인합니다.
+단위 테스트에는 기기나 네트워크가 필요 없습니다. adb 계층은 녹화한 adb 출력 (`test/fixtures/adb/`)으로, 인덱스 클라이언트는 로컬 가짜 서버로, `deploy`는 모의 adb와 기기 (`test/helpers/fake-adb.mjs`)로 테스트합니다. `npm run test:online`은 실제 공식 인덱스에서 작은 플러그인을 내려받아 SHA-256과 공식 서명을 확인합니다.
+
+종단 간 테스트 `npm run test:e2e -- --pack <팩> --host-apk <AutoJs6 패키지> [--api 24,35] [--password-file <파일>]`은 API 레벨마다 임시 에뮬레이터를 만들고, 모두에 동시에 배포한 뒤 adb로 AutoJs6, 플러그인, 설정, 파일, 저장소 권한, 받은 편지함이 비었는지, 기기에 대화 상자가 뜨지 않았는지 확인합니다. 한 번 더 배포해 모든 항목이 건너뛰어지거나 바뀌지 않는지 확인하고, 마지막으로 에뮬레이터를 지웁니다. 보고서는 `docs/evidence/`에 씁니다. Android SDK (emulator, avdmanager, 해당 system image)가 필요하므로 개발 PC에서만 실행하며, CI에서는 자체 점검 (`--self-check`)만 실행합니다.
 
 `test/fixtures/samples/`는 AutoJs6 저장소 `tools/companion/samples/`에 있는 샘플 팩의 사본과, 이에 대한 AutoJs6 `pack_inspect.py`의 결과입니다. 테스트는 이 도구가 같은 결론을 내도록 요구합니다. 샘플이 바뀌면 AutoJs6 저장소를 이 저장소 옆에 두고 `npm run samples:sync`로 다시 복사하세요. `npm run samples:check`는 둘이 일치하는지만 확인합니다.
 
@@ -137,9 +183,11 @@ python -m unittest discover -s .python/tests
 _2026/11/15_
 
 - `힌트` Node.js 22 이상 필요
+- `힌트` `deploy`에는 기기의 AutoJs6 6.8.1 이상이 필요 (이 도구로 함께 설치 가능)
 - `기능` 첫 릴리스: `inspect` 명령이 컴패니언 팩 (`.aj6pack`)을 요약하고 검사합니다. zip 구조, `pack.json`, 각 항목의 크기와 SHA-256, 설정 아카이브, 포함된 패키지의 서명 인증서 (APK 서명 블록 v2 / v3)를 확인하며 AutoJs6와 같은 결론을 냅니다. `--json`과 바뀌지 않는 종료 코드를 지원하고 설정 값은 절대 출력하지 않습니다
+- `기능` `deploy` 명령이 adb로 컴패니언 팩을 하나 이상의 기기에 배포합니다. 기기에서 탭할 필요가 없습니다. AutoJs6와 플러그인을 설치하고 (공식 서명만, 같거나 더 새로운 버전이 있으면 건너뜀, 다운그레이드 없음, 필요하면 공식 인덱스에서 내려받음), 권한을 미리 부여하며, AutoJs6의 무인 진입점으로 설정과 파일을 가져온 뒤 기기와 항목별 요약 표를 보여 줍니다. `--dry-run`, `--json`, 화면에 표시되지 않는 비밀번호 입력을 지원하며, 종료 코드 30 / 31로 배포 실패와 미완료를 구분합니다
 - `기능` `inspect --index`로 공식 플러그인 인덱스와 비교: 최신 버전, 인덱스에 없는 플러그인, 폐기된 패키지 이름의 대체 이름
-- `기능` Node.js 라이브러리로 사용 가능: 컴패니언 팩 읽기, 검사, 쓰기, APK 서명 인증서, adb 계층 (기기 정보, 설치 실패 원인, `content call`), 공식 플러그인 인덱스 클라이언트 (미러, 로컬 캐시, 이어받기, SHA-256 검사)
+- `기능` Node.js 라이브러리로 사용 가능: 컴패니언 팩 읽기, 검사, 쓰기, APK 서명 인증서와 매니페스트, adb 계층 (기기 정보, 설치 실패 원인, `content call`), 공식 플러그인 인덱스 클라이언트 (미러, 로컬 캐시, 이어받기, SHA-256 검사), 배포 과정과 무인 진입점 클라이언트
 
 [전체 변경 기록](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ko.md)
 
