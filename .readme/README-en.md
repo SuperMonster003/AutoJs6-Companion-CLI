@@ -17,7 +17,7 @@
 
 Command line for [AutoJs6](https://github.com/SuperMonster003/AutoJs6) companion packs (`.aj6pack`) on the computer. A companion pack is a single file exported by AutoJs6 that holds a settings archive, plugin packages (or only a list of plugins), an optional AutoJs6 package and script files, and copies the setup of one device to others. This tool reads and checks companion packs on the computer (with the same rules AutoJs6 applies when it reads one) and deploys them over adb to one or more devices, with no tap on the device. It also builds companion packs on the computer from plugins of the official plugin index, a settings archive exported on a device, permissions and files.
 
-This version provides the `inspect`, `deploy` and `build` commands and a library for other programs (pack reading and checking, adb, the official plugin index, deployment, building, progress events). `deploy` needs AutoJs6 6.8.1 or newer on the device (this tool can install it); its `--plugin-settings` and `--no-plugin-settings` need an AutoJs6 that can choose plugin settings (from the 6.8.1 release on). It has not been published to npm yet.
+This version provides the `inspect`, `deploy` and `build` commands and a library for other programs (pack reading and checking, adb, the official plugin index, deployment, building, progress events). `deploy` needs AutoJs6 6.8.1 or newer on the device (this tool can install it); its `--plugin-settings` and `--no-plugin-settings` need an AutoJs6 that can choose plugin settings (from the 6.8.1 release on).
 
 ## Requirements
 
@@ -34,7 +34,7 @@ npm install -g autojs6-companion
 autojs6-companion --version
 ```
 
-Until it is published to npm, use it from source: clone this repository, run `npm install` and `npm run build`, then run `node dist/cli.js` or `npm link`. Once published, it can also run without installing: `npx autojs6-companion <command>`.
+Install from npm with `npm install -g autojs6-companion`, or run without a global installation: `npx autojs6-companion <command>`. To use the source, clone this repository, run `npm install` and `npm run build`, then run `node dist/cli.js` or `npm link`.
 
 ## Usage
 
@@ -213,7 +213,7 @@ python -m unittest discover -s .python/tests
 
 ### v1.1.0
 
-_2026/11/16_
+_2026/11/17_
 
 - `Hint` `--plugin-settings` and `--no-plugin-settings` need an AutoJs6 that can choose plugin settings (from the 6.8.1 release on); with an older AutoJs6 the device fails before plugins are installed, and the reason is given
 - `Feature` The `build` command makes a companion pack on the computer: plugins of the official plugin index by package name and version (with the package of the chosen ABIs embedded, or listed only for the device to download), and optionally a settings archive exported on a device, permissions, files and an AutoJs6 package; only plugins with the official signature go in, the written pack is checked as `inspect` checks it, and plugin list files and `--json` are supported

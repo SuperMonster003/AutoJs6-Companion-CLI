@@ -17,7 +17,7 @@
 
 Outil en ligne de commande pour les packs compagnons (`.aj6pack`) d'[AutoJs6](https://github.com/SuperMonster003/AutoJs6) sur l'ordinateur. Un pack compagnon est un fichier unique exporté par AutoJs6: il contient une archive des paramètres, les paquets des plugins (ou seulement la liste des plugins), et en option le paquet d'AutoJs6 et des fichiers de scripts, afin de copier la configuration d'un appareil sur d'autres. Cet outil lit et vérifie les packs compagnons sur l'ordinateur (avec les mêmes règles qu'AutoJs6 lorsqu'il en lit un) et les déploie via adb sur un ou plusieurs appareils, sans aucune touche sur l'appareil. Il fabrique aussi des packs compagnons sur l'ordinateur à partir de plugins de l'index officiel, d'une archive de paramètres exportée sur un appareil, d'autorisations et de fichiers.
 
-Cette version fournit les commandes `inspect`, `deploy` et `build` et une bibliothèque pour d'autres programmes (lecture et vérification des packs, adb, index officiel des plugins, déploiement, fabrication, événements de progression). `deploy` nécessite AutoJs6 6.8.1 ou ultérieur sur l'appareil (cet outil peut l'installer); ses options `--plugin-settings` et `--no-plugin-settings` nécessitent un AutoJs6 capable de choisir les paramètres des plugins (à partir de la version publiée 6.8.1). Elle n'est pas encore publiée sur npm.
+Cette version fournit les commandes `inspect`, `deploy` et `build` et une bibliothèque pour d'autres programmes (lecture et vérification des packs, adb, index officiel des plugins, déploiement, fabrication, événements de progression). `deploy` nécessite AutoJs6 6.8.1 ou ultérieur sur l'appareil (cet outil peut l'installer); ses options `--plugin-settings` et `--no-plugin-settings` nécessitent un AutoJs6 capable de choisir les paramètres des plugins (à partir de la version publiée 6.8.1).
 
 ## Prérequis
 
@@ -34,7 +34,7 @@ npm install -g autojs6-companion
 autojs6-companion --version
 ```
 
-En attendant la publication sur npm, utilisez-le depuis les sources: clonez ce dépôt, exécutez `npm install` puis `npm run build`, et lancez `node dist/cli.js` ou `npm link`. Une fois publié, il peut aussi s'exécuter sans installation: `npx autojs6-companion <command>`.
+Installez depuis npm avec `npm install -g autojs6-companion`, ou exécutez sans installation globale: `npx autojs6-companion <command>`. Pour utiliser les sources, clonez ce dépôt, exécutez `npm install` puis `npm run build`, et lancez `node dist/cli.js` ou `npm link`.
 
 ## Utilisation
 
@@ -213,7 +213,7 @@ Les mêmes commandes sont disponibles via `npm run docs:generate`, `npm run docs
 
 ### v1.1.0
 
-_2026/11/16_
+_2026/11/17_
 
 - `Note` `--plugin-settings` et `--no-plugin-settings` nécessitent un AutoJs6 capable de choisir les paramètres des plugins (à partir de la version publiée 6.8.1); avec un AutoJs6 plus ancien, l'appareil échoue avant l'installation des plugins, avec la raison
 - `Fonctionnalité` La commande `build` fabrique un pack compagnon sur l'ordinateur: des plugins de l'index officiel par nom de paquet et version (avec le paquet des ABI choisies inclus, ou seulement listés pour que l'appareil les télécharge), et au choix une archive de paramètres exportée sur un appareil, des autorisations, des fichiers et un paquet d'AutoJs6; seuls les plugins à la signature officielle y entrent, le pack écrit est vérifié comme le fait `inspect`, et les fichiers de liste de plugins et `--json` sont pris en charge

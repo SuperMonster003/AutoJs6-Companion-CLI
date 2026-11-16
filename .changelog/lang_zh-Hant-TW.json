@@ -6,7 +6,7 @@
   "changelog_label_dependency": "相依性",
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/16",
+      "released_date": "2026/11/17",
       "hint": [
         "`--plugin-settings` 與 `--no-plugin-settings` 需要能選擇外掛設定的 AutoJs6 (6.8.1 正式版起); 裝置上的 AutoJs6 較舊時, 該裝置在安裝外掛之前失敗並說明原因"
       ],

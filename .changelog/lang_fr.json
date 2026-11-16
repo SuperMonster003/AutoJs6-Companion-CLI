@@ -6,7 +6,7 @@
   "changelog_label_dependency": "Dépendance",
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/16",
+      "released_date": "2026/11/17",
       "hint": [
         "`--plugin-settings` et `--no-plugin-settings` nécessitent un AutoJs6 capable de choisir les paramètres des plugins (à partir de la version publiée 6.8.1); avec un AutoJs6 plus ancien, l'appareil échoue avant l'installation des plugins, avec la raison"
       ],

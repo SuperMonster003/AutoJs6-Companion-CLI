@@ -6,7 +6,7 @@
   "changelog_label_dependency": "تبعية",
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/16",
+      "released_date": "2026/11/17",
       "hint": [
         "يحتاج `--plugin-settings` و `--no-plugin-settings` إلى AutoJs6 يستطيع اختيار إعدادات الإضافات (من الإصدار الرسمي 6.8.1); ومع AutoJs6 أقدم يفشل الجهاز قبل تثبيت الإضافات مع ذكر السبب"
       ],

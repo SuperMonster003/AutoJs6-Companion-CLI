@@ -17,7 +17,7 @@
 
 [AutoJs6](https://github.com/SuperMonster003/AutoJs6) 컴패니언 팩 (`.aj6pack`)을 PC에서 다루는 명령줄 도구입니다. 컴패니언 팩은 AutoJs6가 내보내는 하나의 파일로, 설정 아카이브, 플러그인 패키지 (또는 플러그인 목록만), 선택적으로 AutoJs6 패키지와 스크립트 파일을 담고 있으며, 한 기기의 구성을 다른 기기로 복제하는 데 쓰입니다. 이 도구는 PC에서 컴패니언 팩을 읽고 검사하며 (AutoJs6가 컴패니언 팩을 읽을 때와 같은 규칙), adb로 하나 이상의 기기에 배포합니다. 기기에서 탭할 필요가 없습니다. 공식 플러그인 인덱스의 플러그인, 기기에서 내보낸 설정 아카이브, 권한과 파일로 컴퓨터에서 컴패니언 팩을 만들 수도 있습니다.
 
-이 버전은 `inspect`, `deploy`, `build` 세 명령과 다른 프로그램에서 쓸 수 있는 라이브러리 (팩 읽기와 검사, adb, 공식 플러그인 인덱스, 배포, 만들기, 진행 이벤트)를 제공합니다. `deploy`에는 기기의 AutoJs6 6.8.1 이상이 필요합니다 (이 도구로 함께 설치할 수 있습니다). 그중 `--plugin-settings`와 `--no-plugin-settings`에는 플러그인 설정을 고를 수 있는 AutoJs6 (6.8.1 정식 버전부터)가 필요합니다. 아직 npm에 게시되지 않았습니다.
+이 버전은 `inspect`, `deploy`, `build` 세 명령과 다른 프로그램에서 쓸 수 있는 라이브러리 (팩 읽기와 검사, adb, 공식 플러그인 인덱스, 배포, 만들기, 진행 이벤트)를 제공합니다. `deploy`에는 기기의 AutoJs6 6.8.1 이상이 필요합니다 (이 도구로 함께 설치할 수 있습니다). 그중 `--plugin-settings`와 `--no-plugin-settings`에는 플러그인 설정을 고를 수 있는 AutoJs6 (6.8.1 정식 버전부터)가 필요합니다.
 
 ## 요구 사항
 
@@ -34,7 +34,7 @@ npm install -g autojs6-companion
 autojs6-companion --version
 ```
 
-npm에 게시되기 전에는 소스에서 사용할 수 있습니다. 이 저장소를 클론하고 `npm install`과 `npm run build`를 실행한 뒤 `node dist/cli.js` 또는 `npm link`로 실행하세요. 게시된 뒤에는 설치하지 않고 `npx autojs6-companion <command>`로도 실행할 수 있습니다.
+`npm install -g autojs6-companion`로 npm에서 설치하거나, 전역 설치 없이 `npx autojs6-companion <command>`로 실행할 수 있습니다. 소스에서 사용하려면 이 저장소를 클론하고 `npm install`과 `npm run build`를 실행한 뒤 `node dist/cli.js` 또는 `npm link`로 실행하세요.
 
 ## 사용법
 
@@ -213,7 +213,7 @@ python -m unittest discover -s .python/tests
 
 ### v1.1.0
 
-_2026/11/16_
+_2026/11/17_
 
 - `힌트` `--plugin-settings`와 `--no-plugin-settings`에는 플러그인 설정을 고를 수 있는 AutoJs6 (6.8.1 정식 버전부터)가 필요합니다. 기기의 AutoJs6가 오래되었으면 그 기기는 플러그인 설치 전에 실패하고 이유를 알려 줍니다
 - `기능` `build` 명령으로 컴퓨터에서 컴패니언 팩 만들기: 공식 플러그인 인덱스의 플러그인을 패키지 이름과 버전으로 넣고 (고른 ABI의 패키지를 포함하거나, 목록에만 기록해 기기가 다운로드), 기기에서 내보낸 설정 아카이브, 권한, 파일, AutoJs6 패키지도 넣을 수 있습니다. 공식 서명의 플러그인만 넣으며, 쓴 팩은 `inspect`와 같은 규칙으로 자체 검사하고, 플러그인 목록 파일과 `--json`을 지원

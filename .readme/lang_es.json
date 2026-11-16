@@ -3,7 +3,7 @@
   "text_current_lowercase": "actual",
   "h2_languages": "Idiomas",
   "p_intro": "Herramienta de línea de comandos para los paquetes complementarios (`.aj6pack`) de [AutoJs6]({{ autojs6_url }}) en el ordenador. Un paquete complementario es un único archivo exportado por AutoJs6 que contiene un archivo de ajustes, los paquetes de los plugins (o solo la lista de plugins) y, de forma opcional, el paquete de AutoJs6 y archivos de scripts, y sirve para copiar la configuración de un dispositivo a otros. Esta herramienta lee y comprueba los paquetes complementarios en el ordenador (con las mismas reglas que aplica AutoJs6 al leer uno) y los despliega mediante adb en uno o varios dispositivos, sin tocar nada en el dispositivo. También crea paquetes complementarios en el ordenador a partir de plugins del índice oficial, un archivo de ajustes exportado en un dispositivo, permisos y archivos.",
-  "p_status": "Esta versión ofrece los comandos `inspect`, `deploy` y `build` y una biblioteca para otros programas (lectura y comprobación de paquetes, adb, índice oficial de plugins, despliegue, creación, eventos de progreso). `deploy` necesita AutoJs6 6.8.1 o posterior en el dispositivo (esta herramienta puede instalarlo); sus opciones `--plugin-settings` y `--no-plugin-settings` necesitan un AutoJs6 que pueda elegir los ajustes de los plugins (desde la versión publicada 6.8.1). Aún no se ha publicado en npm.",
+  "p_status": "Esta versión ofrece los comandos `inspect`, `deploy` y `build` y una biblioteca para otros programas (lectura y comprobación de paquetes, adb, índice oficial de plugins, despliegue, creación, eventos de progreso). `deploy` necesita AutoJs6 6.8.1 o posterior en el dispositivo (esta herramienta puede instalarlo); sus opciones `--plugin-settings` y `--no-plugin-settings` necesitan un AutoJs6 que pueda elegir los ajustes de los plugins (desde la versión publicada 6.8.1).",
   "h2_requirements": "Requisitos",
   "requirements": [
     "Node.js 22 o posterior.",
@@ -13,7 +13,7 @@
     "`build` necesita acceso al índice oficial de plugins cuando incluye plugins; un archivo de ajustes se exporta en el dispositivo con \"Administrar la configuración de AutoJs6 > Exportar configuración\"."
   ],
   "h2_install": "Instalación",
-  "p_install": "Hasta que se publique en npm, se puede usar desde el código fuente: clone este repositorio, ejecute `npm install` y `npm run build`, y luego `node dist/cli.js` o `npm link`. Una vez publicada, también se puede ejecutar sin instalarla: `npx {{ package_name }} <command>`.",
+  "p_install": "Instale desde npm con `npm install -g {{ package_name }}`, o ejecute sin instalación global: `npx {{ package_name }} <command>`. Para usar el código fuente, clone este repositorio, ejecute `npm install` y `npm run build`, y luego `node dist/cli.js` o `npm link`.",
   "h2_usage": "Uso",
   "usage_commands": [
     "Resumir y comprobar un paquete complementario (.aj6pack)",

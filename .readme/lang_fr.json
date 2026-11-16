@@ -3,7 +3,7 @@
   "text_current_lowercase": "actuel",
   "h2_languages": "Langues",
   "p_intro": "Outil en ligne de commande pour les packs compagnons (`.aj6pack`) d'[AutoJs6]({{ autojs6_url }}) sur l'ordinateur. Un pack compagnon est un fichier unique exporté par AutoJs6: il contient une archive des paramètres, les paquets des plugins (ou seulement la liste des plugins), et en option le paquet d'AutoJs6 et des fichiers de scripts, afin de copier la configuration d'un appareil sur d'autres. Cet outil lit et vérifie les packs compagnons sur l'ordinateur (avec les mêmes règles qu'AutoJs6 lorsqu'il en lit un) et les déploie via adb sur un ou plusieurs appareils, sans aucune touche sur l'appareil. Il fabrique aussi des packs compagnons sur l'ordinateur à partir de plugins de l'index officiel, d'une archive de paramètres exportée sur un appareil, d'autorisations et de fichiers.",
-  "p_status": "Cette version fournit les commandes `inspect`, `deploy` et `build` et une bibliothèque pour d'autres programmes (lecture et vérification des packs, adb, index officiel des plugins, déploiement, fabrication, événements de progression). `deploy` nécessite AutoJs6 6.8.1 ou ultérieur sur l'appareil (cet outil peut l'installer); ses options `--plugin-settings` et `--no-plugin-settings` nécessitent un AutoJs6 capable de choisir les paramètres des plugins (à partir de la version publiée 6.8.1). Elle n'est pas encore publiée sur npm.",
+  "p_status": "Cette version fournit les commandes `inspect`, `deploy` et `build` et une bibliothèque pour d'autres programmes (lecture et vérification des packs, adb, index officiel des plugins, déploiement, fabrication, événements de progression). `deploy` nécessite AutoJs6 6.8.1 ou ultérieur sur l'appareil (cet outil peut l'installer); ses options `--plugin-settings` et `--no-plugin-settings` nécessitent un AutoJs6 capable de choisir les paramètres des plugins (à partir de la version publiée 6.8.1).",
   "h2_requirements": "Prérequis",
   "requirements": [
     "Node.js 22 ou ultérieur.",
@@ -13,7 +13,7 @@
     "`build` a besoin d'accéder à l'index officiel des plugins quand il en liste; une archive de paramètres s'exporte sur un appareil avec \"Gérer les paramètres d'AutoJs6 > Exporter les paramètres\"."
   ],
   "h2_install": "Installation",
-  "p_install": "En attendant la publication sur npm, utilisez-le depuis les sources: clonez ce dépôt, exécutez `npm install` puis `npm run build`, et lancez `node dist/cli.js` ou `npm link`. Une fois publié, il peut aussi s'exécuter sans installation: `npx {{ package_name }} <command>`.",
+  "p_install": "Installez depuis npm avec `npm install -g {{ package_name }}`, ou exécutez sans installation globale: `npx {{ package_name }} <command>`. Pour utiliser les sources, clonez ce dépôt, exécutez `npm install` puis `npm run build`, et lancez `node dist/cli.js` ou `npm link`.",
   "h2_usage": "Utilisation",
   "usage_commands": [
     "Résumer et vérifier un pack compagnon (.aj6pack)",

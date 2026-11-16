@@ -6,7 +6,7 @@
   "changelog_label_dependency": "依赖",
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/16",
+      "released_date": "2026/11/17",
       "hint": [
         "`--plugin-settings` 与 `--no-plugin-settings` 需要能选择插件设置的 AutoJs6 (6.8.1 正式版起); 设备上的 AutoJs6 较早时, 该设备在安装插件之前失败并说明原因"
       ],

@@ -6,7 +6,7 @@
   "changelog_label_dependency": "Dependencia",
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/16",
+      "released_date": "2026/11/17",
       "hint": [
         "`--plugin-settings` y `--no-plugin-settings` necesitan un AutoJs6 que pueda elegir los ajustes de los plugins (desde la versión publicada 6.8.1); con un AutoJs6 anterior, el dispositivo falla antes de instalar plugins y se indica el motivo"
       ],

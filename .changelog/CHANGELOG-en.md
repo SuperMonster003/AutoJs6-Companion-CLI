@@ -17,7 +17,7 @@
 
 ## v1.1.0
 
-_2026/11/16_
+_2026/11/17_
 
 - `Hint` `--plugin-settings` and `--no-plugin-settings` need an AutoJs6 that can choose plugin settings (from the 6.8.1 release on); with an older AutoJs6 the device fails before plugins are installed, and the reason is given
 - `Feature` The `build` command makes a companion pack on the computer: plugins of the official plugin index by package name and version (with the package of the chosen ABIs embedded, or listed only for the device to download), and optionally a settings archive exported on a device, permissions, files and an AutoJs6 package; only plugins with the official signature go in, the written pack is checked as `inspect` checks it, and plugin list files and `--json` are supported

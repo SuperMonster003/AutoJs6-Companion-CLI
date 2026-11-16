@@ -17,7 +17,7 @@
 
 Herramienta de línea de comandos para los paquetes complementarios (`.aj6pack`) de [AutoJs6](https://github.com/SuperMonster003/AutoJs6) en el ordenador. Un paquete complementario es un único archivo exportado por AutoJs6 que contiene un archivo de ajustes, los paquetes de los plugins (o solo la lista de plugins) y, de forma opcional, el paquete de AutoJs6 y archivos de scripts, y sirve para copiar la configuración de un dispositivo a otros. Esta herramienta lee y comprueba los paquetes complementarios en el ordenador (con las mismas reglas que aplica AutoJs6 al leer uno) y los despliega mediante adb en uno o varios dispositivos, sin tocar nada en el dispositivo. También crea paquetes complementarios en el ordenador a partir de plugins del índice oficial, un archivo de ajustes exportado en un dispositivo, permisos y archivos.
 
-Esta versión ofrece los comandos `inspect`, `deploy` y `build` y una biblioteca para otros programas (lectura y comprobación de paquetes, adb, índice oficial de plugins, despliegue, creación, eventos de progreso). `deploy` necesita AutoJs6 6.8.1 o posterior en el dispositivo (esta herramienta puede instalarlo); sus opciones `--plugin-settings` y `--no-plugin-settings` necesitan un AutoJs6 que pueda elegir los ajustes de los plugins (desde la versión publicada 6.8.1). Aún no se ha publicado en npm.
+Esta versión ofrece los comandos `inspect`, `deploy` y `build` y una biblioteca para otros programas (lectura y comprobación de paquetes, adb, índice oficial de plugins, despliegue, creación, eventos de progreso). `deploy` necesita AutoJs6 6.8.1 o posterior en el dispositivo (esta herramienta puede instalarlo); sus opciones `--plugin-settings` y `--no-plugin-settings` necesitan un AutoJs6 que pueda elegir los ajustes de los plugins (desde la versión publicada 6.8.1).
 
 ## Requisitos
 
@@ -34,7 +34,7 @@ npm install -g autojs6-companion
 autojs6-companion --version
 ```
 
-Hasta que se publique en npm, se puede usar desde el código fuente: clone este repositorio, ejecute `npm install` y `npm run build`, y luego `node dist/cli.js` o `npm link`. Una vez publicada, también se puede ejecutar sin instalarla: `npx autojs6-companion <command>`.
+Instale desde npm con `npm install -g autojs6-companion`, o ejecute sin instalación global: `npx autojs6-companion <command>`. Para usar el código fuente, clone este repositorio, ejecute `npm install` y `npm run build`, y luego `node dist/cli.js` o `npm link`.
 
 ## Uso
 
@@ -213,7 +213,7 @@ También están disponibles `npm run docs:generate`, `npm run docs:check` y `npm
 
 ### v1.1.0
 
-_2026/11/16_
+_2026/11/17_
 
 - `Aviso` `--plugin-settings` y `--no-plugin-settings` necesitan un AutoJs6 que pueda elegir los ajustes de los plugins (desde la versión publicada 6.8.1); con un AutoJs6 anterior, el dispositivo falla antes de instalar plugins y se indica el motivo
 - `Función` El comando `build` crea un paquete complementario en el ordenador: plugins del índice oficial por nombre de paquete y versión (con el paquete de las ABI elegidas incluido, o solo listados para que el dispositivo los descargue) y, si se desea, un archivo de ajustes exportado en un dispositivo, permisos, archivos y un paquete de AutoJs6; solo entran plugins con la firma oficial, el paquete escrito se comprueba como lo hace `inspect`, y admite archivos de lista de plugins y `--json`

@@ -17,7 +17,7 @@
 
 ## v1.1.0
 
-_2026/11/16_
+_2026/11/17_
 
 - `Note` `--plugin-settings` et `--no-plugin-settings` nécessitent un AutoJs6 capable de choisir les paramètres des plugins (à partir de la version publiée 6.8.1); avec un AutoJs6 plus ancien, l'appareil échoue avant l'installation des plugins, avec la raison
 - `Fonctionnalité` La commande `build` fabrique un pack compagnon sur l'ordinateur: des plugins de l'index officiel par nom de paquet et version (avec le paquet des ABI choisies inclus, ou seulement listés pour que l'appareil les télécharge), et au choix une archive de paramètres exportée sur un appareil, des autorisations, des fichiers et un paquet d'AutoJs6; seuls les plugins à la signature officielle y entrent, le pack écrit est vérifié comme le fait `inspect`, et les fichiers de liste de plugins et `--json` sont pris en charge

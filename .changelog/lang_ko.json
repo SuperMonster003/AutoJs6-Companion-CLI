@@ -6,7 +6,7 @@
   "changelog_label_dependency": "의존성",
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/16",
+      "released_date": "2026/11/17",
       "hint": [
         "`--plugin-settings`와 `--no-plugin-settings`에는 플러그인 설정을 고를 수 있는 AutoJs6 (6.8.1 정식 버전부터)가 필요합니다. 기기의 AutoJs6가 오래되었으면 그 기기는 플러그인 설치 전에 실패하고 이유를 알려 줍니다"
       ],

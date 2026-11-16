@@ -17,7 +17,7 @@
 
 [AutoJs6](https://github.com/SuperMonster003/AutoJs6) 伴生包 (`.aj6pack`) 的電腦端命令行工具. 伴生包是 AutoJs6 匯出的單一檔案, 內含設定歸檔, 插件安裝包 (或僅插件清單), 可選的 AutoJs6 安裝包與腳本檔案, 用於把一部裝置的設定複製到其他裝置. 本工具在電腦上讀取並校驗伴生包 (校驗規則與 AutoJs6 讀取伴生包時相同), 並經 adb 把它部署到一部或多部裝置, 裝置上無需點按. 亦可以用官方插件索引中的插件, 裝置上匯出的設定歸檔, 權限與檔案在電腦上製作伴生包.
 
-目前版本提供 `inspect`, `deploy` 與 `build` 三個命令, 以及可供其他程式呼叫的程式庫 (讀取與校驗伴生包, adb, 官方插件索引, 部署, 製作, 進度事件). `deploy` 需要裝置上的 AutoJs6 6.8.1 或更新版本 (可由本工具一併安裝); 其中 `--plugin-settings` 與 `--no-plugin-settings` 需要可選擇插件設定的 AutoJs6 (6.8.1 正式版起). 尚未發佈到 npm.
+目前版本提供 `inspect`, `deploy` 與 `build` 三個命令, 以及可供其他程式呼叫的程式庫 (讀取與校驗伴生包, adb, 官方插件索引, 部署, 製作, 進度事件). `deploy` 需要裝置上的 AutoJs6 6.8.1 或更新版本 (可由本工具一併安裝); 其中 `--plugin-settings` 與 `--no-plugin-settings` 需要可選擇插件設定的 AutoJs6 (6.8.1 正式版起).
 
 ## 需求
 
@@ -34,7 +34,7 @@ npm install -g autojs6-companion
 autojs6-companion --version
 ```
 
-發佈到 npm 之前可從原始碼使用: 複製本儲存庫, 執行 `npm install` 與 `npm run build`, 然後以 `node dist/cli.js` 或 `npm link` 執行. 發佈後也可以不安裝, 直接以 `npx autojs6-companion <command>` 執行.
+透過 `npm install -g autojs6-companion` 從 npm 安裝, 或直接以 `npx autojs6-companion <command>` 執行, 毋須全域安裝. 如需從原始碼使用, 複製本儲存庫, 執行 `npm install` 與 `npm run build`, 然後以 `node dist/cli.js` 或 `npm link` 執行.
 
 ## 用法
 
@@ -213,7 +213,7 @@ python -m unittest discover -s .python/tests
 
 ### v1.1.0
 
-_2026/11/16_
+_2026/11/17_
 
 - `提示` `--plugin-settings` 與 `--no-plugin-settings` 需要可選擇插件設定的 AutoJs6 (6.8.1 正式版起); 裝置上的 AutoJs6 較舊時, 該裝置在安裝插件之前失敗並說明原因
 - `新增` `build` 命令在電腦上製作伴生包: 按套件名稱與版本加入官方插件索引中的插件 (內嵌所選 ABI 的安裝包, 或只列出, 由裝置下載), 亦可放入裝置上匯出的設定歸檔, 權限, 檔案與 AutoJs6 安裝包; 只放官方簽名的插件, 寫出後按 `inspect` 的規則自我檢查, 支援插件清單檔案與 `--json`

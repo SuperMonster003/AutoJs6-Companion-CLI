@@ -6,7 +6,7 @@
   "changelog_label_dependency": "依存関係",
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/16",
+      "released_date": "2026/11/17",
       "hint": [
         "`--plugin-settings` と `--no-plugin-settings` には, プラグイン設定を選べる AutoJs6 (6.8.1 正式版以降) が必要です. 端末の AutoJs6 が古い場合, その端末はプラグインのインストール前に失敗し, 理由を示します"
       ],

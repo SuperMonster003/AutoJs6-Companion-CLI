@@ -3,7 +3,7 @@
   "text_current_lowercase": "current",
   "h2_languages": "Languages",
   "p_intro": "Command line for [AutoJs6]({{ autojs6_url }}) companion packs (`.aj6pack`) on the computer. A companion pack is a single file exported by AutoJs6 that holds a settings archive, plugin packages (or only a list of plugins), an optional AutoJs6 package and script files, and copies the setup of one device to others. This tool reads and checks companion packs on the computer (with the same rules AutoJs6 applies when it reads one) and deploys them over adb to one or more devices, with no tap on the device. It also builds companion packs on the computer from plugins of the official plugin index, a settings archive exported on a device, permissions and files.",
-  "p_status": "This version provides the `inspect`, `deploy` and `build` commands and a library for other programs (pack reading and checking, adb, the official plugin index, deployment, building, progress events). `deploy` needs AutoJs6 6.8.1 or newer on the device (this tool can install it); its `--plugin-settings` and `--no-plugin-settings` need an AutoJs6 that can choose plugin settings (from the 6.8.1 release on). It has not been published to npm yet.",
+  "p_status": "This version provides the `inspect`, `deploy` and `build` commands and a library for other programs (pack reading and checking, adb, the official plugin index, deployment, building, progress events). `deploy` needs AutoJs6 6.8.1 or newer on the device (this tool can install it); its `--plugin-settings` and `--no-plugin-settings` need an AutoJs6 that can choose plugin settings (from the 6.8.1 release on).",
   "h2_requirements": "Requirements",
   "requirements": [
     "Node.js 22 or newer.",
@@ -13,7 +13,7 @@
     "`build` needs access to the official plugin index when it lists plugins; a settings archive is exported on a device with \"Manage AutoJs6 settings > Export settings\"."
   ],
   "h2_install": "Install",
-  "p_install": "Until it is published to npm, use it from source: clone this repository, run `npm install` and `npm run build`, then run `node dist/cli.js` or `npm link`. Once published, it can also run without installing: `npx {{ package_name }} <command>`.",
+  "p_install": "Install from npm with `npm install -g {{ package_name }}`, or run without a global installation: `npx {{ package_name }} <command>`. To use the source, clone this repository, run `npm install` and `npm run build`, then run `node dist/cli.js` or `npm link`.",
   "h2_usage": "Usage",
   "usage_commands": [
     "Summarize and check a companion pack (.aj6pack)",

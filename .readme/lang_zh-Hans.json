@@ -3,7 +3,7 @@
   "text_current_lowercase": "当前",
   "h2_languages": "语言 (Languages)",
   "p_intro": "[AutoJs6]({{ autojs6_url }}) 伴生包 (`.aj6pack`) 的电脑端命令行. 伴生包是 AutoJs6 导出的单个文件, 内含设置归档, 插件安装包 (或仅插件清单), 可选的宿主安装包与脚本文件, 用于把一台设备的配置复制到其他设备. 本工具在电脑上读取并校验伴生包 (校验规则与宿主读取伴生包时相同), 并经 adb 把它部署到一台或多台设备, 设备上无需点按. 还可以用官方插件索引中的插件, 设备上导出的设置归档, 权限与文件在电脑上制作伴生包.",
-  "p_status": "当前版本提供 `inspect`, `deploy` 与 `build` 三个命令, 以及可供其他程序调用的库 (包读取与校验, adb, 官方插件索引, 部署, 制作, 进度事件). `deploy` 需要设备上的 AutoJs6 6.8.1 或更新版本 (可由本工具一并安装); 其中 `--plugin-settings` 与 `--no-plugin-settings` 需要能选择插件设置的 AutoJs6 (6.8.1 正式版起). 尚未发布到 npm.",
+  "p_status": "当前版本提供 `inspect`, `deploy` 与 `build` 三个命令, 以及可供其他程序调用的库 (包读取与校验, adb, 官方插件索引, 部署, 制作, 进度事件). `deploy` 需要设备上的 AutoJs6 6.8.1 或更新版本 (可由本工具一并安装); 其中 `--plugin-settings` 与 `--no-plugin-settings` 需要能选择插件设置的 AutoJs6 (6.8.1 正式版起).",
   "h2_requirements": "要求",
   "requirements": [
     "Node.js 22 或更新版本.",
@@ -13,7 +13,7 @@
     "`build` 列出插件时需要能访问官方插件索引; 设置归档在设备上用 \"管理 AutoJs6 设置 > 导出设置\" 导出."
   ],
   "h2_install": "安装",
-  "p_install": "发布到 npm 之前可从源码使用: 克隆本仓库, 执行 `npm install` 与 `npm run build`, 然后用 `node dist/cli.js` 或 `npm link` 运行. 发布后也可以不安装, 直接用 `npx {{ package_name }} <command>` 运行.",
+  "p_install": "通过 `npm install -g {{ package_name }}` 从 npm 安装, 或直接用 `npx {{ package_name }} <command>` 运行, 无需全局安装. 如需从源码使用, 克隆本仓库, 执行 `npm install` 与 `npm run build`, 然后用 `node dist/cli.js` 或 `npm link` 运行.",
   "h2_usage": "用法",
   "usage_commands": [
     "汇总并校验伴生包 (.aj6pack)",
