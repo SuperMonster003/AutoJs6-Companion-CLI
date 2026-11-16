@@ -154,6 +154,16 @@ export class Adb {
         return result;
     }
 
+    /**
+     * Whether the installed [packageName] declares a provider of [authority], read with `dumpsys package` (the
+     * authorities are listed as `[authority]:` on API 24 - 35, P8.1); null when dumpsys tells nothing of the package.
+     */
+    async declaresProvider(serial: string, packageName: string, authority: string): Promise<boolean | null> {
+        const out = await this.shell(serial, ['dumpsys', 'package', packageName]).catch(() => '');
+        if (!out.includes(`Package [${packageName}]`)) return null;
+        return out.includes(`[${authority}]`);
+    }
+
     /** The APK paths of an installed package (base.apk first), empty when it is not installed. */
     async packagePaths(serial: string, packageName: string): Promise<string[]> {
         const result = await this.onDevice(serial, ['shell', 'pm', 'path', quoteShell(packageName)]);

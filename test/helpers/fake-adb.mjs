@@ -125,6 +125,11 @@ export class FakeAdb {
         if (line === 'pm list packages --show-versioncode') {
             return { stdout: [...d.packages].map(([n, v]) => `package:${n} versionCode:${v}`).join('\n') + '\n' };
         }
+        if (line === `dumpsys package ${HOST}`) {
+            // As API 24 - 35 list a provider: "[authority]:" under ContentProvider Authorities (P8.1).
+            if (!d.packages.has(HOST)) return { stdout: '' };
+            return { stdout: `ContentProvider Authorities:\n${d.hostEntry ? `  [${HOST}.companion]:\n` : ''}Packages:\n  Package [${HOST}] (1a2b3c):\n    versionCode=${d.packages.get(HOST)}\n` };
+        }
         if (line.startsWith('pm path ')) return { stdout: '' };
         if (line === 'content 2>&1') {
             return { stdout: `usage: adb shell content [subcommand] [options]\n\nusage: adb shell content call --uri <URI> --method <METHOD>\n${d.contentWrite ? 'usage: adb shell content write --uri <URI>\n' : ''}` };

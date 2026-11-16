@@ -61,11 +61,11 @@
   ],
   "deploy_notes": [
     "Varios dispositivos se despliegan en paralelo (`--serial` repetido, o `--all`); un dispositivo que falla no afecta a los demás.",
-    "Todo se hace mediante adb y no hay que tocar el dispositivo; lo que solo se puede hacer en el dispositivo (algunos permisos, la restricción de instalación por USB de MIUI / HyperOS, etc.) se indica en el resumen.",
+    "Todo se hace mediante adb. Según lo medido en emuladores de Android 7 - 15 y en dispositivos Sony, MIUI 14 y HyperOS 2, no hay que tocar el dispositivo; en ColorOS 15 el sistema pide una confirmación por cada plugin que no estaba en el dispositivo, que hay que aceptar tocando \"Instalar\" en el dispositivo (no al actualizar AutoJs6). Lo que solo se puede hacer en el dispositivo (algunos permisos, la restricción de instalación por USB de MIUI / HyperOS, etc.) se indica en el resumen.",
     "`--dry-run` solo lee el estado de los dispositivos y muestra el plan de cada uno: no instala, no concede ni escribe nada.",
     "Contraseña: con `--password` se escribe sin que se muestre; también se puede definir antes la variable de entorno `AUTOJS6_COMPANION_PASSWORD`. Sin contraseña, las partes cifradas que la necesitan no se importan y se listan en el resumen.",
     "Volver a desplegar el mismo paquete complementario es seguro: AutoJs6 y los plugins instalados se omiten, los archivos con el mismo contenido no cambian y los archivos con otro contenido siguen `--files` o la política de archivos del paquete (los archivos sobrescritos van a la papelera de AutoJs6). Los ajustes importados se pueden revertir en el dispositivo con \"Deshacer la última importación\".",
-    "Si AutoJs6 en el dispositivo es anterior a 6.8.1 (sin entrada desatendida), primero se instala la versión más reciente incluida o la de `--host-apk`; sin ninguna de las dos, el dispositivo falla con una indicación."
+    "Si AutoJs6 en el dispositivo es anterior a 6.8.1 (sin entrada desatendida), primero se instala la versión más reciente incluida o la de `--host-apk`; sin ninguna de las dos, el dispositivo falla con una indicación antes de que se cambie nada en él (`--dry-run` también lo indica)."
   ],
   "p_deploy_output": "La tabla del resumen tiene las columnas `DEVICE`, `ITEM`, `RESULT` y `DETAIL`; los elementos son, en este orden, `AutoJs6`, cada plugin, `permissions`, `inbox`, `settings`, `files`, `task` y `device`. `--json` da el mismo contenido (los campos `host`, `plugins`, `grants`, `inbox`, `task`, `result` y otros de cada dispositivo) y `exitCode`, con nombres de campos estables.",
   "h2_exit_codes": "Códigos de salida",

@@ -61,11 +61,11 @@
   ],
   "deploy_notes": [
     "Plusieurs appareils sont déployés en parallèle (`--serial` répété, ou `--all`); un appareil en échec n'affecte pas les autres.",
-    "Tout passe par adb et aucune touche n'est nécessaire sur l'appareil; ce qui ne peut se faire que sur l'appareil (certaines autorisations, la restriction d'installation USB de MIUI / HyperOS, etc.) est indiqué dans le résumé.",
+    "Tout passe par adb. Mesuré sur des émulateurs Android 7 - 15 et sur des appareils Sony, MIUI 14 et HyperOS 2, aucune touche n'est nécessaire sur l'appareil; sous ColorOS 15, le système demande une confirmation pour chaque plugin absent de l'appareil, à valider en touchant \"Installer\" sur l'appareil (pas lors de la mise à jour d'AutoJs6). Ce qui ne peut se faire que sur l'appareil (certaines autorisations, la restriction d'installation USB de MIUI / HyperOS, etc.) est indiqué dans le résumé.",
     "`--dry-run` lit seulement l'état des appareils et affiche le plan de chacun: rien n'est installé, accordé ni écrit.",
     "Mot de passe: avec `--password`, il est saisi sans être affiché; on peut aussi définir au préalable la variable d'environnement `AUTOJS6_COMPANION_PASSWORD`. Sans mot de passe, les parties chiffrées qui en ont besoin ne sont pas importées et sont listées dans le résumé.",
     "Déployer à nouveau le même pack est sans risque: AutoJs6 et les plugins installés sont ignorés, les fichiers au contenu identique restent inchangés, les fichiers au contenu différent suivent `--files` ou la règle de fichiers du pack (les fichiers écrasés vont dans la corbeille d'AutoJs6). Les paramètres importés peuvent être annulés sur l'appareil avec \"Annuler la dernière importation\".",
-    "Si AutoJs6 sur l'appareil est antérieur à 6.8.1 (sans entrée sans surveillance), la version plus récente du pack ou de `--host-apk` est installée d'abord; sans l'une ni l'autre, l'appareil échoue avec une indication."
+    "Si AutoJs6 sur l'appareil est antérieur à 6.8.1 (sans entrée sans surveillance), la version plus récente du pack ou de `--host-apk` est installée d'abord; sans l'une ni l'autre, l'appareil échoue avec une indication avant que rien n'y soit modifié (`--dry-run` le signale aussi)."
   ],
   "p_deploy_output": "Le tableau du résumé a les colonnes `DEVICE`, `ITEM`, `RESULT` et `DETAIL`; les éléments sont, dans l'ordre, `AutoJs6`, chaque plugin, `permissions`, `inbox`, `settings`, `files`, `task` et `device`. `--json` donne le même contenu (les champs `host`, `plugins`, `grants`, `inbox`, `task`, `result` et autres de chaque appareil) ainsi que `exitCode`, avec des noms de champs stables.",
   "h2_exit_codes": "Codes de sortie",

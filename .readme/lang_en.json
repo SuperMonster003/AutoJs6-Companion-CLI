@@ -61,11 +61,11 @@
   ],
   "deploy_notes": [
     "Several devices are deployed in parallel (`--serial` repeated, or `--all`); a device that fails does not affect the others.",
-    "Everything goes through adb and needs no tap on the device; what can only be done on the device (some permissions, the USB install restriction of MIUI / HyperOS and so on) is stated in the summary.",
+    "Everything goes through adb. Measured on emulators of Android 7 - 15 and on Sony, MIUI 14 and HyperOS 2 devices, no tap is needed on the device; on ColorOS 15 the system asks once to confirm each plugin that was not on the device, to be tapped \"Install\" on the device (not when AutoJs6 is upgraded). What can only be done on the device (some permissions, the USB install restriction of MIUI / HyperOS and so on) is stated in the summary.",
     "`--dry-run` only reads the state of the devices and shows the plan for each one: nothing is installed, granted or written.",
     "Password: with `--password` it is typed without being shown, or set the environment variable `AUTOJS6_COMPANION_PASSWORD` beforehand. Without a password, the sealed parts that need it are not imported and are listed in the summary.",
     "Deploying the same pack again is safe: installed AutoJs6 and plugins are skipped, files with the same content stay unchanged, files with other content follow `--files` or the file policy of the pack (overwritten files go to AutoJs6's trash). Imported settings can be reverted on the device with \"Undo last import\".",
-    "When AutoJs6 on the device is older than 6.8.1 (no unattended entry), the newer version from the pack or `--host-apk` is installed first; with neither, the device fails with a hint."
+    "When AutoJs6 on the device is older than 6.8.1 (no unattended entry), the newer version from the pack or `--host-apk` is installed first; with neither, the device fails with a hint before anything on it is changed (`--dry-run` tells it too)."
   ],
   "p_deploy_output": "The summary table has the columns `DEVICE`, `ITEM`, `RESULT` and `DETAIL`; the items are `AutoJs6`, each plugin, `permissions`, `inbox`, `settings`, `files`, `task` and `device`, in this order. `--json` gives the same content (the `host`, `plugins`, `grants`, `inbox`, `task`, `result` and other fields of each device) and `exitCode`, with stable field names.",
   "h2_exit_codes": "Exit status",

@@ -15,7 +15,7 @@ import { listedEntries, type PackManifest } from '../pack/manifest.js';
 import { writePack, type EntryContent } from '../pack/writer.js';
 import type { ZipEntry } from '../pack/zip.js';
 import { FileSource } from '../util/source.js';
-import { EntryClient, HOST_PACKAGE, type InfoAnswer, type TaskRecord, type TaskResult } from './entry.js';
+import { ENTRY_AUTHORITY, EntryClient, HOST_PACKAGE, type InfoAnswer, type TaskRecord, type TaskResult } from './entry.js';
 import { ACCESSIBILITY_ID, grantFailed, grantPlan, withAccessibilityService, type GrantStep } from './grants.js';
 import { inboxRoute, writeInbox, type InboxRoute } from './inbox.js';
 import {
@@ -469,6 +469,18 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
                 'Pass --host-apk with an AutoJs6 package (6.8.1 or later).',
             );
         }
+        const sections = chosenSections(run.manifest, run.options);
+        if (sections.length > 0 && (hostPlan.action === 'KEEP' || hostPlan.action === 'SKIP')) {
+            // T43: the AutoJs6 that stays must have the unattended entry; checked before anything is changed (read only,
+            // so a dry run tells it too), not after the plugins are installed and the permissions granted.
+            if ((await adb.declaresProvider(serial, HOST_PACKAGE, ENTRY_AUTHORITY)) === false) {
+                throw new StepError(
+                    'host',
+                    `AutoJs6 on ${serial} has no unattended entry (installed: ${hostInstalled}); nothing was changed`,
+                    'It needs AutoJs6 6.8.1 or later (the app, not a packaged script app); pass --host-apk with a newer AutoJs6 package.',
+                );
+            }
+        }
         if (!run.options.dryRun) {
             if (hostPlan.action === 'INSTALL') {
                 const apk = hostPlan.source === 'option' ? run.options.hostApk! : await run.extract(run.manifest.host.apk!.file);
@@ -519,7 +531,6 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
         }
 
         step = 'permissions';
-        const sections = chosenSections(run.manifest, run.options);
         const grantPermissions = run.options.permissions !== false && run.manifest.permissions !== null;
         const filesChosen = sections.includes('files');
         const steps = grantPlan({

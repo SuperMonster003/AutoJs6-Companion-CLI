@@ -1,7 +1,9 @@
 /**
- * Permissions granted with adb before `apply` (T17, appendix G of the roadmap; P8.2 settles the table on the devices
- * of D16). The unattended entry only reads permissions (contract 5.2.2), so the command line grants the entries of the
- * pack's permission profile that adb can grant; the others are left for the device ("on the device").
+ * Permissions granted with adb before `apply` (T17, appendix G of the roadmap). The unattended entry only reads
+ * permissions (contract 5.2.2), so the command line grants the entries of the pack's permission profile that adb can
+ * grant; the others are left for the device ("on the device"). P8.2 measured every adb way below on API 24, 25, 31, 33
+ * and 35 (emulators, Sony, MIUI 14, HyperOS 2, ColorOS 15): each took effect and the device and AutoJs6 read it back,
+ * so none of them became a hint.
  */
 
 /** Components of AutoJs6 (org.autojs.autojs6) that permissions name. */

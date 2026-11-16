@@ -431,8 +431,14 @@ test('devices that cannot be deployed: busy, no entry, no AutoJs6; packs and pac
     const old = fakeDevice('emulator-5554', { packages: { [HOST]: 6700 }, hostEntry: false });
     const r2 = await runCli(['deploy', pack], [old]);
     assert.equal(r2.code, EXIT.DEPLOY_FAILED);
-    assert.match(r2.stdout, /AutoJs6 on emulator-5554 has no unattended entry/);
+    assert.match(r2.stdout, /host: AutoJs6 on emulator-5554 has no unattended entry \(installed: 6700\); nothing was changed/);
     assert.match(r2.stdout, /It needs AutoJs6 6\.8\.1 or later/);
+    // T43: found before anything is changed (no install, no grant, no call), and by a dry run as well.
+    assert.deepEqual(old.installs, []);
+    assert.ok(!old.shell.some(l => /^(appops|pm grant|settings put|content)/.test(l)), old.shell.join('; '));
+    const r2dry = await runCli(['deploy', pack, '--dry-run'], [fakeDevice('emulator-5554', { packages: { [HOST]: 6700 }, hostEntry: false })]);
+    assert.equal(r2dry.code, EXIT.DEPLOY_FAILED);
+    assert.match(r2dry.stdout, /dry run: 1 device\(s\) planned, 1 cannot be deployed/);
 
     const noHost = await makePack({ host: false });
     const r3 = await runCli(['deploy', noHost], [fakeDevice('emulator-5554')]);

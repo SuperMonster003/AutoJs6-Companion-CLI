@@ -61,11 +61,11 @@
   ],
   "deploy_notes": [
     "多台裝置平行部署 (多次 `--serial` 或 `--all`); 一台裝置失敗不影響其他裝置.",
-    "全程只經 adb, 裝置上不需要點按; 只能在裝置上完成的事項 (個別權限, MIUI / HyperOS 的 USB 安裝限制等) 會在彙整中寫明.",
+    "全程只經 adb. 實測 Android 7 - 15 的模擬器, Sony, MIUI 14 與 HyperOS 2 裝置上不需要點按; ColorOS 15 每安裝一個裝置上原本沒有的外掛, 系統會跳出一次安裝確認, 需要在裝置上點 \"安裝\" (升級 AutoJs6 時不跳出). 只能在裝置上完成的事項 (個別權限, MIUI / HyperOS 的 USB 安裝限制等) 會在彙整中寫明.",
     "`--dry-run` 只讀取裝置狀態並列出每台裝置的計畫, 不安裝, 不授權, 也不寫入.",
     "密碼: 指定 `--password` 時以不顯示的方式輸入, 或預先設定環境變數 `AUTOJS6_COMPANION_PASSWORD`. 未提供密碼時, 需要密碼的加密部分不匯入, 並在彙整中列出.",
     "可以放心再次部署同一個伴生包: 已安裝的 AutoJs6 與外掛會略過, 內容相同的檔案不變, 內容不同的檔案依 `--files` 或伴生包內的檔案策略處理 (覆寫時舊檔案移到 AutoJs6 的資源回收筒). 匯入的設定可以在裝置上以 \"撤銷上次匯入\" 撤回.",
-    "裝置上的 AutoJs6 早於 6.8.1 (沒有無人值守入口) 時, 先安裝伴生包內或 `--host-apk` 提供的新版本; 兩者都沒有時該裝置失敗並提供提示."
+    "裝置上的 AutoJs6 早於 6.8.1 (沒有無人值守入口) 時, 先安裝伴生包內或 `--host-apk` 提供的新版本; 兩者都沒有時, 該裝置在變更任何內容之前失敗並提供提示 (`--dry-run` 也會指出)."
   ],
   "p_deploy_output": "彙整表的欄位為 `DEVICE`, `ITEM`, `RESULT` 與 `DETAIL`, 項目依序是 `AutoJs6`, 各外掛, `permissions`, `inbox`, `settings`, `files`, `task` 與 `device`. `--json` 提供同樣的內容 (每台裝置的 `host`, `plugins`, `grants`, `inbox`, `task`, `result` 等欄位) 以及 `exitCode`, 欄位名稱保持穩定.",
   "h2_exit_codes": "結束代碼",
