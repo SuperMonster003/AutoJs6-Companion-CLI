@@ -15,9 +15,9 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.readme/README-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.readme/README-ar.md)
 
-[AutoJs6](https://github.com/SuperMonster003/AutoJs6) のコンパニオンパック (`.aj6pack`) を PC で扱うコマンドラインツールです. コンパニオンパックは AutoJs6 が書き出す 1 つのファイルで, 設定アーカイブ, プラグインのパッケージ (またはプラグインの一覧のみ), 任意で AutoJs6 本体のパッケージとスクリプトファイルを含み, 1 台の端末の構成をほかの端末へ複製するために使います. 本ツールは PC 上でパックを読み取って検証し (AutoJs6 がコンパニオンパックを読み込むときと同じ規則), adb 経由で 1 台または複数の端末へ展開します. 端末での操作は不要です.
+[AutoJs6](https://github.com/SuperMonster003/AutoJs6) のコンパニオンパック (`.aj6pack`) を PC で扱うコマンドラインツールです. コンパニオンパックは AutoJs6 が書き出す 1 つのファイルで, 設定アーカイブ, プラグインのパッケージ (またはプラグインの一覧のみ), 任意で AutoJs6 本体のパッケージとスクリプトファイルを含み, 1 台の端末の構成をほかの端末へ複製するために使います. 本ツールは PC 上でパックを読み取って検証し (AutoJs6 がコンパニオンパックを読み込むときと同じ規則), adb 経由で 1 台または複数の端末へ展開します. 端末での操作は不要です. 公式プラグインインデックスのプラグイン, 端末でエクスポートした設定アーカイブ, 権限, ファイルから, コンピューター上でコンパニオンパックを作ることもできます.
 
-このバージョンは `inspect` と `deploy` の 2 つのコマンドと, ほかのプログラムから使えるライブラリ (パックの読み取りと検証, adb, 公式プラグインインデックス, 展開) を提供します. `deploy` には端末上の AutoJs6 6.8.1 以降が必要です (本ツールでインストールすることもできます). 1.0.0 はまだ npm に公開されていません.
+このバージョンは `inspect`, `deploy`, `build` の 3 つのコマンドと, ほかのプログラムから使えるライブラリ (パックの読み取りと検証, adb, 公式プラグインインデックス, 展開, 作成, 進捗イベント) を提供します. `deploy` には端末上の AutoJs6 6.8.1 以降が必要です (本ツールでインストールすることもできます). そのうち `--plugin-settings` と `--no-plugin-settings` には, プラグイン設定を選べる AutoJs6 (6.8.1 正式版以降) が必要です. まだ npm に公開されていません.
 
 ## 要件
 
@@ -25,6 +25,7 @@
 - `inspect` はローカルファイルだけを読み, 端末は不要です. `--index` には公式プラグインインデックス (GitHub または jsDelivr のミラー) への接続が必要です.
 - `deploy` には Android 7.0 (API 24) 以降で, USB デバッグを有効にしてこの PC を許可した端末が必要です. 端末上の AutoJs6 は 6.8.1 以降であるか, パック内または `--host-apk` の AutoJs6 でインストールされます. プラグインの一覧のみのプラグインをダウンロードするには公式プラグインインデックスへの接続が必要です.
 - adb 層 (`deploy` とライブラリ) には Android platform-tools (`adb`) が必要です. `--adb`, 環境変数 `AUTOJS6_COMPANION_ADB`, `ANDROID_HOME` / `ANDROID_SDK_ROOT` 配下の `platform-tools`, PATH, 一般的な SDK のインストール先の順に探します.
+- `build` でプラグインを指定するときは公式プラグインインデックスへのアクセスが必要です. 設定アーカイブは端末の "AutoJs6 の設定を管理 > 設定をエクスポート" でエクスポートします.
 
 ## インストール
 
@@ -42,12 +43,13 @@ autojs6-companion <command> [options]
 
   inspect <pack>          コンパニオンパック (.aj6pack) を要約して検証
   deploy <pack>           adb 経由でコンパニオンパックを端末へ展開: AutoJs6, プラグイン, 権限, 設定, ファイル (端末での操作は不要)
+  build <pack>            コンパニオンパックを作成: 公式インデックスのプラグイン, 設定, 権限, ファイル, AutoJs6
 
-  --json                  結果を JSON で出力 (inspect と deploy)
+  --json                  結果を JSON で出力 (inspect, deploy, build)
   --index                 inspect: 公式プラグインインデックスと照合 (最新バージョン, 廃止されたパッケージ名)
   -s, --serial <serial>   deploy: 対象の端末 (繰り返し指定可. 複数の端末へ並行して展開)
   --all                   deploy: 接続済みで準備のできたすべての端末
-  --host-apk <apk>        deploy: インストールする AutoJs6 のパッケージ (パック内のものの代わり)
+  --host-apk <apk>        deploy: インストールする AutoJs6 のパッケージ (パック内のものの代わり). build: パックに入れる AutoJs6 のパッケージ
   --latest                deploy: 各プラグインの最新バージョンを公式インデックスからインストール
   --offline               deploy: 公式インデックスを使わない (一覧のみのプラグインはインストールしない)
   --no-plugins            deploy: プラグインをインストールしない
@@ -55,10 +57,21 @@ autojs6-companion <command> [options]
   --no-permissions        deploy: パックの権限を付与しない (ファイルがあればストレージ権限は付与する)
   --no-files              deploy: パックのファイルを書き込まない
   --categories <ids>      deploy: インポートする設定カテゴリ. 例: appearance,developer (既定はインポートウィザードでチェックされるカテゴリ)
-  --files skip|overwrite  deploy: 内容の異なる既存ファイル: スキップまたは上書き (古いファイルはゴミ箱へ)
+  --plugin-settings <names>  deploy: 設定をインポートするプラグイン. 例: mcp.server (既定はインポートウィザードでチェックされるプラグイン)
+  --no-plugin-settings    deploy: プラグイン設定をインポートしない
+  --files skip|overwrite  deploy: 内容の異なる既存ファイル: スキップまたは上書き (古いファイルはゴミ箱へ). build: パックが勧めるファイルの扱い (既定は skip)
   --password              deploy: 暗号化された設定のパスワードを入力 (表示されない). AUTOJS6_COMPANION_PASSWORD でも指定可
   --dry-run               deploy: 各端末の計画だけを表示し, 何も変更しない
   --adb <path>            deploy: adb の実行ファイル (またはその platform-tools ディレクトリ)
+  --plugin <name[@code]>  build: 公式インデックスのプラグイン. 例: mcp.server, pinyin4j@40 (繰り返し, またはカンマ区切り. @versionCode がなければ最新版)
+  --plugins-file <file>   build: プラグイン一覧ファイル: 1 行に 1 つの name[@code] [manifest-only], # 以降はコメント
+  --abi <abis>            build: 同梱するプラグインの ABI. 例: arm64-v8a, x86_64,arm64-v8a (既定は arm64-v8a)
+  --manifest-only         build: プラグインをパッケージなしで一覧のみ記載 (端末がダウンロード)
+  --settings <file>       build: 端末でエクスポートした設定アーカイブ (.zip), またはそれを取り出すパック
+  --permissions <ids|file>  build: 要求する権限: all_files_access,accessibility_service のような ID, または権限プロファイルを含むパックか JSON ファイル
+  --files-dir <dir>       build: このディレクトリのファイルを AutoJs6 の作業ディレクトリへ入れる
+  --name <name>           build: 端末に表示するパックの名前
+  --force                 build: パックが既にあれば置き換える
   -h, --help              ヘルプを表示
   -v, --version           バージョンを表示
 ```
@@ -72,6 +85,9 @@ autojs6-companion inspect backup.aj6pack --json
 autojs6-companion deploy backup.aj6pack --all --dry-run
 autojs6-companion deploy backup.aj6pack --serial emulator-5554 --serial R58M1234ABC --password
 autojs6-companion deploy backup.aj6pack --all --categories appearance,running --files overwrite --json
+autojs6-companion deploy backup.aj6pack --all --plugin-settings mcp.server,three.macaw.speech
+autojs6-companion build lab.aj6pack --plugin mcp.server --plugin pinyin4j@40 --abi arm64-v8a,x86_64 --settings settings.zip --permissions all_files_access,accessibility_service --files-dir scripts
+autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only --settings backup.aj6pack --name "Lab phones"
 ```
 
 ## `inspect` が検証する内容
@@ -92,7 +108,7 @@ autojs6-companion deploy backup.aj6pack --all --categories appearance,running --
 3. プラグイン: `pack.json` のとおりにインストールします (3-Setup Installer が最初). 同じか新しいバージョンがインストール済みならスキップします. 一覧のみのプラグイン, 同梱パッケージに端末の ABI 向けのネイティブコードがないプラグイン, `--latest` 指定時の全プラグインは公式インデックスからダウンロードします (サイズ, SHA-256, 公式署名を確認). 端末の Android や AutoJs6 のバージョンが足りないプラグインは理由を示してスキップします.
 4. 権限: パックにある権限を adb で事前に付与します (例: すべてのファイルへのアクセス, 通知, 電池の最適化の除外, 他のアプリの上に重ねて表示, 使用状況へのアクセス, システム設定の変更, ユーザー補助サービス, 通知へのアクセス). 端末上でしか有効にできないもの (例: Shizuku, Xiaomi / vivo のバックグラウンドポップアップ画面) は要約に記載します. パックにファイルがあるときは, `--no-permissions` を指定してもストレージ権限を付与します (付与しないとファイルを書き込めないため).
 5. 受信箱: パッケージを除いた軽量パック (とパスワードファイル) を AutoJs6 に渡します. 端末の `content` ツールに `write` があれば AutoJs6 の非公開の受信箱へ書き込み, ない場合 (古い Android バージョン) は `adb push` で共有ストレージにある AutoJs6 の受信箱へ置き, タスクの終了後に削除します.
-6. インポート: AutoJs6 の無人インポート入口 (`adb shell content call`) で設定, 権限, ファイルをインポートし, タスクの終了を待ちます. `--categories` がなければ, 端末内のインポートウィザードが既定でチェックするカテゴリをインポートし, インポートしなかったカテゴリとプラグイン (例: `developer`) を要約に記載します.
+6. インポート: AutoJs6 の無人インポート入口 (`adb shell content call`) で設定, 権限, ファイルをインポートし, タスクの終了を待ちます. `--categories` がなければ, 端末内のインポートウィザードが既定でチェックするカテゴリをインポートし, インポートしなかったカテゴリとプラグイン (例: `developer`) を要約に記載します. `--plugin-settings` は設定をインポートするプラグインを指定し, `--no-plugin-settings` はプラグイン設定をインポートしません.
 7. 要約: 端末ごと, 項目ごとに 1 行で結果と理由を示し, 最後の行に完了, 未完了, 失敗の端末数を示します.
 
 - 複数の端末へ並行して展開します (`--serial` の繰り返し, または `--all`). 1 台が失敗してもほかの端末には影響しません.
@@ -101,17 +117,31 @@ autojs6-companion deploy backup.aj6pack --all --categories appearance,running --
 - パスワード: `--password` を指定すると表示されない状態で入力できます. または事前に環境変数 `AUTOJS6_COMPANION_PASSWORD` を設定します. パスワードがなければ, パスワードが必要な暗号化部分はインポートせず, 要約に記載します.
 - 同じパックを再度展開しても安全です. インストール済みの AutoJs6 とプラグインはスキップし, 内容が同じファイルはそのまま, 内容が異なるファイルは `--files` またはパックのファイル方針に従います (上書きした古いファイルは AutoJs6 のゴミ箱へ). インポートした設定は端末上の "前回のインポートを元に戻す" で取り消せます.
 - 端末上の AutoJs6 が 6.8.1 より古い (無人インポート入口がない) 場合は, 先にパック内または `--host-apk` の新しいバージョンをインストールします. どちらもなければ, その端末は何も変更しないうちに案内とともに失敗します (`--dry-run` でも分かります).
+- `--plugin-settings` と `--no-plugin-settings` には, プラグイン設定を選べる AutoJs6 の無人インポート入口が必要です (`info` が機能 `plugins` を返す). 対応していない場合, その端末はプラグインのインストールと権限の付与の前に失敗し, オプションが黙って無視されることはありません. パック内の設定にないプラグイン名もそのまま端末に渡し, 要約の `settings` 行にインポートしなかったプラグイン設定を示します.
 
 要約の表の列は `DEVICE`, `ITEM`, `RESULT`, `DETAIL` で, 項目は `AutoJs6`, 各プラグイン, `permissions`, `inbox`, `settings`, `files`, `task`, `device` の順です. `--json` は同じ内容 (各端末の `host`, `plugins`, `grants`, `inbox`, `task`, `result` などのフィールド) と `exitCode` を出力し, フィールド名は変わりません.
+
+## `build` が行うこと
+
+1. ローカルの入力を検査します: `--settings` (端末でエクスポートした設定アーカイブ, またはパックから取り出したもの), `--permissions` (権限 ID, JSON の権限プロファイル, またはパックの権限プロファイル. 未知の ID は拒否), `--files-dir` (ディレクトリ内のすべてのファイル. 最大 4000 個, 名前は Android のストレージに書けるもの), `--host-apk` (公式署名の AutoJs6 のみ). 問題があれば, ダウンロードも書き込みもしません.
+2. プラグイン: 公式プラグインインデックスでパッケージ名 (接頭辞 `io.github.supermonster003.autojs6.plugin.` は省略可) と versionCode (既定は最新版) で探します. インデックスにないプラグインは拒否します (公式プラグインのみ). 廃止されたパッケージ名は通常どおり記載し, 後継のパッケージ名を示します.
+3. 同梱するプラグインは `--abi` (既定は arm64-v8a) に合うパッケージをダウンロードし, サイズ, SHA-256, 公式署名, パッケージ名, versionCode を検査します. ダウンロードしたパッケージはローカルのパッケージストアに残し, 次回はそれを使います. `--manifest-only` (またはプラグイン一覧の `manifest-only`) はプラグインを一覧に載せるだけで, 端末が公式インデックスからダウンロードします.
+4. パックを書き出します: まず同じディレクトリの一時ファイルに書き, `inspect` と同じ規則で検証に合格してから目的のファイル名に変えます. 目的のファイルが既にあるときは `--force` が必要です.
+
+- パック内の AutoJs6 の情報: `--host-apk` があればそのパッケージから, なければ設定アーカイブのエクスポート元から取ります. どちらもなければ, コンパニオンパックに対応した最初のバージョン 6.8.1 (6641) を書きます. 元の端末は `autojs6-companion <バージョン>` とし, Android のバージョンは設定アーカイブから取ります (なければ API 24).
+- 設定アーカイブはそのままパックに入れ, 復号も値の読み取りもしません. 暗号化された部分は従来どおり, エクスポートした端末でのみ, またはアーカイブにパスワードがあればパスワードでインポートできます.
+- 作成したパックは `inspect` で検査, `deploy` で展開でき, 端末にコピーしてコンパニオンパックウィザードで開くこともできます.
+
+要約表の列は `ITEM`, `RESULT`, `DETAIL` です: `AutoJs6` (`EMBEDDED` または `NAMED`), 各プラグイン (`EMBEDDED` または `MANIFEST-ONLY`), `settings`, `permissions`, `files` と注記. 最後の行にパックのパス, サイズ, SHA-256 を示します. 進捗は標準エラーに出力します. `--json` は同じ内容と `exitCode` を返します.
 
 ## 終了コード
 
 | 終了コード | 意味 |
 | --- | --- |
 | `0` | 完了. `inspect`: 構造の検証に合格 |
-| `1` | 検証に不合格: コンパニオンパックに問題がある |
+| `1` | 検証に不合格: コンパニオンパック, パッケージ, または `build` の入力に問題がある |
 | `2` | 使い方の誤り: 不明なコマンドやオプション, 引数の不足 |
-| `3` | ローカルファイルを読み書きできない (パック, パッケージ) |
+| `3` | ローカルファイルを読み書きできない (パック, パッケージ, 入力ファイル), または `build` の出力先が既にあり `--force` がない |
 | `10` | adb が見つからない |
 | `11` | 端末が接続されていない |
 | `12` | 端末がこの PC の USB デバッグを許可していない |
@@ -124,7 +154,7 @@ autojs6-companion deploy backup.aj6pack --all --categories appearance,running --
 | `31` | `deploy`: 少なくとも 1 台の端末で展開が失敗 (その端末の展開は失敗した手順で中止) |
 | `70` | `deploy`: 失敗した端末はないが, 未完了の項目がある (例: 端末に合わないプラグイン, 付与できなかった権限, ファイルの競合) |
 
-終了コードは変わらないため, スクリプトから利用できます. 展開を始める前に `deploy` が見つけた問題には 1 - 15 を使います (パックに問題があるか, `--host-apk` が公式署名の AutoJs6 でない場合は 1). 展開を始めた後は, 失敗した端末があれば 30, そうでなく未完了の項目があれば 31 です. 各端末の理由は要約の表と `--json` にあります. 20 は `inspect --index` で, 21 はライブラリのダウンロードで使います. 展開中のインデックスとダウンロードの問題は該当するプラグインの結果に含めます.
+終了コードは変わらないため, スクリプトから利用できます. 展開を始める前に `deploy` が見つけた問題には 1 - 15 を使います (パックに問題があるか, `--host-apk` が公式署名の AutoJs6 でない場合は 1). 展開を始めた後は, 失敗した端末があれば 30, そうでなく未完了の項目があれば 31 です. 各端末の理由は要約の表と `--json` にあります. 20 は `inspect --index` で, 21 はライブラリのダウンロードで使います. 展開中のインデックスとダウンロードの問題は該当するプラグインの結果に含めます. `build` ではインデックスとダウンロードの問題に 20 と 21 を使い, インデックスにないプラグインや公式署名でないパッケージは 1 です.
 
 ## セキュリティ
 
@@ -135,16 +165,19 @@ autojs6-companion deploy backup.aj6pack --all --categories appearance,running --
 - 展開でインストールするのは公式署名の AutoJs6 とプラグインだけです (APK ファイル自体の証明書で判定). 同梱パッケージの署名が一致しないプラグインは拒否します. `--host-apk` が公式署名の AutoJs6 でない場合, コマンドは終了コード 1 で終わり, どの端末も変更しません.
 - AutoJs6 やプラグインをダウングレードすることも, 別の署名でインストールされた同名のアプリを置き換えることもありません.
 - パスワードはコマンドライン引数, 出力, ログ, 証跡に現れません. `content write` の標準入力, または現在のユーザーだけが読める一時ファイルと `adb push` で AutoJs6 に渡します. PC の一時ファイルは使用後にゼロで上書きして削除し, 端末上のパスワードファイルはタスクの終了後に削除します.
+- `build` は公式プラグインインデックスのプラグインだけをパックに入れ, ダウンロードした各パッケージの公式署名とマニフェスト (パッケージ名, versionCode) を検査し, `--host-apk` には公式署名の AutoJs6 だけを受け付けます. 出力はパッケージ名, バージョン, サイズ, 件数のみです.
 
 ## ライブラリとして使う
 
-Node.js のプログラムから `import { ... } from 'autojs6-companion'` で同じ実装を使えます (型定義を同梱):
+Node.js のプログラムから `import { ... } from 'autojs6-companion'` で同じ実装を使えます (型定義を同梱). アプリケーション向けの入口は `inspectPackFile`, `deploy`, `build` で, `companionEnvironment` (adb の検索, 公式インデックスのクライアント, ローカルのパッケージストア) と進捗イベントを組み合わせて使います. [ライブラリのインターフェース](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md) を参照してください. 1.x の間, 既存のエクスポート, オプション, レポートのフィールド, イベントは追加のみで変更しません (セマンティックバージョニング). 主なモジュール:
 
 - パックの読み取りと検証: `inspectFile`, `inspectSource`, `extractEntry` (エントリを 1 つ検証付きで取り出す), `writePack` (コンパニオンパックを書き出す), `decodeManifest` / `encodeManifest`.
 - 署名: `readApkSigners`, `checkApkSignature`.
 - adb: `Adb` (adb の検出, 端末の一覧, 端末情報, インストール済みパッケージとバージョン, インストールと失敗理由の解析 (MIUI / HyperOS の USB インストール制限の案内を含む), プッシュ, `content call`).
 - 公式プラグインインデックス: `IndexClient` (パッケージ名, versionCode, ABI によるリリースマニフェストとパッケージの URL, ミラー, ローカルキャッシュ, 最新バージョン, 廃止されたパッケージ名) と `downloadPackage` (レジューム, SHA-256 の検証).
 - 展開: `deploy` (処理全体. adb, インデックス, 進捗のコールバックを差し替え可能), `EntryClient` (無人インポート入口の `info`, `apply`, `status`, `cancel`), `planHost` / `planPlugins`, `grantPlan`, `writeInbox`, `readApkInfo` (APK マニフェストのパッケージ名, バージョン, 最小 Android バージョン, ネイティブ ABI), `renderDeployText` / `renderDeployJson`.
+- 作成: `build` (プラグイン, 設定, 権限, ファイル, AutoJs6. インデックスと進捗を差し替え可能), `parsePluginSpec` / `parsePluginList`, `readPermissions`, `readSettingsArchiveFacts`, `renderBuildText` / `renderBuildJson`.
+- 環境と進捗イベント: `companionEnvironment`, イベントの種類 `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write`, `check` (それぞれコマンドラインが表示する行を持ち, 設定値やパスワードは決して含まない), `VERSION`.
 
 ## 開発
 
@@ -156,9 +189,9 @@ npm run samples:check
 npm run pack:check
 ```
 
-単体テストに端末やネットワークは不要です. adb 層は記録した adb の出力 (`test/fixtures/adb/`) で, インデックスクライアントはローカルの偽サーバーで, `deploy` は模擬の adb と端末 (`test/helpers/fake-adb.mjs`) でテストします. `npm run test:online` は実際の公式インデックスから小さなプラグインをダウンロードし, SHA-256 と公式署名を確認します.
+単体テストに端末やネットワークは不要です. adb 層は記録した adb の出力 (`test/fixtures/adb/`) で, インデックスクライアントはローカルの偽サーバーで, `deploy` は模擬の adb と端末 (`test/helpers/fake-adb.mjs`) でテストします. `npm run test:online` は実際の公式インデックスから小さなプラグインをダウンロードし, SHA-256 と公式署名を確認します. `npm test` は `test/types/usage.ts` をライブラリの型定義に対してコンパイルし, エクスポート名を一覧 (`test/fixtures/api/`) と照合します.
 
-エンドツーエンドテスト `npm run test:e2e -- --pack <パック> --host-apk <AutoJs6 のパッケージ> [--api 24,35] [--password-file <ファイル>]` は API レベルごとに一時的なエミュレーターを作り, すべてへ同時に展開し, adb で AutoJs6, プラグイン, 設定, ファイル, ストレージ権限, 受信箱が空であること, 端末にダイアログが出ていないことを確認します. さらにもう一度展開してすべての項目がスキップまたは変更なしになることを確かめ, 最後にエミュレーターを削除します. レポートは `docs/evidence/` に書き出します. Android SDK (emulator, avdmanager, 対応する system image) が必要なため開発機でだけ実行し, CI ではその自己チェック (`--self-check`) だけを実行します.
+エンドツーエンドテスト `npm run test:e2e -- --pack <パック> --host-apk <AutoJs6 のパッケージ> [--api 24,35] [--password-file <ファイル>]` は API レベルごとに一時的なエミュレーターを作り, すべてへ同時に展開し, adb で AutoJs6, プラグイン, 設定, ファイル, ストレージ権限, 受信箱が空であること, 端末にダイアログが出ていないことを確認します. さらにもう一度展開してすべての項目がスキップまたは変更なしになることを確かめ, 最後にエミュレーターを削除します. レポートは `docs/evidence/` に書き出します. Android SDK (emulator, avdmanager, 対応する system image) が必要なため開発機でだけ実行し, CI ではその自己チェック (`--self-check`) だけを実行します. `--plugin-settings <名前,...>` または `--no-plugin-settings` を付けると, 2 回の展開の両方にそのオプションを渡し, インポートされたプラグイン設定を確認します.
 
 `test/fixtures/samples/` は AutoJs6 リポジトリの `tools/companion/samples/` にあるサンプルパックのコピーと, それらに対する AutoJs6 の `pack_inspect.py` の結果です. テストは本ツールが同じ結論になることを求めます. サンプルが更新されたら, AutoJs6 リポジトリをこのリポジトリの隣に置いて `npm run samples:sync` で再コピーしてください. `npm run samples:check` は一致しているかを確認するだけです.
 
@@ -177,6 +210,16 @@ python -m unittest discover -s .python/tests
 `npm run docs:generate`, `npm run docs:check`, `npm run docs:test` でも実行できます. CI は Ubuntu と Windows で言語ファイルの集合, キーとリストの長さ, リリース日とバージョン, ASCII 句読点, 未置換のプレースホルダー, 生成ファイルの不足, 不一致, 余分なファイルを検証します. 各言語の出力は `.readme/README-<code>.md` と `.changelog/CHANGELOG-<code>.md` です. ルートの `README.md` は簡体字中国語版と同期します. 各言語の README と変更履歴はそれぞれのディレクトリにのみ保存します. npm パッケージには全言語の生成ドキュメントが含まれます.
 
 ## 変更履歴
+
+### v1.1.0
+
+_2026/11/16_
+
+- `ヒント` `--plugin-settings` と `--no-plugin-settings` には, プラグイン設定を選べる AutoJs6 (6.8.1 正式版以降) が必要です. 端末の AutoJs6 が古い場合, その端末はプラグインのインストール前に失敗し, 理由を示します
+- `機能` `build` コマンドでコンピューター上にコンパニオンパックを作成: 公式プラグインインデックスのプラグインをパッケージ名とバージョンで追加し (選んだ ABI のパッケージを同梱, または一覧のみで端末がダウンロード), 端末でエクスポートした設定アーカイブ, 権限, ファイル, AutoJs6 のパッケージも入れられます. 入れるのは公式署名のプラグインだけで, 書き出したパックは `inspect` と同じ規則で自己検査し, プラグイン一覧ファイルと `--json` に対応
+- `機能` `deploy` に `--plugin-settings` と `--no-plugin-settings` を追加し, 設定をインポートするプラグインを選べるように (既定は従来どおりインポートウィザードでチェックされるプラグイン). 要約にインポートしなかったプラグイン設定を表示
+- `機能` ライブラリのインターフェース: `inspectPackFile`, `deploy`, `build` をアプリケーション向けの入口とし, `companionEnvironment` と進捗イベント (ダウンロードの進捗, インストール, 受信箱, タスクの段階) を提供. 型定義と `docs/library.md` を同梱し, 1.x の間は追加のみで変更しない
+- `修正` `deploy --offline` は, 公式インデックスを必要とするプラグインがあるときだけインデックス不使用を示すように
 
 ### v1.0.0
 

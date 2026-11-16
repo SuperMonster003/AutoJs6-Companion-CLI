@@ -8,6 +8,9 @@
 //   --password-file <f>    password of the sealed settings (first line); passed through AUTOJS6_COMPANION_PASSWORD
 //   --manifest-only <p,p>  make these plugins (short or full names) manifest-only in a copy of the pack, so that
 //                          deploy downloads them from the official index (needs the network)
+//   --plugin-settings <p,p> / --no-plugin-settings
+//                          passed to deploy (Q38 B); the task must import exactly those plugin settings of the pack
+//                          (none with --no-plugin-settings), the others left out, the unknown ones ignored
 //   --evidence <dir>       where the report goes (default docs/evidence); --no-evidence writes none
 //   --keep                 leave the emulators running and the AVDs in place
 //   --self-check           only check this script's helpers (no SDK, no emulator; used by CI)
@@ -37,6 +40,8 @@ const { values } = parseArgs({
         port: { type: 'string', default: '5742' },
         'password-file': { type: 'string' },
         'manifest-only': { type: 'string' },
+        'plugin-settings': { type: 'string' },
+        'no-plugin-settings': { type: 'boolean' },
         evidence: { type: 'string', default: path.join(root, 'docs', 'evidence') },
         'no-evidence': { type: 'boolean' },
         keep: { type: 'boolean' },
@@ -62,6 +67,15 @@ export function fullName(name) {
     return name.includes('.') && name.split('.').length > 3 ? name : PREFIX + name;
 }
 
+/** Whether the settings of a task imported exactly the requested plugin settings that the pack has (Q38 B). */
+export function expectedPluginSettings(requested, s) {
+    const got = s?.plugins ?? [];
+    const selectable = new Set([...got, ...(s?.leftOutPlugins ?? [])]);
+    const want = requested.filter(p => selectable.has(p));
+    const ignored = requested.filter(p => !got.includes(p));
+    return got.length === want.length && want.every(p => got.includes(p)) && (s?.ignoredPlugins ?? []).length === ignored.length && ignored.every(p => s.ignoredPlugins.includes(p));
+}
+
 /** The system image of an API level: google_apis x86_64 when installed, else x86. */
 export function systemImage(sdkRoot, api) {
     for (const abi of ['x86_64', 'x86']) {
@@ -75,6 +89,12 @@ if (values['self-check']) {
     report(systemImage(tmpdir(), 24) === null, 'system-image-missing');
     report(cmdQuote('system-images;android-24;google_apis;x86') === '"system-images;android-24;google_apis;x86"' && cmdQuote('C:/sdk/avdmanager.bat') === 'C:/sdk/avdmanager.bat', 'cmd-quote');
     report(typeof lib.deploy === 'function' && typeof lib.renderDeployText === 'function', 'library');
+    report(
+        expectedPluginSettings(['a.b.c.d'], { plugins: ['a.b.c.d'], leftOutPlugins: ['e.f.g.h'], ignoredPlugins: [] }) &&
+            !expectedPluginSettings([], { plugins: ['a.b.c.d'], leftOutPlugins: [], ignoredPlugins: [] }) &&
+            expectedPluginSettings(['x.y.z.w'], { plugins: [], leftOutPlugins: ['a.b.c.d'], ignoredPlugins: ['x.y.z.w'] }),
+        'plugin-settings-check',
+    );
     process.exit(results.some(l => l.startsWith('FAIL')) ? 1 : 0);
 }
 
@@ -209,6 +229,8 @@ function deploy(pack, password) {
     if (password) env.AUTOJS6_COMPANION_PASSWORD = password;
     const t = Date.now();
     const args = [path.join(root, 'dist', 'cli.js'), 'deploy', pack, ...devices.flatMap(d => ['--serial', d.serial]), '--host-apk', values['host-apk'], '--adb', tools.adb, '--json'];
+    if (values['plugin-settings'] !== undefined) args.push('--plugin-settings', values['plugin-settings']);
+    if (values['no-plugin-settings']) args.push('--no-plugin-settings');
     const r = spawnSync(process.execPath, args, { encoding: 'utf8', env, timeout: 3_600_000, maxBuffer: 64 * 1024 * 1024 });
     let json = null;
     try {
@@ -246,6 +268,14 @@ function checkDevice(d, r, pack, password, again) {
         `${tag} settings`,
         `${s?.categories?.length} categories, ${s?.plugins?.length} plugins, left out ${JSON.stringify(s?.leftOut)}, locked ${JSON.stringify(s?.locked)}, password ${s?.password}, undo ${s?.undoAvailable}`,
     );
+    if (requestedPlugins !== null) {
+        const written = (s?.imported?.plugins ?? []).map(p => p.packageName);
+        report(
+            expectedPluginSettings(requestedPlugins, s) && written.every(p => (s?.plugins ?? []).includes(p)) && (dev.apply?.plugins ?? []).length === requestedPlugins.length,
+            `${tag} plugin-settings`,
+            `asked ${requestedPlugins.length}, imported ${JSON.stringify((s?.plugins ?? []).map(shortName))}, left out ${JSON.stringify((s?.leftOutPlugins ?? []).map(shortName))}, ignored ${JSON.stringify((s?.ignoredPlugins ?? []).map(shortName))}, plugin documents ${written.length}`,
+        );
+    }
     const files = res?.files ?? [];
     const outcomes = {};
     for (const f of files) outcomes[f.outcome] = (outcomes[f.outcome] ?? 0) + 1;
@@ -268,6 +298,10 @@ function secretCheck(d, password) {
     const log = run(tools.adb, ['-s', d.serial, 'logcat', '-d', '-b', 'all'], { timeout: 120_000 }).out;
     report(!log.includes(password), `${d.serial} logcat-has-no-password`, `${log.length} characters searched`);
 }
+
+/** The plugin settings asked for (full names), or null without --plugin-settings / --no-plugin-settings. */
+const requestedPlugins = values['no-plugin-settings'] ? [] : values['plugin-settings'] !== undefined ? values['plugin-settings'].split(',').map(fullName) : null;
+const shortName = name => (name.startsWith(PREFIX) ? name.slice(PREFIX.length) : name);
 
 let exit = 1;
 let firstText = '';
@@ -322,13 +356,13 @@ const failed = results.filter(l => l.startsWith('FAIL')).length;
 console.log(`e2e: ${failed === 0 ? 'PASS' : 'FAIL'} (${failed} failed, ${Math.round((Date.now() - started) / 1000)} s)`);
 if (!values['no-evidence']) {
     const day = new Date().toISOString().slice(0, 10);
-    const name = `e2e-${day}-api${apis.join('-')}${values['manifest-only'] ? '-manifest-only' : ''}.md`;
+    const name = `e2e-${day}-api${apis.join('-')}${values['manifest-only'] ? '-manifest-only' : ''}${requestedPlugins !== null ? '-plugin-settings' : ''}.md`;
     mkdirSync(values.evidence, { recursive: true });
     const env = [
         `- Date: ${new Date().toISOString()}; Node ${process.version}; ${process.platform} ${process.arch}`,
         `- adb: ${run(tools.adb, ['version']).out.split('\n')[0]}`,
         `- Emulators: ${devices.map(d => `${d.serial} API ${d.api} (${d.abis ?? '?'})`).join(', ')}`,
-        `- Command: \`scripts/e2e.mjs --api ${values.api}${values['manifest-only'] ? ` --manifest-only ${values['manifest-only']}` : ''}${values['password-file'] ? ' --password-file <file>' : ''}\``,
+        `- Command: \`scripts/e2e.mjs --api ${values.api}${values['manifest-only'] ? ` --manifest-only ${values['manifest-only']}` : ''}${values['plugin-settings'] !== undefined ? ` --plugin-settings ${values['plugin-settings']}` : ''}${values['no-plugin-settings'] ? ' --no-plugin-settings' : ''}${values['password-file'] ? ' --password-file <file>' : ''}\``,
     ];
     const body = [
         `# deploy end-to-end, ${day}, API ${apis.join(' / ')}`,

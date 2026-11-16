@@ -42,6 +42,9 @@ npm install -g {{ package_name }}
 {{ package_name }} deploy backup.aj6pack --all --dry-run
 {{ package_name }} deploy backup.aj6pack --serial emulator-5554 --serial R58M1234ABC --password
 {{ package_name }} deploy backup.aj6pack --all --categories appearance,running --files overwrite --json
+{{ package_name }} deploy backup.aj6pack --all --plugin-settings mcp.server,three.macaw.speech
+{{ package_name }} build lab.aj6pack --plugin mcp.server --plugin pinyin4j@40 --abi arm64-v8a,x86_64 --settings settings.zip --permissions all_files_access,accessibility_service --files-dir scripts
+{{ package_name }} build lab.aj6pack --plugins-file plugins.txt --manifest-only --settings backup.aj6pack --name "Lab phones"
 ```
 
 ## {{ h2_inspect }}
@@ -57,6 +60,14 @@ npm install -g {{ package_name }}
 {{ placeholder_deploy_notes }}
 
 {{ p_deploy_output }}
+
+## {{ h2_build }}
+
+{{ placeholder_build_steps }}
+
+{{ placeholder_build_notes }}
+
+{{ p_build_output }}
 
 ## {{ h2_exit_codes }}
 

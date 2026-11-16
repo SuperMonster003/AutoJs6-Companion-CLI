@@ -11,7 +11,7 @@ export default tseslint.config(
     { ignores: ['dist/', 'node_modules/', 'test/fixtures/', '.python/', '.bak/', '.cache/'] },
     js.configs.recommended,
     {
-        files: ['src/**/*.ts'],
+        files: ['src/**/*.ts', 'test/types/**/*.ts'],
         extends: [tseslint.configs.recommended],
         rules: {
             '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],

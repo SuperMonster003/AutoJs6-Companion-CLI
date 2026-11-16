@@ -15,9 +15,9 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.readme/README-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.readme/README-ar.md)
 
-[AutoJs6](https://github.com/SuperMonster003/AutoJs6) 伴生包 (`.aj6pack`) 的电脑端命令行. 伴生包是 AutoJs6 导出的单个文件, 内含设置归档, 插件安装包 (或仅插件清单), 可选的宿主安装包与脚本文件, 用于把一台设备的配置复制到其他设备. 本工具在电脑上读取并校验伴生包 (校验规则与宿主读取伴生包时相同), 并经 adb 把它部署到一台或多台设备, 设备上无需点按.
+[AutoJs6](https://github.com/SuperMonster003/AutoJs6) 伴生包 (`.aj6pack`) 的电脑端命令行. 伴生包是 AutoJs6 导出的单个文件, 内含设置归档, 插件安装包 (或仅插件清单), 可选的宿主安装包与脚本文件, 用于把一台设备的配置复制到其他设备. 本工具在电脑上读取并校验伴生包 (校验规则与宿主读取伴生包时相同), 并经 adb 把它部署到一台或多台设备, 设备上无需点按. 还可以用官方插件索引中的插件, 设备上导出的设置归档, 权限与文件在电脑上制作伴生包.
 
-当前版本提供 `inspect` 与 `deploy` 两个命令, 以及可供其他程序调用的库 (包读取与校验, adb, 官方插件索引, 部署). `deploy` 需要设备上的 AutoJs6 6.8.1 或更新版本 (可由本工具一并安装). 1.0.0 尚未发布到 npm.
+当前版本提供 `inspect`, `deploy` 与 `build` 三个命令, 以及可供其他程序调用的库 (包读取与校验, adb, 官方插件索引, 部署, 制作, 进度事件). `deploy` 需要设备上的 AutoJs6 6.8.1 或更新版本 (可由本工具一并安装); 其中 `--plugin-settings` 与 `--no-plugin-settings` 需要能选择插件设置的 AutoJs6 (6.8.1 正式版起). 尚未发布到 npm.
 
 ## 要求
 
@@ -25,6 +25,7 @@
 - `inspect` 只读取本地文件, 不需要设备; `--index` 需要能访问官方插件索引 (GitHub 或 jsDelivr 镜像).
 - `deploy` 需要 Android 7.0 (API 24) 或更新版本的设备, 已开启 USB 调试并授权本电脑; 设备上的 AutoJs6 需为 6.8.1 或更新版本, 或由包内或 `--host-apk` 给出的 AutoJs6 安装. 下载仅清单的插件时需要能访问官方插件索引.
 - adb 层 (`deploy` 与库) 需要 Android platform-tools (`adb`): 依次查找 `--adb`, 环境变量 `AUTOJS6_COMPANION_ADB`, `ANDROID_HOME` / `ANDROID_SDK_ROOT` 下的 `platform-tools`, PATH 与常见的 SDK 安装位置.
+- `build` 列出插件时需要能访问官方插件索引; 设置归档在设备上用 "管理 AutoJs6 设置 > 导出设置" 导出.
 
 ## 安装
 
@@ -42,12 +43,13 @@ autojs6-companion <command> [options]
 
   inspect <pack>          汇总并校验伴生包 (.aj6pack)
   deploy <pack>           经 adb 把伴生包部署到设备: AutoJs6, 插件, 权限, 设置与文件, 设备上无需点按
+  build <pack>            用官方索引中的插件, 设置, 权限, 文件与 AutoJs6 制作伴生包
 
-  --json                  以 JSON 输出结果 (inspect 与 deploy)
+  --json                  以 JSON 输出结果 (inspect, deploy 与 build)
   --index                 inspect: 与官方插件索引比对 (最新版本, 已退役包名)
   -s, --serial <serial>   deploy: 目标设备 (可重复, 多台设备并行部署)
   --all                   deploy: 所有已连接且就绪的设备
-  --host-apk <apk>        deploy: 要安装的 AutoJs6 安装包 (代替包内的)
+  --host-apk <apk>        deploy: 要安装的 AutoJs6 安装包 (代替包内的); build: 要放入包内的 AutoJs6 安装包
   --latest                deploy: 从官方索引安装各插件的最新版本
   --offline               deploy: 不使用官方索引 (仅清单的插件不安装)
   --no-plugins            deploy: 不安装插件
@@ -55,10 +57,21 @@ autojs6-companion <command> [options]
   --no-permissions        deploy: 不授予包内的权限 (有文件时仍授予存储权限)
   --no-files              deploy: 不写入包内的文件
   --categories <ids>      deploy: 要导入的设置分类, 例如 appearance,developer (默认为导入向导勾选的分类)
-  --files skip|overwrite  deploy: 已有且内容不同的文件: 跳过或覆盖 (旧文件进入回收站)
+  --plugin-settings <names>  deploy: 要导入其设置的插件, 例如 mcp.server (默认为导入向导勾选的插件)
+  --no-plugin-settings    deploy: 不导入插件设置
+  --files skip|overwrite  deploy: 已有且内容不同的文件: 跳过或覆盖 (旧文件进入回收站); build: 包内建议的文件策略 (默认 skip)
   --password              deploy: 输入加密设置的口令 (不回显); 也可设置 AUTOJS6_COMPANION_PASSWORD
   --dry-run               deploy: 只给出每台设备的计划, 不做改动
   --adb <path>            deploy: adb 可执行文件 (或其 platform-tools 目录)
+  --plugin <name[@code]>  build: 官方索引中的插件, 例如 mcp.server 或 pinyin4j@40 (可重复, 也可用逗号分隔; 不写 @versionCode 时为最新版本)
+  --plugins-file <file>   build: 插件清单文件: 每行一个 name[@code] [manifest-only], # 之后为注释
+  --abi <abis>            build: 内嵌插件的 ABI, 例如 arm64-v8a 或 x86_64,arm64-v8a (默认 arm64-v8a)
+  --manifest-only         build: 只列出插件, 不放安装包 (由设备下载)
+  --settings <file>       build: 设备上导出的设置归档 (.zip), 或从中取出设置的伴生包
+  --permissions <ids|file>  build: 要申请的权限: 例如 all_files_access,accessibility_service, 或含权限配置的伴生包或 JSON 文件
+  --files-dir <dir>       build: 该目录中的文件放入 AutoJs6 的工作目录
+  --name <name>           build: 设备上显示的包名称
+  --force                 build: 目标文件已存在时替换它
   -h, --help              显示帮助
   -v, --version           显示版本
 ```
@@ -72,6 +85,9 @@ autojs6-companion inspect backup.aj6pack --json
 autojs6-companion deploy backup.aj6pack --all --dry-run
 autojs6-companion deploy backup.aj6pack --serial emulator-5554 --serial R58M1234ABC --password
 autojs6-companion deploy backup.aj6pack --all --categories appearance,running --files overwrite --json
+autojs6-companion deploy backup.aj6pack --all --plugin-settings mcp.server,three.macaw.speech
+autojs6-companion build lab.aj6pack --plugin mcp.server --plugin pinyin4j@40 --abi arm64-v8a,x86_64 --settings settings.zip --permissions all_files_access,accessibility_service --files-dir scripts
+autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only --settings backup.aj6pack --name "Lab phones"
 ```
 
 ## `inspect` 检查的内容
@@ -92,7 +108,7 @@ autojs6-companion deploy backup.aj6pack --all --categories appearance,running --
 3. 插件: 按 `pack.json` 安装, 3-Setup Installer 最先; 已装相同或更新版本时跳过. 仅清单的插件, 内嵌包不含本设备 ABI 的插件, 以及指定 `--latest` 时, 从官方索引下载 (核对大小, SHA-256 与官方签名). 设备的 Android 版本或 AutoJs6 版本不够时跳过该插件并说明原因.
 4. 权限: 用 adb 预先授予包内列出的权限 (例如所有文件访问, 通知, 忽略电池优化, 悬浮窗, 使用情况访问, 修改系统设置, 无障碍服务, 通知使用权); 只能在设备上开启的 (例如 Shizuku, 小米 / vivo 的后台弹出界面) 列在汇总里. 包里有文件时, 即使指定了 `--no-permissions` 也会授予存储权限, 否则文件无法写入.
 5. 收件箱: 把不含安装包的瘦身包 (以及口令文件) 交给 AutoJs6. 设备的 `content` 工具支持 `write` 时写进 AutoJs6 的私有收件箱; 不支持时 (较早的 Android 版本) 经 `adb push` 放到 AutoJs6 在共享存储中的收件箱, 任务结束后删除.
-6. 导入: 经 AutoJs6 的无人值守入口 (`adb shell content call`) 导入设置, 权限与文件, 并等待任务结束. 不指定 `--categories` 时导入设备内导入向导默认勾选的分类; 汇总中列出留下未导入的分类与插件 (例如 `developer`).
+6. 导入: 经 AutoJs6 的无人值守入口 (`adb shell content call`) 导入设置, 权限与文件, 并等待任务结束. 不指定 `--categories` 时导入设备内导入向导默认勾选的分类; 汇总中列出留下未导入的分类与插件 (例如 `developer`). `--plugin-settings` 指定导入哪些插件的设置, `--no-plugin-settings` 不导入插件设置.
 7. 汇总: 每台设备的每一项一行, 写明结果与原因; 最后一行给出完成, 未完成与失败的设备数.
 
 - 多台设备并行部署 (多次 `--serial` 或 `--all`); 一台设备失败不影响其他设备.
@@ -101,17 +117,31 @@ autojs6-companion deploy backup.aj6pack --all --categories appearance,running --
 - 口令: 指定 `--password` 时以不回显的方式输入, 或预先设置环境变量 `AUTOJS6_COMPANION_PASSWORD`. 不给口令时, 需要口令的加密部分不导入, 并在汇总中列出.
 - 可以放心地再次部署同一个包: 已装的 AutoJs6 与插件跳过, 内容相同的文件不变, 内容不同的文件按 `--files` 或包内的文件策略处理 (覆盖时旧文件进入 AutoJs6 的回收站). 导入的设置可以在设备上用 "撤销上次导入" 撤回.
 - 设备上的 AutoJs6 早于 6.8.1 (没有无人值守入口) 时, 先安装包内或 `--host-apk` 给出的新版本; 两者都没有时, 该设备在改动任何内容之前失败并给出提示 (`--dry-run` 也会指出).
+- `--plugin-settings` 与 `--no-plugin-settings` 需要 AutoJs6 的无人值守入口支持选择插件设置 (`info` 列出能力 `plugins`); 不支持时该设备在安装插件与授予权限之前失败, 不会静默忽略. 包内设置中没有的插件名照样交给设备, 汇总的 `settings` 一行列出未导入的插件设置.
 
 汇总表的列为 `DEVICE`, `ITEM`, `RESULT` 与 `DETAIL`, 项目依次是 `AutoJs6`, 各插件, `permissions`, `inbox`, `settings`, `files`, `task` 与 `device`. `--json` 给出同样的内容 (每台设备的 `host`, `plugins`, `grants`, `inbox`, `task`, `result` 等字段) 以及 `exitCode`, 字段名保持稳定.
+
+## `build` 做什么
+
+1. 检查本地输入: `--settings` (设备上导出的设置归档, 或从伴生包中取出), `--permissions` (权限 id, JSON 权限配置, 或伴生包的权限配置; 未知的 id 被拒绝), `--files-dir` (目录中的全部文件, 至多 4000 个, 文件名须能写入 Android 存储) 与 `--host-apk` (只认官方签名的 AutoJs6). 有问题时不下载, 也不写入.
+2. 插件: 在官方插件索引中按包名 (可省略 `io.github.supermonster003.autojs6.plugin.` 前缀) 与 versionCode (默认最新版本) 查找. 不在索引中的插件被拒绝 (只放官方插件); 已退役的包名照常列入, 并提示替代包名.
+3. 内嵌的插件按 `--abi` (默认 arm64-v8a) 下载对应的安装包, 核对大小, SHA-256, 官方签名, 包名与 versionCode; 下载的安装包留在本地包缓存中, 下次直接使用. `--manifest-only` (或插件清单中的 `manifest-only`) 只列出插件, 由设备从官方索引下载.
+4. 写出伴生包: 先写到同一目录的临时文件, 按 `inspect` 的规则校验通过后再改名为目标文件; 目标文件已存在时需要 `--force`.
+
+- 包内的 AutoJs6 信息: 指定 `--host-apk` 时取自该安装包, 否则取自设置归档的导出者; 都没有时写 6.8.1 (6641), 即首个支持伴生包的版本. 来源设备写作 `autojs6-companion <版本>`, Android 版本取自设置归档 (没有时为 API 24).
+- 设置归档原样放入包中, 不解密, 也不读出设置值; 加密的部分仍只能在导出它的设备上导入, 或在归档带口令时凭口令导入.
+- 制作的包可以用 `inspect` 检查, 用 `deploy` 部署, 也可以复制到设备上用伴生包向导打开.
+
+汇总表的列为 `ITEM`, `RESULT` 与 `DETAIL`: `AutoJs6` (`EMBEDDED` 或 `NAMED`), 各插件 (`EMBEDDED` 或 `MANIFEST-ONLY`), `settings`, `permissions`, `files` 与提示; 最后一行给出包的路径, 大小与 SHA-256. 进度写到标准错误. `--json` 给出同样的内容以及 `exitCode`.
 
 ## 退出码
 
 | 退出码 | 含义 |
 | --- | --- |
 | `0` | 完成; `inspect`: 结构校验通过 |
-| `1` | 校验未通过: 伴生包有问题 |
+| `1` | 校验未通过: 伴生包, 安装包或 `build` 的输入有问题 |
 | `2` | 用法错误: 未知的命令或选项, 缺少参数 |
-| `3` | 本地文件无法读写 (伴生包, 安装包) |
+| `3` | 本地文件无法读写 (伴生包, 安装包, 输入文件), 或 `build` 的目标文件已存在而未指定 `--force` |
 | `10` | 找不到 adb |
 | `11` | 没有连接设备 |
 | `12` | 设备未授权本电脑进行 USB 调试 |
@@ -124,7 +154,7 @@ autojs6-companion deploy backup.aj6pack --all --categories appearance,running --
 | `31` | `deploy`: 至少一台设备部署失败 (该设备的部署在出错的步骤中止) |
 | `70` | `deploy`: 没有设备失败, 但有项目未完成 (例如插件不适用于设备, 权限授予失败, 文件冲突) |
 
-退出码保持稳定, 脚本可以依赖它们. `deploy` 在开始部署之前遇到的问题使用 1 - 15 (伴生包有问题或 `--host-apk` 不是官方签名的 AutoJs6 时为 1); 部署开始后, 有设备失败时为 30, 否则有未完成的项目时为 31, 各设备的原因见汇总表与 `--json`. 20 用于 `inspect --index`, 21 用于库的下载; 部署中的索引与下载问题计入对应的插件.
+退出码保持稳定, 脚本可以依赖它们. `deploy` 在开始部署之前遇到的问题使用 1 - 15 (伴生包有问题或 `--host-apk` 不是官方签名的 AutoJs6 时为 1); 部署开始后, 有设备失败时为 30, 否则有未完成的项目时为 31, 各设备的原因见汇总表与 `--json`. 20 用于 `inspect --index`, 21 用于库的下载; 部署中的索引与下载问题计入对应的插件. `build` 中索引与下载的问题使用 20 与 21; 插件不在索引中, 或安装包不是官方签名时为 1.
 
 ## 安全
 
@@ -135,16 +165,19 @@ autojs6-companion deploy backup.aj6pack --all --categories appearance,running --
 - 部署只安装官方签名的 AutoJs6 与插件 (以 APK 文件自身的证书为准): 内嵌包签名不符时拒绝该插件; `--host-apk` 不是官方签名的 AutoJs6 时, 命令以退出码 1 结束, 不改动任何设备.
 - 从不降级 AutoJs6 或插件, 也不替换以其他签名安装的同名应用.
 - 口令不出现在命令行参数, 输出, 日志与证据中: 它经 `content write` 的标准输入, 或经本机权限受限的临时文件与 `adb push` 交给 AutoJs6; 本机的临时文件用后清零删除, 设备上的口令文件在任务结束后删除.
+- `build` 只放官方插件索引中的插件, 下载的安装包要核对官方签名与清单 (包名, versionCode), `--host-apk` 只认官方签名的 AutoJs6; 输出只含包名, 版本, 大小与数量.
 
 ## 作为库使用
 
-Node.js 程序可以用 `import { ... } from 'autojs6-companion'` 调用同一套实现 (类型声明随包提供):
+Node.js 程序可以用 `import { ... } from 'autojs6-companion'` 调用同一套实现 (类型声明随包提供). 面向应用的入口是 `inspectPackFile`, `deploy` 与 `build`, 配合 `companionEnvironment` (定位 adb, 官方索引客户端, 本地包缓存) 与进度事件, 见 [库接口说明](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md). 1.x 版本内已有的导出, 选项, 报告字段与事件只增不改 (语义化版本). 主要模块:
 
 - 包读取与校验: `inspectFile`, `inspectSource`, `extractEntry` (导出单个条目并校验), `writePack` (写出伴生包), `decodeManifest` / `encodeManifest`.
 - 签名: `readApkSigners`, `checkApkSignature`.
 - adb: `Adb` (定位 adb, 列设备, 读设备事实, 已装包与版本, 安装并解析失败原因 (含 MIUI / HyperOS 的 USB 安装限制提示), 推送, `content call`).
 - 官方插件索引: `IndexClient` (按包名, versionCode 与 ABI 取发布清单与安装包地址, 镜像, 本地缓存, 最新版本, 已退役包名) 与 `downloadPackage` (断点续传, SHA-256 校验).
 - 部署: `deploy` (完整流水线; adb, 索引与进度回调可注入), `EntryClient` (无人值守入口的 `info`, `apply`, `status`, `cancel`), `planHost` / `planPlugins`, `grantPlan`, `writeInbox`, `readApkInfo` (APK 清单中的包名, 版本, 最低 Android 版本与原生 ABI), `renderDeployText` / `renderDeployJson`.
+- 制作: `build` (插件, 设置, 权限, 文件与 AutoJs6; 索引与进度可注入), `parsePluginSpec` / `parsePluginList`, `readPermissions`, `readSettingsArchiveFacts`, `renderBuildText` / `renderBuildJson`.
+- 环境与进度事件: `companionEnvironment`, 事件类型 `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write` 与 `check` (每个事件带有命令行打印的那一行, 从不含设置值与口令), `VERSION`.
 
 ## 开发
 
@@ -156,9 +189,9 @@ npm run samples:check
 npm run pack:check
 ```
 
-单元测试不需要设备或网络: adb 层使用录制的 adb 输出 (`test/fixtures/adb/`), 索引客户端使用本地假服务器, `deploy` 使用模拟的 adb 与设备 (`test/helpers/fake-adb.mjs`). `npm run test:online` 从真实的官方索引下载一个小插件, 核对其 SHA-256 与官方签名.
+单元测试不需要设备或网络: adb 层使用录制的 adb 输出 (`test/fixtures/adb/`), 索引客户端使用本地假服务器, `deploy` 使用模拟的 adb 与设备 (`test/helpers/fake-adb.mjs`). `npm run test:online` 从真实的官方索引下载一个小插件, 核对其 SHA-256 与官方签名. `npm test` 还按 `test/types/usage.ts` 编译检查库的类型声明, 并核对导出名清单 (`test/fixtures/api/`).
 
-端到端测试 `npm run test:e2e -- --pack <伴生包> --host-apk <AutoJs6 安装包> [--api 24,35] [--password-file <文件>]` 为每个 API 级别创建一个临时模拟器, 同时部署到它们, 用 adb 核对 AutoJs6, 插件, 设置, 文件, 存储权限, 收件箱已清空以及设备上没有弹出对话框, 再部署一次确认所有项目都被跳过或不变, 最后删除模拟器; 报告写入 `docs/evidence/`. 它需要 Android SDK (emulator, avdmanager 与对应的 system image), 只在开发机上运行; CI 只运行它的自检 (`--self-check`).
+端到端测试 `npm run test:e2e -- --pack <伴生包> --host-apk <AutoJs6 安装包> [--api 24,35] [--password-file <文件>]` 为每个 API 级别创建一个临时模拟器, 同时部署到它们, 用 adb 核对 AutoJs6, 插件, 设置, 文件, 存储权限, 收件箱已清空以及设备上没有弹出对话框, 再部署一次确认所有项目都被跳过或不变, 最后删除模拟器; 报告写入 `docs/evidence/`. 它需要 Android SDK (emulator, avdmanager 与对应的 system image), 只在开发机上运行; CI 只运行它的自检 (`--self-check`). 加上 `--plugin-settings <名称,...>` 或 `--no-plugin-settings` 时, 两次部署都带该选项, 并核对导入的插件设置.
 
 `test/fixtures/samples/` 是 AutoJs6 仓库 `tools/companion/samples/` 中样本包的副本, 以及宿主 `pack_inspect.py` 对它们的结果; 测试要求本工具的结论与之一致. 样本更新后, 在 AutoJs6 仓库位于本仓库旁边时执行 `npm run samples:sync` 重新复制; `npm run samples:check` 只检查两者是否一致.
 
@@ -177,6 +210,16 @@ python -m unittest discover -s .python/tests
 也可使用 `npm run docs:generate`, `npm run docs:check` 与 `npm run docs:test`. CI 在 Ubuntu 与 Windows 上检查语言文件集合, 字段与列表长度, 发行日期与版本, ASCII 标点, 未替换占位符, 以及缺失, 过期或多余的生成文件. 每种语言生成 `.readme/README-<code>.md` 与 `.changelog/CHANGELOG-<code>.md`. 根目录 `README.md` 同步简体中文版本, 各语言 README 与更新日志仅存放在对应目录中. npm 包包含全部生成的语言文档.
 
 ## 更新日志
+
+### v1.1.0
+
+_2026/11/16_
+
+- `提示` `--plugin-settings` 与 `--no-plugin-settings` 需要能选择插件设置的 AutoJs6 (6.8.1 正式版起); 设备上的 AutoJs6 较早时, 该设备在安装插件之前失败并说明原因
+- `新增` `build` 命令在电脑上制作伴生包: 按包名与版本加入官方插件索引中的插件 (内嵌所选 ABI 的安装包, 或只列出, 由设备下载), 还可以放入设备上导出的设置归档, 权限, 文件与 AutoJs6 安装包; 只放官方签名的插件, 写出后按 `inspect` 的规则自检, 支持插件清单文件与 `--json`
+- `新增` `deploy` 新增 `--plugin-settings` 与 `--no-plugin-settings`, 指定导入哪些插件的设置 (默认仍为导入向导勾选的插件); 汇总中列出未导入的插件设置
+- `新增` 库接口: `inspectPackFile`, `deploy` 与 `build` 是面向应用的入口, 配合 `companionEnvironment` 与进度事件 (下载进度, 安装, 收件箱, 任务阶段); 随包提供类型声明与说明文档 `docs/library.md`, 1.x 版本内只增不改
+- `修复` `deploy --offline` 只在确有插件需要官方索引时才提示未使用索引
 
 ### v1.0.0
 

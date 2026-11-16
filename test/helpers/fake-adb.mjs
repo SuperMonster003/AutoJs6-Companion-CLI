@@ -28,6 +28,8 @@ export function fakeDevice(serial, options = {}) {
         passwords: [],
         slimPacks: [],
         accessibility: options.accessibility ?? 'null',
+        // The capabilities info names (T44); [] for an AutoJs6 before them.
+        features: 'features' in options ? options.features : ['plugins'],
         task: null,
         nextTask: 1,
     };
@@ -175,6 +177,7 @@ export class FakeAdb {
                 inboxUri: `content://${HOST}.companion/inbox/`,
                 inboxFiles: [...d.inbox].map(([name, f]) => ({ name, size: f.data.length, route: f.route })).sort((a, b) => a.name.localeCompare(b.name)),
                 caller: { uid: 2000 },
+                ...(d.features === null ? {} : { features: d.features }),
                 task: d.busy ? { id: 'busy-task', state: 'running', phase: 'settings' } : null,
             });
         }
@@ -236,10 +239,11 @@ export class FakeAdb {
             settings: {
                 state: m.settings && sections.includes('settings') ? 'DONE' : 'NOT_IN_PACK',
                 categories: t.extras.categories ? t.extras.categories.split(',') : ['appearance'],
-                plugins: [],
+                plugins: t.extras.plugins ? t.extras.plugins.split(',').filter(p => p !== 'com.example.absent.plugin') : [],
                 locked: t.extras.passwordFile ? [] : ['credentials'],
                 lockedPlugins: [],
                 ignoredCategories: [],
+                ...(t.extras.plugins !== undefined ? { ignoredPlugins: t.extras.plugins.split(',').filter(p => p === 'com.example.absent.plugin') } : {}),
                 leftOut: t.extras.categories ? [] : ['developer'],
                 leftOutPlugins: [],
                 password: t.extras.passwordFile ? 'used' : 'none',

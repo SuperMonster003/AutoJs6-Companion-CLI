@@ -584,3 +584,75 @@ export class SettingsArchiveInspector {
         return held;
     }
 }
+
+/**
+ * What pack.json says about an embedded settings archive (pack-format-v1.md 3.2) and what build (P9.1) shows of it:
+ * counts, whether files are sealed and carry a password slot, who exported it, and the package names of its plugin
+ * directories. Never a setting value (R4).
+ */
+export interface SettingsArchiveFacts {
+    /** Problems of the checks of archive_inspect.py; a pack must not carry an archive with problems. */
+    problems: string[];
+    categories: number;
+    /** The plugin directories (manifest.json `plugins`), by package name. */
+    pluginIds: string[];
+    /** A category or plugin file is sealed (manifest `sensitive`, as the export wizard of the app decides). */
+    sealed: boolean;
+    /** A sealed file has a password slot (needed to import it on another device). */
+    passwordSlot: boolean;
+    host: { packageName: string; versionCode: number; versionName: string } | null;
+    device: { model: string; sdk: number } | null;
+}
+
+/** The facts of the settings archive in [data] (an archive the settings export of AutoJs6 wrote). */
+export async function readSettingsArchiveFacts(data: Buffer): Promise<SettingsArchiveFacts> {
+    const checked = await new SettingsArchiveInspector().inspect(data);
+    const facts: SettingsArchiveFacts = { problems: checked.problems, categories: checked.categories ?? 0, pluginIds: [], sealed: false, passwordSlot: false, host: null, device: null };
+    let zip: Zip;
+    try {
+        zip = await openZip(data, MAX_BYTES * 2);
+    } catch {
+        return facts;
+    }
+    const readJson = async (name: string): Promise<JsonValue | undefined> => {
+        const entry = zip.byName.get(name);
+        if (!entry) return undefined;
+        try {
+            return parseLenient(new TextDecoder('utf-8', { fatal: true }).decode(await readEntryBytes(zip.source, entry, MAX_BYTES)));
+        } catch {
+            return undefined;
+        }
+    };
+    const manifest = await readJson('manifest.json');
+    if (!isJsonObject(manifest)) return facts;
+    const host = get(manifest, 'host');
+    const hostVersion = get(host, 'versionCode');
+    if (typeof get(host, 'packageName') === 'string' && typeof hostVersion === 'bigint' && typeof get(host, 'versionName') === 'string') {
+        facts.host = { packageName: get(host, 'packageName') as string, versionCode: Number(hostVersion), versionName: get(host, 'versionName') as string };
+    }
+    const device = get(manifest, 'device');
+    const sdk = get(device, 'sdk');
+    if (typeof get(device, 'model') === 'string' && typeof sdk === 'bigint') {
+        facts.device = { model: get(device, 'model') as string, sdk: Number(sdk) };
+    }
+    const sealedFiles: string[] = [];
+    for (const entry of pyIter(get(manifest, 'categories'))) {
+        const cid = get(entry, 'id');
+        if (typeof cid === 'string' && get(entry, 'sensitive') === true) sealedFiles.push(`categories/${cid}.json`);
+    }
+    for (const entry of pyIter(get(manifest, 'plugins'))) {
+        const pid = get(entry, 'id');
+        if (typeof pid !== 'string' || facts.pluginIds.includes(pid)) continue;
+        facts.pluginIds.push(pid);
+        if (get(entry, 'sensitive') === true) sealedFiles.push(`plugins/${pid}/settings.json`);
+    }
+    facts.sealed = sealedFiles.length > 0;
+    for (const file of sealedFiles) {
+        const slots = get(get(await readJson(file), 'sealed'), 'slots');
+        if (Array.isArray(slots) && slots.some(slot => get(slot, 'kind') === 'password')) {
+            facts.passwordSlot = true;
+            break;
+        }
+    }
+    return facts;
+}

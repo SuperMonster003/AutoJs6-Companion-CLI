@@ -15,6 +15,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ar.md)
 
+## v1.1.0
+
+_2026/11/16_
+
+- `Hint` `--plugin-settings` and `--no-plugin-settings` need an AutoJs6 that can choose plugin settings (from the 6.8.1 release on); with an older AutoJs6 the device fails before plugins are installed, and the reason is given
+- `Feature` The `build` command makes a companion pack on the computer: plugins of the official plugin index by package name and version (with the package of the chosen ABIs embedded, or listed only for the device to download), and optionally a settings archive exported on a device, permissions, files and an AutoJs6 package; only plugins with the official signature go in, the written pack is checked as `inspect` checks it, and plugin list files and `--json` are supported
+- `Feature` `deploy` adds `--plugin-settings` and `--no-plugin-settings` to choose the plugins whose settings are imported (by default still those the import wizard ticks); the summary lists the plugin settings not imported
+- `Feature` Library interface: `inspectPackFile`, `deploy` and `build` are the entry points for applications, with `companionEnvironment` and progress events (download progress, installs, the inbox, task phases); type declarations and `docs/library.md` come with the package, and within 1.x the interface is only added to
+- `Fix` `deploy --offline` notes that the official index is not used only when a plugin needed it
+
 ## v1.0.0
 
 _2026/11/15_

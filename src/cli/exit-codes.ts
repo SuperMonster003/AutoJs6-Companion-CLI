@@ -1,7 +1,9 @@
 import { AdbError } from '../adb/errors.js';
+import { BuildRefusedError } from '../build/build.js';
 import { PackageRefusedError, PackRejectedError } from '../deploy/deploy.js';
 import { DownloadError } from '../index-client/download.js';
 import { IndexContentError, IndexUnavailableError } from '../index-client/index-client.js';
+import { PackProblem } from '../pack/format.js';
 
 /**
  * Exit statuses of autojs6-companion (T25). Stable: scripts and the VSCode extension rely on them.
@@ -9,7 +11,7 @@ import { IndexContentError, IndexUnavailableError } from '../index-client/index-
  * | Status | Meaning |
  * | --- | --- |
  * | 0 | Done; inspect: the structure check passed |
- * | 1 | A check failed: inspect found problems in the pack |
+ * | 1 | A check failed: inspect found problems in the pack; deploy or build refused a pack, a package or an input |
  * | 2 | Usage: unknown command or option, missing argument |
  * | 3 | A local file cannot be read or written (the pack, a package) |
  * | 10 | adb not found |
@@ -54,7 +56,7 @@ export class UsageError extends Error {
 /** The exit status for an error that ends a command. */
 export function exitCodeOf(error: unknown): ExitCode {
     if (error instanceof UsageError) return EXIT.USAGE;
-    if (error instanceof PackRejectedError || error instanceof PackageRefusedError) return EXIT.CHECK_FAILED;
+    if (error instanceof PackRejectedError || error instanceof PackageRefusedError || error instanceof BuildRefusedError || error instanceof PackProblem) return EXIT.CHECK_FAILED;
     if (error instanceof AdbError) {
         switch (error.code) {
             case 'ADB_NOT_FOUND':

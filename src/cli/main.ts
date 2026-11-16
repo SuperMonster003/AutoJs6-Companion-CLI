@@ -1,6 +1,8 @@
 import { parseArgs } from 'node:util';
+import { BuildRefusedError } from '../build/build.js';
 import { PackRejectedError } from '../deploy/deploy.js';
 import { defaultCacheDir, IndexClient } from '../index-client/index-client.js';
+import { runBuild, type BuildCliValues } from './build.js';
 import { runDeploy, type DeployCliValues, type DeployIo } from './deploy.js';
 import { EXIT, exitCodeOf, UsageError, type ExitCode } from './exit-codes.js';
 import { inspectPackFile, renderJson, renderText, reportExitCode } from './inspect.js';
@@ -11,9 +13,10 @@ Commands:
   inspect <pack>          Summarize and check a companion pack (.aj6pack)
   deploy <pack>           Deploy a companion pack to devices over adb: AutoJs6, plugins,
                           permissions, settings and files, with no tap on the device
+  build <pack>            Make a companion pack: plugins of the official index, settings,
+                          permissions, files and AutoJs6
 
 Options of inspect:
-  --json                  Print the result as JSON
   --index                 Compare the plugins with the official index (latest versions, retired names)
 
 Options of deploy:
@@ -28,25 +31,46 @@ Options of deploy:
   --no-files              Do not write the files of the pack
   --categories <ids>      Setting categories to import, e.g. appearance,developer (default: those the
                           import wizard ticks)
+  --plugin-settings <names>  Plugins whose settings to import, e.g. mcp.server (default: those the
+                          import wizard ticks)
+  --no-plugin-settings    Import no plugin settings
   --files skip|overwrite  Files that exist with other content: skip or overwrite (old ones go to the trash)
   --password              Ask for the password of sealed settings (not shown while typed); or set
                           AUTOJS6_COMPANION_PASSWORD
   --dry-run               Show the plan for each device and change nothing
-  --json                  Print the result as JSON
   --adb <path>            The adb executable (or its platform-tools directory)
 
+Options of build:
+  --plugin <name[@code]>  A plugin of the official index, e.g. mcp.server or pinyin4j@40 (repeat, or
+                          separate with commas; the latest version without @code)
+  --plugins-file <file>   A list of plugins: one per line, name[@code] [manifest-only], # comments
+  --abi <abis>            The ABIs of the embedded plugins, e.g. arm64-v8a or x86_64,arm64-v8a
+                          (default arm64-v8a)
+  --manifest-only         List the plugins without their packages (the device downloads them)
+  --settings <file>       A settings archive exported on a device (.zip), or a pack to take it from
+  --permissions <ids|file>  Permissions to ask for: ids such as all_files_access,accessibility_service,
+                          or a pack or JSON file with a permission profile
+  --files-dir <dir>       A directory whose files go to the working directory of AutoJs6
+  --files skip|overwrite  What the pack suggests for files that exist with other content (default skip)
+  --host-apk <apk>        An AutoJs6 package to embed
+  --name <name>           The name of the pack shown on the device
+  --force                 Replace the pack when it exists
+
 Options:
+  --json                  Print the result as JSON (inspect, deploy, build)
   -h, --help              Show this help
   -v, --version           Show the version
 
-Exit status: 0 done, 1 the pack has problems, 2 usage, 3 file not readable, 10 - 15 adb and devices,
+Exit status: 0 done, 1 a check failed (the pack, a package, an input of build), 2 usage, 3 file not readable, 10 - 15 adb and devices,
 20 index unreachable, 21 download failed, 30 deploy failed on a device, 31 deploy left items undone.
 Setting values and passwords are never printed.
 `;
 
 export interface Io extends Omit<DeployIo, 'index'> {
-    /** For tests: the index client used by --index and deploy. */
+    /** For tests: the index client used by --index, deploy and build. */
     index?: IndexClient;
+    /** For tests: createdAt of the packs build writes. */
+    createdAt?: Date;
 }
 
 const DEPLOY_OPTIONS = [
@@ -60,12 +84,22 @@ const DEPLOY_OPTIONS = [
     'no-permissions',
     'no-files',
     'categories',
+    'plugin-settings',
+    'no-plugin-settings',
     'files',
     'password',
     'dry-run',
     'adb',
 ] as const;
 const INSPECT_OPTIONS = ['index'] as const;
+const BUILD_OPTIONS = ['plugin', 'plugins-file', 'manifest-only', 'abi', 'settings', 'permissions', 'files-dir', 'host-apk', 'files', 'name', 'force'] as const;
+/** The options each command takes (besides --json, --help and --version). */
+const COMMAND_OPTIONS: Readonly<Record<string, readonly string[]>> = {
+    inspect: INSPECT_OPTIONS,
+    deploy: DEPLOY_OPTIONS,
+    build: BUILD_OPTIONS,
+};
+const ALL_OPTIONS = [...new Set([...INSPECT_OPTIONS, ...DEPLOY_OPTIONS, ...BUILD_OPTIONS])];
 
 /** Runs the command line with [argv] (without the node and script paths) and returns the exit status. */
 export async function main(argv: string[], io: Io): Promise<ExitCode> {
@@ -80,6 +114,10 @@ export async function main(argv: string[], io: Io): Promise<ExitCode> {
             if (error instanceof PackRejectedError) {
                 for (const p of error.problems) io.stderr(`  FAIL ${p.code}: ${p.message}\n`);
                 io.stderr('  Run autojs6-companion inspect for the details.\n');
+            }
+            if (error instanceof BuildRefusedError) {
+                for (const p of error.problems.slice(0, 20)) io.stderr(`  FAIL ${p}\n`);
+                if (error.problems.length > 20) io.stderr(`  ... and ${error.problems.length - 20} more\n`);
             }
             const hint = (error as { hint?: string }).hint;
             if (hint) io.stderr(`  ${hint}\n`);
@@ -111,10 +149,21 @@ async function run(argv: string[], io: Io): Promise<ExitCode> {
                 'no-permissions': { type: 'boolean' },
                 'no-files': { type: 'boolean' },
                 categories: { type: 'string' },
+                'plugin-settings': { type: 'string' },
+                'no-plugin-settings': { type: 'boolean' },
                 files: { type: 'string' },
                 password: { type: 'boolean' },
                 'dry-run': { type: 'boolean' },
                 adb: { type: 'string' },
+                plugin: { type: 'string', multiple: true },
+                'plugins-file': { type: 'string' },
+                'manifest-only': { type: 'boolean' },
+                abi: { type: 'string' },
+                settings: { type: 'string' },
+                permissions: { type: 'string' },
+                'files-dir': { type: 'string' },
+                name: { type: 'string' },
+                force: { type: 'boolean' },
             },
         });
     } catch (error) {
@@ -133,18 +182,22 @@ async function run(argv: string[], io: Io): Promise<ExitCode> {
     if (command === undefined) {
         throw new UsageError('a command is missing');
     }
-    if (command !== 'inspect' && command !== 'deploy') {
+    const own = COMMAND_OPTIONS[command];
+    if (own === undefined) {
         throw new UsageError(`unknown command ${command}`);
     }
-    const foreign = (command === 'inspect' ? DEPLOY_OPTIONS : INSPECT_OPTIONS).filter(name => values[name] !== undefined);
+    const foreign = ALL_OPTIONS.filter(name => !own.includes(name) && (values as Record<string, unknown>)[name] !== undefined);
     if (foreign.length > 0) {
         throw new UsageError(`${command} does not take --${foreign[0]}`);
     }
     if (rest.length !== 1) {
-        throw new UsageError(rest.length === 0 ? `${command} needs the path of a pack` : `${command} takes one pack`);
+        throw new UsageError(rest.length === 0 ? `${command} needs the path of a pack` : `${command} takes one pack${command === 'build' ? ' (give plugins with --plugin)' : ''}`);
     }
     if (command === 'deploy') {
         return runDeploy(rest[0], values as DeployCliValues, io);
+    }
+    if (command === 'build') {
+        return runBuild(rest[0], values as BuildCliValues, io);
     }
     const index = values.index ? (io.index ?? new IndexClient({ cacheDir: defaultCacheDir(io.env), userAgent: `autojs6-companion/${io.version}` })) : undefined;
     const report = await inspectPackFile(rest[0], { index });

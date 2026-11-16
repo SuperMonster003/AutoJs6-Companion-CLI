@@ -53,7 +53,15 @@ export interface InfoAnswer extends EntryAnswer {
     inboxFiles: InboxFile[];
     caller: { uid: number };
     task: { id: string; state: string; phase: string } | null;
+    /**
+     * What the host adds to contract 1 (T44), for example `plugins` (the plugins extra of apply, Q38 B); absent on
+     * hosts before it, read as none.
+     */
+    features?: string[];
 }
+
+/** The feature of the plugins extra of apply (Q38 B, T44). */
+export const FEATURE_PLUGINS = 'plugins';
 
 export type TaskState = 'running' | 'done' | 'failed' | 'cancelled';
 
@@ -100,6 +108,8 @@ export interface TaskResult {
         locked: string[];
         lockedPlugins: string[];
         ignoredCategories: string[];
+        /** Plugins of the plugins extra the archive does not have or has locked (Q38 B; absent on older hosts). */
+        ignoredPlugins?: string[];
         leftOut: string[];
         leftOutPlugins: string[];
         password: string;
@@ -193,9 +203,13 @@ export class EntryClient {
         throw last;
     }
 
-    async apply(pack: string, extras: { sections?: string; categories?: string; filePolicy?: string; passwordFile?: string }): Promise<EntryAnswer> {
+    /**
+     * `apply` of the pack [pack] in the inbox; [extras.plugins] (Q38 B) is a list of package names separated by
+     * commas, an empty string for no plugin settings: only for hosts whose `info` lists the feature `plugins`.
+     */
+    async apply(pack: string, extras: { sections?: string; categories?: string; filePolicy?: string; passwordFile?: string; plugins?: string }): Promise<EntryAnswer> {
         const list: ContentCallExtra[] = [];
-        for (const key of ['sections', 'categories', 'filePolicy', 'passwordFile'] as const) {
+        for (const key of ['sections', 'categories', 'filePolicy', 'passwordFile', 'plugins'] as const) {
             const value = extras[key];
             if (value !== undefined) list.push({ key, type: 'string', value });
         }

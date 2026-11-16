@@ -7,15 +7,18 @@ import { AdbError } from '../adb/errors.js';
 import type { AdbDevice, DeviceFacts } from '../adb/parse.js';
 import { readApkInfo, type ApkInfo } from '../apk/manifest.js';
 import { checkApkSignature } from '../apk/signing.js';
+import { emitEvent, type CompanionEvent, type EventListener } from '../events.js';
 import { DownloadError, downloadPackage } from '../index-client/download.js';
 import { IndexContentError, IndexUnavailableError, type DownloadTarget, type IndexClient } from '../index-client/index-client.js';
-import { OFFICIAL_SIGNERS, SETTINGS } from '../pack/format.js';
+import { isPackageName, OFFICIAL_SIGNERS, SETTINGS } from '../pack/format.js';
 import { extractEntry, inspectSource, storedEntrySource, type Problem } from '../pack/inspector.js';
+import { readSettingsArchiveFacts } from '../pack/settings-archive.js';
+import { readEntryBytes } from '../pack/zip.js';
 import { listedEntries, type PackManifest } from '../pack/manifest.js';
 import { writePack, type EntryContent } from '../pack/writer.js';
 import type { ZipEntry } from '../pack/zip.js';
 import { FileSource } from '../util/source.js';
-import { ENTRY_AUTHORITY, EntryClient, HOST_PACKAGE, type InfoAnswer, type TaskRecord, type TaskResult } from './entry.js';
+import { ENTRY_AUTHORITY, EntryClient, FEATURE_PLUGINS, HOST_PACKAGE, type InfoAnswer, type TaskRecord, type TaskResult } from './entry.js';
 import { ACCESSIBILITY_ID, grantFailed, grantPlan, withAccessibilityService, type GrantStep } from './grants.js';
 import { inboxRoute, writeInbox, type InboxRoute } from './inbox.js';
 import {
@@ -56,6 +59,13 @@ export interface DeployOptions {
     filePolicy?: 'skip' | 'overwrite';
     /** The password of the sealed settings (D9); zeroed by the caller after deploy. */
     password?: Buffer | null;
+    /**
+     * The plugins whose settings to import (appendix C Q38 B): package names, or the part after
+     * `io.github.supermonster003.autojs6.plugin.`; an empty list imports none; undefined or null imports those the
+     * import wizard ticks. Needs AutoJs6 whose unattended entry lists the feature `plugins` (T44), checked on each
+     * device before plugins or permissions are touched. Since 1.1.0.
+     */
+    pluginSettings?: readonly string[] | null;
     dryRun?: boolean;
     /** How long to wait for the task on the device (default 30 min). */
     taskTimeoutMs?: number;
@@ -67,7 +77,10 @@ export interface DeployEnvironment {
     index: () => IndexClient;
     /** The package store for downloads (P7.6). */
     cacheDir: string;
+    /** The progress lines of the command line, by device (the `message` of the events that have one). */
     progress?: (serial: string, text: string) => void;
+    /** Progress events (P9.2, since 1.1.0). */
+    onEvent?: EventListener;
     now?: () => number;
     delay?: (ms: number) => Promise<void>;
     tempRoot?: string;
@@ -146,7 +159,8 @@ export interface DeviceReport {
     plugins: PluginReport[];
     grants: GrantReport[] | null;
     inbox: { route: InboxRoute; pack: string; bytes: number; passwordFile: boolean } | null;
-    apply: { sections: string[]; categories: string | null; filePolicy: string | null; passwordFile: boolean } | null;
+    /** [plugins]: the plugin settings asked for (null: those the import wizard ticks; since 1.1.0, Q38 B). */
+    apply: { sections: string[]; categories: string | null; filePolicy: string | null; passwordFile: boolean; plugins: string[] | null } | null;
     task: { id: string; state: string; code: string | null; detail: string | null; durationMs: number } | null;
     result: TaskResult | null;
     notes: string[];
@@ -211,6 +225,8 @@ class Run {
         readonly embedded: ReadonlyMap<string, EmbeddedCheck>,
         readonly hostCandidate: HostCandidate | null,
         readonly temp: string,
+        /** The plugin settings to ask for, by package name (null: the default ticks), and notes about the names. */
+        readonly pluginSettings: { names: string[]; notes: string[] } | null = null,
     ) {
         this.nonce = env.nonce?.() ?? randomBytes(4).toString('hex');
     }
@@ -223,8 +239,10 @@ class Run {
         return this.env.delay ?? sleep;
     }
 
-    progress(serial: string, text: string): void {
-        this.env.progress?.(serial, text);
+    /** Sends [event] to the listener, and its message to the progress lines. */
+    emit(event: CompanionEvent): void {
+        emitEvent(this.env.onEvent, event);
+        if (event.message !== null && event.serial !== null) this.env.progress?.(event.serial, event.message);
     }
 
     /** An embedded package written to the temporary directory once for all devices (checked while written, R5). */
@@ -303,17 +321,22 @@ class Run {
     /** A package of the index, downloaded (or found in the package store) once for all devices and checked (T6, R3). */
     download(target: DownloadTarget, serial: string): Promise<string> {
         return memo(this.downloads, target.sha256, async () => {
-            let reported = -1;
+            let printed = -1;
+            let sent = -1;
             const client = this.env.index();
             const result = await downloadPackage(this.env.cacheDir, target, {
                 fetch: client.fetch,
                 userAgent: client.userAgent,
                 onProgress: (done, total) => {
-                    const percent = total > 0 ? Math.floor((done * 100) / total / 25) * 25 : 0;
-                    if (percent !== reported) {
-                        reported = percent;
-                        this.progress(serial, `downloading ${shortName(target.packageName)} ${target.versionName} (${target.versionCode}): ${percent}%`);
-                    }
+                    const percent = total > 0 ? Math.min(100, Math.floor((done * 100) / total)) : 0;
+                    if (percent === sent) return;
+                    sent = percent;
+                    // The command line prints quarters; listeners get every percent.
+                    const quarter = Math.floor(percent / 25) * 25;
+                    const message = quarter !== printed ? `downloading ${shortName(target.packageName)} ${target.versionName} (${target.versionCode}): ${quarter}%` : null;
+                    if (message) printed = quarter;
+                    const { packageName, versionCode, versionName } = target;
+                    this.emit({ type: 'download', serial, message, packageName, versionCode, versionName, doneBytes: done, totalBytes: total, percent });
                 },
             });
             const source = await FileSource.open(result.path);
@@ -357,9 +380,10 @@ export async function deploy(options: DeployOptions, env: DeployEnvironment): Pr
             embedded.set(blob.file, { official: verdict.status === 'official', packageName: info?.packageName ?? null, versionCode: info?.versionCode ?? null });
         }
         const hostCandidate = await hostCandidateOf(options, manifest, embedded);
+        const pluginSettings = await pluginSettingsOf(options, source, manifest, inspected.verified);
         const devices = await env.adb.select({ serials: options.serials, all: options.all });
         temp = await mkdtemp(path.join(env.tempRoot ?? os.tmpdir(), 'autojs6-companion-'));
-        const run = new Run(options, env, source, manifest, inspected.verified, embedded, hostCandidate, temp);
+        const run = new Run(options, env, source, manifest, inspected.verified, embedded, hostCandidate, temp, pluginSettings);
         const reports = await Promise.all(devices.map(d => deployDevice(run, d)));
         const slim = run.slim ? await run.slim.catch(() => null) : null;
         const count = (s: DeviceStatus): number => reports.filter(r => r.status === s).length;
@@ -383,6 +407,35 @@ export async function deploy(options: DeployOptions, env: DeployEnvironment): Pr
         await source.close();
         if (temp) await rm(temp, { recursive: true, force: true });
     }
+}
+
+/**
+ * The plugin settings of --plugin-settings by package name (Q38 B): a name the settings archive of the pack has is
+ * taken as it is; a short name (`mcp.server` for `io.github.supermonster003.autojs6.plugin.mcp.server`) is completed
+ * when the archive has the plugin or the name has fewer than four parts. A name the archive does not have is still
+ * passed on (the task lists it as ignored) with a note.
+ */
+async function pluginSettingsOf(
+    options: DeployOptions,
+    source: FileSource,
+    manifest: PackManifest,
+    verified: Map<string, ZipEntry>,
+): Promise<{ names: string[]; notes: string[] } | null> {
+    if (options.pluginSettings === undefined || options.pluginSettings === null) return null;
+    const entry = verified.get(SETTINGS);
+    const ids = manifest.settings && entry ? (await readSettingsArchiveFacts(await readEntryBytes(source, entry, manifest.settings.sizeBytes))).pluginIds : [];
+    const names: string[] = [];
+    const notes: string[] = [];
+    for (const asked of options.pluginSettings) {
+        const name = ids.includes(asked) || (!ids.includes(PLUGIN_PREFIX + asked) && asked.split('.').length > 3) ? asked : PLUGIN_PREFIX + asked;
+        if (!isPackageName(name)) {
+            throw new PackageRefusedError(`--plugin-settings: ${asked} is not a package name`);
+        }
+        if (names.includes(name)) continue;
+        names.push(name);
+        if (!ids.includes(name)) notes.push(`the settings of the pack have no settings of ${shortName(name)} (--plugin-settings)`);
+    }
+    return { names, notes };
 }
 
 async function hostCandidateOf(options: DeployOptions, manifest: PackManifest, embedded: ReadonlyMap<string, EmbeddedCheck>): Promise<HostCandidate | null> {
@@ -451,6 +504,7 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
         notes: [],
     };
     let step = 'device';
+    run.emit({ type: 'device', serial, status: 'started', message: null });
     try {
         const facts = await adb.facts(serial);
         Object.assign(report, { model: facts.model || report.model, sdk: facts.sdk, release: facts.release, abis: facts.abis, rom: facts.rom });
@@ -484,7 +538,15 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
         if (!run.options.dryRun) {
             if (hostPlan.action === 'INSTALL') {
                 const apk = hostPlan.source === 'option' ? run.options.hostApk! : await run.extract(run.manifest.host.apk!.file);
-                run.progress(serial, `installing AutoJs6 ${hostPlan.versionName ?? ''} (${hostPlan.versionCode})`);
+                run.emit({
+                    type: 'install',
+                    serial,
+                    message: `installing AutoJs6 ${hostPlan.versionName ?? ''} (${hostPlan.versionCode})`,
+                    packageName: HOST_PACKAGE,
+                    versionCode: hostPlan.versionCode,
+                    versionName: hostPlan.versionName,
+                    source: hostPlan.source === 'option' ? 'option' : 'pack',
+                });
                 const t = run.now();
                 const result = await adb.install(serial, apk, await installTimeout(apk));
                 if (!result.ok) {
@@ -498,6 +560,23 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
                 report.host.outcome = hostPlan.action === 'SKIP' ? 'SKIPPED' : 'KEPT';
             }
         }
+        if (run.pluginSettings && sections.includes('settings')) {
+            // T44: an AutoJs6 without the plugins extra (Q38 B) would refuse it only at apply, after the plugins and the
+            // permissions; asked here, before them (read only, so a dry run would change nothing; it does not call).
+            if (run.options.dryRun) {
+                report.notes.push('--plugin-settings needs AutoJs6 whose unattended entry has the feature plugins; checked when deploying');
+            } else {
+                const info = await new EntryClient(adb, serial, undefined, run.delay).info();
+                if (!(info.features ?? []).includes(FEATURE_PLUGINS)) {
+                    throw new StepError(
+                        'host',
+                        `AutoJs6 on ${serial} (${info.host.versionName}, ${info.host.versionCode}) cannot choose plugin settings (--plugin-settings, --no-plugin-settings); ${hostPlan.action === 'INSTALL' ? 'only AutoJs6 was installed' : 'nothing was changed'}`,
+                        'It needs an AutoJs6 whose unattended entry lists the feature plugins: pass --host-apk with a newer AutoJs6, or leave the option out to import the plugin settings the import wizard ticks.',
+                    );
+                }
+            }
+            report.notes.push(...run.pluginSettings.notes);
+        }
 
         step = 'plugins';
         const pluginChoices = { latest: run.options.latest === true, plugins: run.options.plugins !== false };
@@ -509,7 +588,6 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
             index = snapshot.index;
             retired = snapshot.retired;
             if (snapshot.error) report.notes.push(`official index unreachable: ${snapshot.error}`);
-            else if (run.options.offline) report.notes.push('official index not used (--offline)');
         }
         const officialOf = new Map<string, PlanInstalled>();
         for (const plugin of run.manifest.plugins) {
@@ -524,6 +602,8 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
             officialOf.set(plugin.packageName, { versionCode: info.versionCode, official });
         }
         const plans = planPlugins(run.manifest, planDevice, officialOf, index, pluginChoices, run.embedded, retired);
+        // Only when a plugin would have taken a package of the index (not for plugins installed already).
+        if (run.options.offline && plans.some(p => p.reason === 'OFFLINE')) report.notes.push('official index not used (--offline)');
         report.plugins = plans.map(p => ({ ...p, outcome: 'PLANNED', message: null, hint: null, onDevice: null }));
         for (const plugin of report.plugins) {
             if (run.options.dryRun) continue;
@@ -553,6 +633,7 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
             categories: sections.includes('settings') ? (run.options.categories ?? null) : null,
             filePolicy: filesChosen ? (run.options.filePolicy ?? null) : null,
             passwordFile: passwordGiven,
+            plugins: sections.includes('settings') && run.pluginSettings ? run.pluginSettings.names : null,
         };
         if (run.manifest.settings?.passwordSlot && sections.includes('settings') && !passwordGiven) {
             report.notes.push('the pack has settings sealed with a password; without the password they are left out (D9)');
@@ -576,7 +657,7 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
         const packName = `aj6c-${run.nonce}.aj6pack`;
         const passwordName = `aj6c-${run.nonce}.pw`;
         report.inbox = { route, pack: packName, bytes: slim.size, passwordFile: passwordGiven };
-        run.progress(serial, `writing the slim pack (${slim.size} bytes) into the inbox (${route === 'write' ? 'content write' : 'adb push'})`);
+        run.emit({ type: 'inbox', serial, route, bytes: slim.size, message: `writing the slim pack (${slim.size} bytes) into the inbox (${route === 'write' ? 'content write' : 'adb push'})` });
         const inboxOptions = { delay: run.delay, now: run.now, pollMs: run.env.inboxPollMs };
         try {
             await writeInbox(adb, entry, route, info, packName, slim, inboxOptions);
@@ -586,6 +667,7 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
                 categories: report.apply!.categories ?? undefined,
                 filePolicy: report.apply!.filePolicy ?? undefined,
                 passwordFile: passwordGiven ? passwordName : undefined,
+                plugins: report.apply!.plugins === null ? undefined : report.apply!.plugins.join(','),
             });
             if (passwordGiven && answer.passwordFileDeleted !== true) {
                 report.notes.push('AutoJs6 did not confirm that it deleted the password file');
@@ -593,16 +675,17 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
             if (answer.code !== 'STARTED' || typeof answer.taskId !== 'string') {
                 throw new StepError('apply', `apply was refused: ${answer.code}${answer.detail ? ` (${answer.detail})` : ''}`, applyHint(answer.code));
             }
-            run.progress(serial, `applying (task ${answer.taskId.slice(0, 8)})`);
+            const taskId = answer.taskId;
+            run.emit({ type: 'task', serial, taskId, state: 'running', phase: '', message: `applying (task ${taskId.slice(0, 8)})` });
             let phase = '';
             const task = await entry.waitTask(answer.taskId, {
                 timeoutMs: run.options.taskTimeoutMs ?? 30 * 60_000,
                 pollMs: run.env.statusWaitMs ?? 15_000,
                 now: run.now,
                 onTask: t => {
-                    if (t.phase !== phase) {
+                    if (t.phase !== phase || t.state !== 'running') {
                         phase = t.phase;
-                        if (t.state === 'running') run.progress(serial, `applying: ${phase}`);
+                        run.emit({ type: 'task', serial, taskId, state: t.state, phase, message: t.state === 'running' ? `applying: ${phase}` : null });
                     }
                 },
             });
@@ -619,6 +702,8 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
         report.error = failure(error, step);
         report.durationMs = run.now() - started;
         return report;
+    } finally {
+        run.emit({ type: 'device', serial, status: report.status, message: null });
     }
 }
 
@@ -673,7 +758,15 @@ async function installPlugin(run: Run, serial: string, facts: DeviceFacts, plugi
         plugin.hint = f.hint;
         return error instanceof StepError ? 'REJECTED' : 'FAILED';
     }
-    run.progress(serial, `installing ${name} ${target.versionName} (${target.versionCode})${target.source === 'index' ? ' from the official index' : ''}`);
+    run.emit({
+        type: 'install',
+        serial,
+        message: `installing ${name} ${target.versionName} (${target.versionCode})${target.source === 'index' ? ' from the official index' : ''}`,
+        packageName: plugin.packageName,
+        versionCode: target.versionCode,
+        versionName: target.versionName,
+        source: target.source === 'index' ? 'index' : 'pack',
+    });
     const result = await run.env.adb.install(serial, apk, await installTimeout(apk));
     if (!result.ok) {
         plugin.message = `${result.code}: ${result.message}`;

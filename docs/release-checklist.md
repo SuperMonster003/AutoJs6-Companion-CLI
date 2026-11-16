@@ -52,3 +52,56 @@ npm run test:e2e -- --pack <伴生包> --host-apk <AutoJs6 6.8.1 安装包> --ap
 
 - [ ] 宿主 `docs/companion/ROADMAP.md`: P7.8 与附录 F 登记发布结果 (提交 hash, npm 版本, 发布日期).
 - [ ] 文档站与宿主里指向本工具的说明 (如 "随电脑端命令行发布") 已是最新.
+
+# 发布检查单 (autojs6-companion 1.1.0)
+
+1.1.0 在 1.0.0 之后发布 (附录 C Q37 A: 1.0.0 的发布点是本仓库提交 `7be6cde`, 上文 1.0.0 各项照旧). 1.1.0 增加 `build` 命令 (ROADMAP P9.1), 库接口与进度事件 (P9.2), 以及 `deploy --plugin-settings` / `--no-plugin-settings` (Q38 B). 版本号与 changelog 的 `v1.1.0` 条目已写好, 发布由维护者执行.
+
+## 1. 前置条件
+
+- [ ] 1.0.0 已按上文发布 (npm 上有 `autojs6-companion@1.0.0`, GitHub 上有标签 `v1.0.0`).
+- [ ] 公开发布的 AutoJs6 6.8.1 含无人值守入口的插件设置选择 (`info` 应答的 `features` 含 `plugins`, 宿主 ROADMAP P9.1 / Q38 B 的提交). 否则 `--plugin-settings` 与 `--no-plugin-settings` 在所有设备上都会报 "cannot choose plugin settings".
+- [ ] 文档站 `api/companionPack.md` 的 "从电脑部署" 选项表 (两个插件设置选项) 与 "在电脑上制作" 一节已随文档站发布.
+
+## 2. 版本与文档
+
+- [ ] `package.json` 的 `version` 为 `1.1.0`, 与 `.changelog/lang_*.json` 最新条目 `v1.1.0` 一致.
+- [ ] 10 种语言 `.changelog/lang_*.json` 中 `v1.1.0` 的 `released_date` 改为实际发布日期 (各语言相同; `v1.0.0` 条目不动).
+- [ ] 10 种语言 `.readme/lang_*.json` 的 `p_status` 与 `p_install` 去掉 "尚未发布到 npm" 一类说法.
+- [ ] `npm run docs:generate`, 然后 `npm run docs:check` 与 `npm run docs:test` 通过.
+
+## 3. 检查
+
+```shell
+npm ci
+npm run lint
+npm test                # 含 test/types/usage.ts 的类型检查与导出名清单 test/fixtures/api/exports-1.1.0.json
+npm run docs:check && npm run docs:test
+npm run samples:check
+npm run pack:check
+npm run test:online
+```
+
+- [ ] `npm run pack:check` 的清单比 1.0.0 多 `docs/library.md` (库接口说明), 仍不含 `scripts/`, `test/`, `src/`.
+- [ ] 用 AutoJs6 6.8.1 的正式安装包跑一次端到端测试, 带上插件设置选项, 报告进 `docs/evidence/`:
+
+```shell
+npm run test:e2e -- --pack <伴生包> --host-apk <AutoJs6 6.8.1 安装包> --api 24,35 --password-file <口令文件> --plugin-settings <插件,...>
+```
+
+- [ ] 用真实索引制作一个包并检查 (不需要设备):
+
+```shell
+node dist/cli.js build lab.aj6pack --plugin mcp.server --plugin pinyin4j --abi arm64-v8a --permissions all_files_access,accessibility_service
+node dist/cli.js inspect lab.aj6pack
+```
+
+## 4. GitHub 与 npm (维护者)
+
+- [ ] 推送 `master`, CI 通过; 打标签 `v1.1.0` 并推送; GitHub Release 正文取英文与简体中文 changelog 的 `v1.1.0` 条目.
+- [ ] `npm publish --access public`; `npm view autojs6-companion version` 显示 `1.1.0`; 在干净目录里 `npx autojs6-companion@1.1.0 build --help` 正常.
+
+## 5. 发布后
+
+- [ ] 宿主 `docs/companion/ROADMAP.md`: P9.1 / P9.2 与附录 F 登记 1.1.0 的发布结果 (提交 hash, npm 版本, 发布日期).
+- [ ] VSCode 扩展 (P9.3 - P9.6) 依赖的版本改为 `autojs6-companion@^1.1.0`.

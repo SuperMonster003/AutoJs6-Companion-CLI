@@ -15,6 +15,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ar.md)
 
+## v1.1.0
+
+_2026/11/16_
+
+- `提示` `--plugin-settings` 與 `--no-plugin-settings` 需要能選擇外掛設定的 AutoJs6 (6.8.1 正式版起); 裝置上的 AutoJs6 較舊時, 該裝置在安裝外掛之前失敗並說明原因
+- `新增` `build` 命令在電腦上製作伴生包: 依套件名稱與版本加入官方外掛索引中的外掛 (內嵌所選 ABI 的安裝檔, 或只列出, 由裝置下載), 也可以放入裝置上匯出的設定封存, 權限, 檔案與 AutoJs6 安裝檔; 只放官方簽署的外掛, 寫出後依 `inspect` 的規則自我檢查, 支援外掛清單檔案與 `--json`
+- `新增` `deploy` 新增 `--plugin-settings` 與 `--no-plugin-settings`, 指定匯入哪些外掛的設定 (預設仍為匯入精靈勾選的外掛); 彙整中列出未匯入的外掛設定
+- `新增` 函式庫介面: `inspectPackFile`, `deploy` 與 `build` 是面向應用程式的入口, 搭配 `companionEnvironment` 與進度事件 (下載進度, 安裝, 收件匣, 工作階段); 隨套件提供型別宣告與說明文件 `docs/library.md`, 1.x 版本內只增不改
+- `修復` `deploy --offline` 只在確實有外掛需要官方索引時才提示未使用索引
+
 ## v1.0.0
 
 _2026/11/15_

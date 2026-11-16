@@ -1,7 +1,7 @@
 node_modules/
 dist/
 *.tgz
-build/
+/build/
 .idea/
 __pycache__/
 .bak/

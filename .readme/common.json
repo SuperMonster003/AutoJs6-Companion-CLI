@@ -5,6 +5,7 @@
   "format_url": "{{ autojs6_url }}/blob/master/docs/companion/pack-format-v1.md",
   "index_url": "https://github.com/SuperMonster003/AutoJs6-Official-Plugins-Index",
   "license_url": "{{ repo_url }}/blob/master/LICENSE",
+  "library_doc_url": "{{ repo_url }}/blob/master/docs/library.md",
   "exit_codes": [
     "0",
     "1",

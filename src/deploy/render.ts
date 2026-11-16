@@ -108,7 +108,7 @@ function deviceRows(d: DeviceReport, dryRun: boolean): string[][] {
         add(
             'apply',
             'PLANNED',
-            `sections ${list(a.sections)}; categories ${a.categories ?? 'default'}; files ${a.filePolicy ?? 'policy of the pack'}; password ${a.passwordFile ? 'given' : 'none'}`,
+            `sections ${list(a.sections)}; categories ${a.categories ?? 'default'}; ${a.plugins === null || a.plugins === undefined ? '' : `plugin settings ${a.plugins.length === 0 ? 'none' : list(a.plugins, shortName)}; `}files ${a.filePolicy ?? 'policy of the pack'}; password ${a.passwordFile ? 'given' : 'none'}`,
         );
     }
     const r = d.result;
@@ -119,6 +119,7 @@ function deviceRows(d: DeviceReport, dryRun: boolean): string[][] {
             if ((s.leftOut?.length ?? 0) + (s.leftOutPlugins?.length ?? 0) > 0) parts.push(`left out: ${list([...(s.leftOut ?? []), ...(s.leftOutPlugins ?? []).map(shortName)])}`);
             if ((s.locked?.length ?? 0) + (s.lockedPlugins?.length ?? 0) > 0) parts.push(`locked (password): ${list([...(s.locked ?? []), ...(s.lockedPlugins ?? []).map(shortName)])}`);
             if (s.ignoredCategories?.length) parts.push(`not in the pack: ${list(s.ignoredCategories)}`);
+            if (s.ignoredPlugins?.length) parts.push(`plugin settings not in the pack or locked: ${list(s.ignoredPlugins, shortName)}`);
             parts.push(`password ${s.password}`);
             if (s.undoAvailable) parts.push('"Undo last import" available');
             add('settings', s.state, parts.join('; '));

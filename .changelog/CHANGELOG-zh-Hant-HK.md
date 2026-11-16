@@ -15,6 +15,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ar.md)
 
+## v1.1.0
+
+_2026/11/16_
+
+- `提示` `--plugin-settings` 與 `--no-plugin-settings` 需要可選擇插件設定的 AutoJs6 (6.8.1 正式版起); 裝置上的 AutoJs6 較舊時, 該裝置在安裝插件之前失敗並說明原因
+- `新增` `build` 命令在電腦上製作伴生包: 按套件名稱與版本加入官方插件索引中的插件 (內嵌所選 ABI 的安裝包, 或只列出, 由裝置下載), 亦可放入裝置上匯出的設定歸檔, 權限, 檔案與 AutoJs6 安裝包; 只放官方簽名的插件, 寫出後按 `inspect` 的規則自我檢查, 支援插件清單檔案與 `--json`
+- `新增` `deploy` 新增 `--plugin-settings` 與 `--no-plugin-settings`, 指定匯入哪些插件的設定 (預設仍為匯入精靈勾選的插件); 匯總中列出未匯入的插件設定
+- `新增` 程式庫介面: `inspectPackFile`, `deploy` 與 `build` 是面向應用程式的入口, 配合 `companionEnvironment` 與進度事件 (下載進度, 安裝, 收件匣, 任務階段); 隨套件提供類型宣告與說明文件 `docs/library.md`, 1.x 版本內只增不改
+- `修復` `deploy --offline` 只在確有插件需要官方索引時才提示未使用索引
+
 ## v1.0.0
 
 _2026/11/15_

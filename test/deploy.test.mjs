@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import {
     Adb,
     BufferSource,
+    deploy,
     checkApkSignature,
     EntryClient,
     EntryContractError,
@@ -72,7 +73,7 @@ async function makePack(options = {}) {
     const m = inspected.manifest;
     const contents = new Map();
     for (const [name, entry] of inspected.verified) {
-        if (name === 'settings/archive.zip' || name.startsWith('files/')) contents.set(name, await readEntryBytes(source, entry, 1 << 20));
+        if ((name === 'settings/archive.zip' && options.settings !== false) || name.startsWith('files/')) contents.set(name, await readEntryBytes(source, entry, 1 << 20));
     }
     await source.close();
     const blob = (file, data) => ({ file, sha256: sha256(data), sizeBytes: data.length });
@@ -80,7 +81,7 @@ async function makePack(options = {}) {
     const manifest = {
         ...m,
         host: { ...m.host, abis: [], apk: host ? blob('host/autojs6-v6.8.1-universal.apk', host) : null },
-        settings: { ...m.settings, passwordSlot: options.passwordSlot ?? true, sealed: options.passwordSlot ?? true },
+        settings: options.settings === false ? null : { ...m.settings, passwordSlot: options.passwordSlot ?? true, sealed: options.passwordSlot ?? true },
         plugins: [
             { ...m.plugins[2], apk: null },
             { ...m.plugins[0], apk: blob(`plugins/${INSTALLER}/base.apk`, options.installerApk ?? APKS.installer) },
@@ -421,6 +422,127 @@ test('--dry-run plans without changing anything; options become the extras of ap
     assert.ok(!e.shell.some(l => l.includes('POST_NOTIFICATIONS')));
 });
 
+test('--plugin-settings and --no-plugin-settings become the extra plugins (Q38 B); an AutoJs6 without the feature fails before the plugins (T44)', async () => {
+    const pack = await makePack();
+    const d = fakeDevice('emulator-5554');
+    const r = await runCli(['deploy', pack, '--plugin-settings', 'mcp.server,com.example.absent.plugin,mcp.server', '--json'], [d], { env: { AUTOJS6_COMPANION_PASSWORD: SECRET } });
+    assert.equal(r.code, EXIT.OK, r.stdout + r.stderr);
+    const report = JSON.parse(r.stdout).devices[0];
+    // A short name is completed, a name with four parts or more is taken as it is, a repeated one dropped.
+    assert.deepEqual(d.applies[0].extras, { passwordFile: 'aj6c-n0.pw', plugins: `${PREFIX}mcp.server,com.example.absent.plugin` });
+    assert.deepEqual(report.apply.plugins, [`${PREFIX}mcp.server`, 'com.example.absent.plugin']);
+    assert.deepEqual(report.result.settings.ignoredPlugins, ['com.example.absent.plugin']);
+    // The settings of the pack have neither plugin: a note for each, and info was asked before any plugin.
+    assert.ok(report.notes.includes('the settings of the pack have no settings of mcp.server (--plugin-settings)'), report.notes.join('; '));
+    assert.ok(report.notes.includes('the settings of the pack have no settings of com.example.absent.plugin (--plugin-settings)'));
+    const firstInfo = r.fake.log.findIndex(l => l.includes('--method info'));
+    const firstPlugin = r.fake.log.findIndex(l => l.includes(' install ') && !l.includes('host'));
+    assert.ok(firstInfo >= 0 && d.installs.length === 4);
+    assert.ok(firstPlugin < 0 || firstInfo < r.fake.log.findIndex((l, i) => i > 0 && l.startsWith('-s emulator-5554 install') && r.fake.log.slice(0, i).some(x => x.startsWith('-s emulator-5554 install'))));
+
+    const text = await runCli(['deploy', pack, '--plugin-settings', 'com.example.absent.plugin'], [fakeDevice('emulator-5554')]);
+    assert.equal(text.code, EXIT.OK, text.stdout + text.stderr);
+    assert.match(text.stdout, /^emulator-5554 +settings +DONE +.*plugin settings not in the pack or locked: com\.example\.absent\.plugin/m);
+
+    const none = fakeDevice('emulator-5554');
+    const r2 = await runCli(['deploy', pack, '--no-plugin-settings', '--no-files', '--json'], [none]);
+    assert.equal(r2.code, EXIT.OK, r2.stdout + r2.stderr);
+    assert.deepEqual(none.applies[0].extras, { sections: 'settings,permissions', plugins: '' });
+    assert.deepEqual(JSON.parse(r2.stdout).devices[0].apply.plugins, []);
+
+    // A pack without settings: nothing to choose from, so no extra and no check.
+    const noSettings = fakeDevice('emulator-5554', { features: [] });
+    const r3 = await runCli(['deploy', await makePack({ settings: false }), '--plugin-settings', 'mcp.server', '--json'], [noSettings], { env: {} });
+    assert.equal(r3.code, EXIT.OK, r3.stdout + r3.stderr);
+    assert.equal(noSettings.applies[0].extras.plugins, undefined);
+
+    // An AutoJs6 without the feature (info has no features, or not plugins): the device fails before plugins,
+    // permissions and apply; said so, never ignored.
+    for (const features of [null, []]) {
+        const old = fakeDevice('emulator-5554', { packages: { [HOST]: 6641 }, features });
+        const r4 = await runCli(['deploy', pack, '--plugin-settings', 'mcp.server'], [old]);
+        assert.equal(r4.code, EXIT.DEPLOY_FAILED);
+        assert.match(r4.stdout, /host: AutoJs6 on emulator-5554 \(6\.8\.1, 6641\) cannot choose plugin settings \(--plugin-settings, --no-plugin-settings\); nothing was changed/);
+        assert.match(r4.stdout, /It needs an AutoJs6 whose unattended entry lists the feature plugins/);
+        assert.deepEqual(old.installs, []);
+        assert.deepEqual(old.applies, []);
+        assert.ok(!old.shell.some(l => /^(appops|pm grant|settings put)/.test(l)), old.shell.join('; '));
+    }
+    const fresh = fakeDevice('emulator-5554', { features: [] });
+    const r5 = await runCli(['deploy', pack, '--no-plugin-settings'], [fresh]);
+    assert.equal(r5.code, EXIT.DEPLOY_FAILED);
+    assert.match(r5.stdout, /cannot choose plugin settings .*; only AutoJs6 was installed/);
+    assert.deepEqual(fresh.installs, [`${HOST}:6641`]);
+
+    // A dry run calls nothing and says what it will check.
+    const dry = fakeDevice('emulator-5554', { features: [] });
+    const r6 = await runCli(['deploy', pack, '--dry-run', '--plugin-settings', 'mcp.server'], [dry]);
+    assert.equal(r6.code, EXIT.OK, r6.stdout + r6.stderr);
+    assert.deepEqual(dry.calls, []);
+    assert.match(r6.stdout, /^emulator-5554 +apply +PLANNED +sections settings, permissions, files; categories default; plugin settings mcp\.server; files policy of the pack/m);
+    assert.match(r6.stdout, /--plugin-settings needs AutoJs6 whose unattended entry has the feature plugins; checked when deploying/);
+});
+
+test('the library: deploy events by device (device, install, download, inbox, task), the messages the command line prints', async () => {
+    const pack = await makePack();
+    const fake = new FakeAdb([fakeDevice('emulator-5554', { abis: ['x86'] })]);
+    const events = [];
+    const lines = [];
+    const index = fakeIndex();
+    const report = await deploy(
+        { pack, serials: ['emulator-5554'], pluginSettings: [] },
+        {
+            adb: new Adb(fake),
+            index: () => index,
+            cacheDir: await tempDir(),
+            onEvent: e => {
+                events.push(e);
+                throw new Error('a listener that fails stops nothing');
+            },
+            progress: (serial, text) => lines.push(`${serial}: ${text}`),
+            delay: async () => undefined,
+            nonce: () => 'n0',
+            statusWaitMs: 1,
+            inboxPollMs: 1,
+        },
+    );
+    assert.equal(report.summary.done, 1);
+    const types = events.map(e => e.type).filter((t, i, all) => t !== all[i - 1]);
+    assert.equal(types[0], 'device');
+    assert.equal(events[0].status, 'started');
+    assert.deepEqual(events.at(-1), { type: 'device', serial: 'emulator-5554', status: 'done', message: null });
+    for (const type of ['install', 'download', 'inbox', 'task']) assert.ok(types.includes(type), type);
+    assert.deepEqual(
+        events.filter(e => e.type === 'install').map(e => [e.packageName, e.source]),
+        [
+            [HOST, 'pack'],
+            [INSTALLER, 'pack'],
+            [PINYIN, 'index'],
+            [MACAW, 'index'],
+        ],
+    );
+    const downloads = events.filter(e => e.type === 'download' && e.packageName === MACAW);
+    assert.equal(downloads.at(-1).percent, 100);
+    assert.equal(events.find(e => e.type === 'inbox').route, 'write');
+    assert.ok(events.filter(e => e.type === 'task').every(e => e.taskId.startsWith('00000001')));
+    // Every message is a progress line of the device; R4: no password, no setting value.
+    for (const e of events) {
+        if (e.message !== null && e.serial !== null) assert.ok(lines.includes(`${e.serial}: ${e.message}`), e.message);
+    }
+    assert.ok(!JSON.stringify(events).includes(SECRET));
+});
+
+test('--offline notes the official index only when a plugin needed it', async () => {
+    const pack = await makePack();
+    const all = { [HOST]: 6641, [INSTALLER]: 149, [PINYIN]: 40, [MACAW]: 191 };
+    const r = await runCli(['deploy', pack, '--offline', '--json'], [fakeDevice('emulator-5554', { packages: all })], { env: {} });
+    assert.equal(r.code, EXIT.OK, r.stdout + r.stderr);
+    assert.ok(!JSON.parse(r.stdout).devices[0].notes.some(n => n.includes('--offline')));
+    const r2 = await runCli(['deploy', pack, '--offline', '--json'], [fakeDevice('emulator-5554')], { env: {} });
+    assert.equal(r2.code, EXIT.DEPLOY_INCOMPLETE, r2.stdout + r2.stderr);
+    assert.ok(JSON.parse(r2.stdout).devices[0].notes.includes('official index not used (--offline)'));
+});
+
 test('devices that cannot be deployed: busy, no entry, no AutoJs6; packs and packages refused before any device', async () => {
     const pack = await makePack();
     const busy = fakeDevice('emulator-5554', { packages: { [HOST]: 6641 }, busy: true });
@@ -478,6 +600,11 @@ test('deploy usage errors (exit status 2) and options of the other command', asy
         [['deploy', pack, '--categories', 'Appearance'], /--categories takes setting category ids/],
         [['deploy', pack, '--latest', '--offline'], /--latest needs the official index/],
         [['deploy', pack, '--no-settings', '--password'], /they cannot go with --no-settings/],
+        [['deploy', pack, '--no-settings', '--plugin-settings', 'mcp.server'], /they cannot go with --no-settings/],
+        [['deploy', pack, '--plugin-settings', 'mcp.server', '--no-plugin-settings'], /give --plugin-settings or --no-plugin-settings, not both/],
+        [['deploy', pack, '--plugin-settings', 'mcp server'], /--plugin-settings takes plugin package names separated by commas/],
+        [['deploy', pack, '--plugin-settings', ''], /--plugin-settings takes plugin package names separated by commas/],
+        [['build', pack, '--plugin-settings', 'x'], /build does not take --plugin-settings/],
         [['deploy'], /deploy needs the path of a pack/],
         [['inspect', pack, '--serial', 'x'], /inspect does not take --serial/],
         [['deploy', pack, '--index'], /deploy does not take --index/],

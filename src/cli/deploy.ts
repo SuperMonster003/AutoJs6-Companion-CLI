@@ -18,6 +18,8 @@ export interface DeployCliValues {
     'no-permissions'?: boolean;
     'no-files'?: boolean;
     categories?: string;
+    'plugin-settings'?: string;
+    'no-plugin-settings'?: boolean;
     files?: string;
     password?: boolean;
     'dry-run'?: boolean;
@@ -42,6 +44,9 @@ export interface DeployIo {
     inboxPollMs?: number;
 }
 
+/** Names of --plugin-settings: package names or their short form, separated by commas. */
+const PLUGIN_LIST = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*(,[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*)*$/;
+
 const CATEGORY_LIST = /^[a-z][a-z0-9_]{0,63}(,[a-z][a-z0-9_]{0,63})*$/;
 
 /** The exit status of a deployment: 30 when a device failed, 31 when items were left undone, else 0. */
@@ -59,8 +64,12 @@ export async function runDeploy(pack: string, values: DeployCliValues, io: Deplo
         throw new UsageError('--categories takes setting category ids separated by commas, e.g. appearance,developer');
     }
     if (values['no-files'] && values.files !== undefined) throw new UsageError('--files cannot go with --no-files');
-    if (values['no-settings'] && (values.categories !== undefined || values.password)) {
-        throw new UsageError('--categories and --password are for settings; they cannot go with --no-settings');
+    if (values['plugin-settings'] !== undefined && values['no-plugin-settings']) throw new UsageError('give --plugin-settings or --no-plugin-settings, not both');
+    if (values['plugin-settings'] !== undefined && !PLUGIN_LIST.test(values['plugin-settings'])) {
+        throw new UsageError('--plugin-settings takes plugin package names separated by commas, e.g. mcp.server,three.macaw.speech');
+    }
+    if (values['no-settings'] && (values.categories !== undefined || values.password || values['plugin-settings'] !== undefined || values['no-plugin-settings'])) {
+        throw new UsageError('--categories, --plugin-settings, --no-plugin-settings and --password are for settings; they cannot go with --no-settings');
     }
 
     let password: Buffer | null = null;
@@ -96,6 +105,7 @@ export async function runDeploy(pack: string, values: DeployCliValues, io: Deplo
                 permissions: !values['no-permissions'],
                 files: !values['no-files'],
                 categories: values.categories,
+                pluginSettings: values['no-plugin-settings'] ? [] : values['plugin-settings']?.split(','),
                 filePolicy: values.files as 'skip' | 'overwrite' | undefined,
                 password: password ?? (values.password && values['dry-run'] ? Buffer.from('-') : null),
                 dryRun: values['dry-run'],

@@ -15,6 +15,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ar.md)
 
+## v1.1.0
+
+_2026/11/16_
+
+- `Aviso` `--plugin-settings` y `--no-plugin-settings` necesitan un AutoJs6 que pueda elegir los ajustes de los plugins (desde la versión publicada 6.8.1); con un AutoJs6 anterior, el dispositivo falla antes de instalar plugins y se indica el motivo
+- `Función` El comando `build` crea un paquete complementario en el ordenador: plugins del índice oficial por nombre de paquete y versión (con el paquete de las ABI elegidas incluido, o solo listados para que el dispositivo los descargue) y, si se desea, un archivo de ajustes exportado en un dispositivo, permisos, archivos y un paquete de AutoJs6; solo entran plugins con la firma oficial, el paquete escrito se comprueba como lo hace `inspect`, y admite archivos de lista de plugins y `--json`
+- `Función` `deploy` añade `--plugin-settings` y `--no-plugin-settings` para elegir los plugins cuyos ajustes se importan (por defecto, siguen siendo los que marca el asistente de importación); el resumen lista los ajustes de plugins no importados
+- `Función` Interfaz de biblioteca: `inspectPackFile`, `deploy` y `build` son los puntos de entrada para aplicaciones, con `companionEnvironment` y eventos de progreso (descargas, instalaciones, bandeja de entrada, fases de la tarea); el paquete incluye las declaraciones de tipos y `docs/library.md`, y dentro de 1.x la interfaz solo se amplía
+- `Corrección` `deploy --offline` solo avisa de que no se usa el índice oficial cuando algún plugin lo necesitaba
+
 ## v1.0.0
 
 _2026/11/15_

@@ -1,7 +1,7 @@
 {
   "name": "autojs6-companion",
-  "version": "1.0.0",
-  "description": "Command line tool for AutoJs6 companion packs (.aj6pack): inspect a pack and deploy it to devices over adb",
+  "version": "1.1.0",
+  "description": "Command line tool and library for AutoJs6 companion packs (.aj6pack): inspect a pack, deploy it to devices over adb, build one from official plugins",
   "keywords": [
     "autojs6",
     "companion",
@@ -35,6 +35,7 @@
   },
   "files": [
     "dist",
+    "docs/library.md",
     "README.md",
     ".readme/README-*.md",
     ".changelog/CHANGELOG-*.md",
@@ -46,7 +47,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "lint": "tsc -p tsconfig.json --noEmit && eslint .",
-    "test": "npm run build && node --test test/*.test.mjs",
+    "test": "npm run build && tsc -p test/types/tsconfig.json && node --test test/*.test.mjs",
     "test:online": "npm run build && node --test scripts/online-check.mjs",
     "test:e2e": "npm run build && node scripts/e2e.mjs",
     "samples:sync": "node scripts/sync-samples.mjs",
