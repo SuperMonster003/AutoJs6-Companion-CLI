@@ -48,6 +48,7 @@
     "lint": "tsc -p tsconfig.json --noEmit && eslint .",
     "test": "npm run build && node --test test/*.test.mjs",
     "test:online": "npm run build && node --test scripts/online-check.mjs",
+    "test:e2e": "npm run build && node scripts/e2e.mjs",
     "samples:sync": "node scripts/sync-samples.mjs",
     "samples:check": "node scripts/sync-samples.mjs --check",
     "docs:generate": "python .python/generate_markdown.py",

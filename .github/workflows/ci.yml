@@ -63,5 +63,10 @@ jobs:
       - name: Build and test
         run: npm test
 
+      # The end-to-end run (npm run test:e2e) needs emulators, an AutoJs6 package and a companion pack, so it runs on a
+      # development machine (docs/evidence/); here only its option handling and helpers are checked.
+      - name: Check the end-to-end script
+        run: node scripts/e2e.mjs --self-check
+
       - name: Check the package contents
         run: npm run pack:check
