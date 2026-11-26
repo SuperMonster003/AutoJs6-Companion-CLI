@@ -1,0 +1,201 @@
+{
+  "tool": "autojs6-companion",
+  "version": "1.2.0",
+  "command": "plugins",
+  "plugins": [
+    {
+      "name": "apkinspector",
+      "packageName": "io.github.supermonster003.autojs6.plugin.apkinspector",
+      "title": "APK Inspector",
+      "description": "Inspect installation packages and their contents",
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.apkinspector/fc4c36adc0ded50d4a7ffcf5fce9f5c9be0b5b1b8afec790176d5d2e7c98c680.png",
+      "versionName": "1.2.6",
+      "versionCode": 65,
+      "requiresHostVersion": null,
+      "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+      ],
+      "assets": [
+        {
+          "abi": null,
+          "name": "autojs6-plugin-apk-inspector-v1.2.6-0a648fc1.apk",
+          "sizeBytes": 5345502
+        }
+      ]
+    },
+    {
+      "name": "bun.runtime",
+      "packageName": "io.github.supermonster003.autojs6.plugin.bun.runtime",
+      "title": "Bun Runtime",
+      "description": "Runs JavaScript and TypeScript with the independent Bun engine in an isolated Android process",
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.bun.runtime/6ed64f6c765aafb9f9e54834f137339ecc44736d04da7548e7491ad0bb327cae.png",
+      "versionName": "0.22.0",
+      "versionCode": 349,
+      "requiresHostVersion": null,
+      "supportedAbis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "assets": [
+        {
+          "abi": "arm64-v8a",
+          "name": "autojs6-plugin-bun-runtime-v0.22.0-arm64-v8a-698de308.apk",
+          "sizeBytes": 36306942
+        },
+        {
+          "abi": null,
+          "name": "autojs6-plugin-bun-runtime-v0.22.0-universal-a7fe050d.apk",
+          "sizeBytes": 72886862
+        },
+        {
+          "abi": "x86_64",
+          "name": "autojs6-plugin-bun-runtime-v0.22.0-x86_64-13de155b.apk",
+          "sizeBytes": 37699484
+        }
+      ]
+    },
+    {
+      "name": "mcp.server",
+      "packageName": "io.github.supermonster003.autojs6.plugin.mcp.server",
+      "title": "MCP Server",
+      "description": "Exposes device automation to AI agents over the Model Context Protocol",
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.mcp.server/8ae69d495bb767184693155a7c6f243a4e057f6ab959e6ac3631abaf0395a55a.png",
+      "versionName": "1.3.1",
+      "versionCode": 266,
+      "requiresHostVersion": 5298,
+      "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+      ],
+      "assets": [
+        {
+          "abi": null,
+          "name": "autojs6-plugin-mcp-server-v1.3.1-7f24a6f1.apk",
+          "sizeBytes": 2685778
+        }
+      ]
+    },
+    {
+      "name": "org.autojs.plugin.apkbuilder.template",
+      "packageName": "org.autojs.plugin.apkbuilder.template",
+      "title": "APK Builder Template",
+      "description": "Provides the template APK used by AutoJs6 when packaging standalone applications",
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/org.autojs.plugin.apkbuilder.template/f07f5cee56809829b4789d3efadf62a881de1062af904cd53dd8d6c4ff303dc0.png",
+      "versionName": "1.2.27+autojs6-6.8.0",
+      "versionCode": 664002,
+      "requiresHostVersion": null,
+      "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+      ],
+      "assets": [
+        {
+          "abi": "arm64-v8a",
+          "name": "autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-arm64-v8a-8b89b92e.apk",
+          "sizeBytes": 42951041
+        },
+        {
+          "abi": "armeabi-v7a",
+          "name": "autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-armeabi-v7a-501d1b99.apk",
+          "sizeBytes": 42901665
+        },
+        {
+          "abi": null,
+          "name": "autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-universal-512a0ca5.apk",
+          "sizeBytes": 44156645
+        },
+        {
+          "abi": "x86",
+          "name": "autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-x86-4f56a9a5.apk",
+          "sizeBytes": 42972865
+        },
+        {
+          "abi": "x86_64",
+          "name": "autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-x86_64-12aa6140.apk",
+          "sizeBytes": 42967973
+        }
+      ]
+    },
+    {
+      "name": "pinyin4j",
+      "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+      "title": "Pinyin4j",
+      "description": "Pinyin4j plugin for Chinese to Hanyu Pinyin conversion",
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.pinyin4j/55db1d03f3fc25c0efa5db4c833a180c67e556fceec0400c5d4bc7330639f057.png",
+      "versionName": "1.4.1",
+      "versionCode": 43,
+      "requiresHostVersion": null,
+      "supportedAbis": null,
+      "assets": [
+        {
+          "abi": null,
+          "name": "autojs6-plugin-pinyin4j-v1.4.1-universal-209C7AC3.apk",
+          "sizeBytes": 443243
+        }
+      ]
+    },
+    {
+      "name": "three.macaw.speech",
+      "packageName": "io.github.supermonster003.autojs6.plugin.three.macaw.speech",
+      "title": "3-Macaw Speech",
+      "description": "Offline speech recognition, wake word detection, voice activity detection and neural text-to-speech, usable as the system TTS engine",
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.macaw.speech/0da2599b38a85c97f080f0028ff076b9ea44d5f123287710b2186de92f0bd7da.png",
+      "versionName": "1.6.2",
+      "versionCode": 198,
+      "requiresHostVersion": 5456,
+      "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+      ],
+      "assets": [
+        {
+          "abi": "arm64-v8a",
+          "name": "autojs6-plugin-three-macaw-speech-v1.6.2-arm64-v8a-b359fc04.apk",
+          "sizeBytes": 15450253
+        },
+        {
+          "abi": "armeabi-v7a",
+          "name": "autojs6-plugin-three-macaw-speech-v1.6.2-armeabi-v7a-b0b0f03a.apk",
+          "sizeBytes": 14626291
+        },
+        {
+          "abi": null,
+          "name": "autojs6-plugin-three-macaw-speech-v1.6.2-universal-08fdcba2.apk",
+          "sizeBytes": 47043622
+        },
+        {
+          "abi": "x86",
+          "name": "autojs6-plugin-three-macaw-speech-v1.6.2-x86-ba893191.apk",
+          "sizeBytes": 16876891
+        },
+        {
+          "abi": "x86_64",
+          "name": "autojs6-plugin-three-macaw-speech-v1.6.2-x86_64-c995ab7a.apk",
+          "sizeBytes": 16648092
+        }
+      ]
+    }
+  ],
+  "retired": {
+    "accessibilitycompat": "three.adapt.a11y",
+    "ai.agent": "three.stove.agent",
+    "angus.mail": "three.stamp.mail",
+    "archivemanager": "three.stack.archive",
+    "imagetools": "three.maple.image",
+    "imageviewer": "three.maple.image",
+    "opencc": "three.hanzi.cc",
+    "readium.epub.reader": "three.folio.epub",
+    "screencolorpicker": "three.color.picker",
+    "videoplayer": "three.amber.player"
+  },
+  "exitCode": 0
+}

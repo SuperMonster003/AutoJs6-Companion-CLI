@@ -4,6 +4,8 @@
 // - Its signing certificate (APK Signature Scheme v2 / v3) is the official one (T6).
 // - The same package signed again with a throwaway key is not official. That needs keytool (JAVA_HOME or PATH) and
 //   apksigner.jar of Android build-tools (ANDROID_HOME / ANDROID_SDK_ROOT); without them the case is skipped.
+// - plugins (P11.1): as many plugins as the aggregated index has items with a release that is not a prerelease, and
+//   build --manifest-only takes every listed name.
 // Everything is written to a temporary directory that is removed afterwards. Prints only results and key values.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -12,7 +14,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { after, test } from 'node:test';
-import { checkApkSignature, downloadPackage, FileSource, IndexClient, OFFICIAL_SIGNERS } from '../dist/index.js';
+import { checkApkSignature, downloadPackage, FileSource, IndexClient, listPlugins, main, OFFICIAL_SIGNERS } from '../dist/index.js';
 import { sha256 } from '../test/helpers/zip.mjs';
 
 const PACKAGE = 'io.github.supermonster003.autojs6.plugin.pinyin4j';
@@ -112,4 +114,35 @@ test('the same package signed again with another key is not official', async t =
     log(`signature: ${verdict.status} (${verdict.scheme}) signer ${verdict.signerSha256.join(', ')}`);
     assert.equal(verdict.status, 'unofficial');
     assert.ok(verdict.signerSha256.length > 0 && verdict.signerSha256.every(s => !OFFICIAL_SIGNERS.has(s)));
+});
+
+test('plugins lists every plugin of the index, and build --manifest-only takes every listed name', async () => {
+    const cacheDir = path.join(dir, 'plugins-cache');
+    const client = new IndexClient({ cacheDir });
+    const list = await listPlugins({ index: () => client }, { refresh: true });
+    const raw = JSON.parse(readFileSync(path.join(cacheDir, 'index', 'plugins.official.generated.json'), 'utf8'));
+    const expected = raw.items.filter(i => Array.isArray(i.releases) && i.releases.some(r => r.prerelease !== true && Number.isInteger(r.versionCode)));
+    log(`index items ${raw.items.length}, with a release that is not a prerelease ${expected.length}; listed ${list.plugins.length}; retired names ${Object.keys(list.retired).length}`);
+    assert.equal(list.plugins.length, expected.length);
+    assert.deepEqual(list.plugins.map(p => p.packageName).sort(), expected.map(i => i.packageName).sort());
+    const names = list.plugins.map(p => p.name);
+    assert.deepEqual(names, [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+    assert.ok(list.plugins.every(p => p.assets.length > 0 && p.versionCode > 0), 'every plugin has a file');
+    log(`without native code ${list.plugins.filter(p => p.supportedAbis === null).length}; without a description ${list.plugins.filter(p => p.description === null).length}; without an icon ${list.plugins.filter(p => p.iconUrl === null).length}`);
+
+    const out = [];
+    const err = [];
+    const pack = path.join(dir, 'all-plugins.aj6pack');
+    const started = Date.now();
+    const code = await main(['build', pack, '--manifest-only', '--plugin', names.join(','), '--json'], {
+        stdout: t => out.push(t),
+        stderr: t => err.push(t),
+        env: { AUTOJS6_COMPANION_CACHE: cacheDir },
+        version: 'online-check',
+        index: client,
+    });
+    assert.equal(code, 0, err.join(''));
+    const report = JSON.parse(out.join(''));
+    log(`build --manifest-only of ${report.plugins.length} plugins: ${report.pack.bytes} bytes in ${Math.round((Date.now() - started) / 100) / 10} s`);
+    assert.deepEqual(report.plugins.map(p => p.packageName).sort(), list.plugins.map(p => p.packageName).sort());
 });

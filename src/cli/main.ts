@@ -6,6 +6,7 @@ import { runBuild, type BuildCliValues } from './build.js';
 import { runDeploy, type DeployCliValues, type DeployIo } from './deploy.js';
 import { EXIT, exitCodeOf, UsageError, type ExitCode } from './exit-codes.js';
 import { inspectPackFile, renderJson, renderText, reportExitCode } from './inspect.js';
+import { runPlugins } from './plugins.js';
 
 export const USAGE = `Usage: autojs6-companion <command> [options]
 
@@ -15,6 +16,7 @@ Commands:
                           permissions, settings and files, with no tap on the device
   build <pack>            Make a companion pack: plugins of the official index, settings,
                           permissions, files and AutoJs6
+  plugins                 List the plugins of the official index (names for build --plugin)
 
 Options of inspect:
   --index                 Compare the plugins with the official index (latest versions, retired names)
@@ -56,8 +58,11 @@ Options of build:
   --name <name>           The name of the pack shown on the device
   --force                 Replace the pack when it exists
 
+Options of plugins:
+  --refresh               Read the official index again instead of the cached copy (up to an hour old)
+
 Options:
-  --json                  Print the result as JSON (inspect, deploy, build)
+  --json                  Print the result as JSON (inspect, deploy, build, plugins)
   -h, --help              Show this help
   -v, --version           Show the version
 
@@ -93,13 +98,15 @@ const DEPLOY_OPTIONS = [
 ] as const;
 const INSPECT_OPTIONS = ['index'] as const;
 const BUILD_OPTIONS = ['plugin', 'plugins-file', 'manifest-only', 'abi', 'settings', 'permissions', 'files-dir', 'host-apk', 'files', 'name', 'force'] as const;
+const PLUGINS_OPTIONS = ['refresh'] as const;
 /** The options each command takes (besides --json, --help and --version). */
 const COMMAND_OPTIONS: Readonly<Record<string, readonly string[]>> = {
     inspect: INSPECT_OPTIONS,
     deploy: DEPLOY_OPTIONS,
     build: BUILD_OPTIONS,
+    plugins: PLUGINS_OPTIONS,
 };
-const ALL_OPTIONS = [...new Set([...INSPECT_OPTIONS, ...DEPLOY_OPTIONS, ...BUILD_OPTIONS])];
+const ALL_OPTIONS = [...new Set([...INSPECT_OPTIONS, ...DEPLOY_OPTIONS, ...BUILD_OPTIONS, ...PLUGINS_OPTIONS])];
 
 /** Runs the command line with [argv] (without the node and script paths) and returns the exit status. */
 export async function main(argv: string[], io: Io): Promise<ExitCode> {
@@ -164,6 +171,7 @@ async function run(argv: string[], io: Io): Promise<ExitCode> {
                 'files-dir': { type: 'string' },
                 name: { type: 'string' },
                 force: { type: 'boolean' },
+                refresh: { type: 'boolean' },
             },
         });
     } catch (error) {
@@ -189,6 +197,10 @@ async function run(argv: string[], io: Io): Promise<ExitCode> {
     const foreign = ALL_OPTIONS.filter(name => !own.includes(name) && (values as Record<string, unknown>)[name] !== undefined);
     if (foreign.length > 0) {
         throw new UsageError(`${command} does not take --${foreign[0]}`);
+    }
+    if (command === 'plugins') {
+        if (rest.length > 0) throw new UsageError('plugins takes no arguments');
+        return runPlugins(values, io);
     }
     if (rest.length !== 1) {
         throw new UsageError(rest.length === 0 ? `${command} needs the path of a pack` : `${command} takes one pack${command === 'build' ? ' (give plugins with --plugin)' : ''}`);

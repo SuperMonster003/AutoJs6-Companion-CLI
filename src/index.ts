@@ -98,6 +98,10 @@ export {
 export type { BuildEnvironment, BuildOptions, BuildPermissions, BuildPluginReport, BuildPluginSpec, BuildReport } from './build/build.js';
 export { renderBuildJson, renderBuildText } from './build/render.js';
 
+export { listPlugins } from './plugins/plugins.js';
+export type { PluginAsset, PluginList, PluginListing, PluginsEnvironment, PluginsOptions } from './plugins/plugins.js';
+export { renderPluginsJson, renderPluginsText } from './plugins/render.js';
+
 export { emitEvent } from './events.js';
 export type { CompanionEvent, DeviceEvent, DownloadEvent, EventBase, EventListener, InboxEvent, InstallEvent, ResolveEvent, TaskEvent, WriteEvent } from './events.js';
 export { companionEnvironment } from './environment.js';
@@ -107,6 +111,8 @@ export { VERSION } from './version.js';
 export { EXIT, exitCodeOf, UsageError } from './cli/exit-codes.js';
 export { deployExitCode, runDeploy } from './cli/deploy.js';
 export { runBuild } from './cli/build.js';
+export { runPlugins } from './cli/plugins.js';
+export type { PluginsCliValues, PluginsIo } from './cli/plugins.js';
 export type { BuildCliValues, BuildIo } from './cli/build.js';
 export type { DeployCliValues, DeployIo } from './cli/deploy.js';
 export { PASSWORD_ENV, readHiddenLine } from './cli/password.js';

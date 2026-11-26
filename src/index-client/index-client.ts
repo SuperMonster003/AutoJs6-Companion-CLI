@@ -77,6 +77,10 @@ export interface LatestRelease {
     requiresHostVersion: number | null;
     supportedAbis: string[] | null;
     assets: DownloadTarget[];
+    /** The English description of the index (1.2.0); null when it has none. */
+    description?: string | null;
+    /** The address of the icon (1.2.0); null when the index has none. */
+    iconUrl?: string | null;
 }
 
 export type FailureKind = 'DNS' | 'TIMEOUT' | 'TLS' | 'CONNECTION' | 'HTTP' | 'CONTENT' | 'OTHER';
@@ -243,6 +247,13 @@ export function downloadTarget(manifest: ReleaseManifest, artifact: ReleaseArtif
     };
 }
 
+function englishDescription(item: JsonObject): string | null {
+    if (typeof item.description === 'string' && item.description !== '') return item.description;
+    const localized = item.localizedDescriptions;
+    const en = isJsonObject(localized) ? localized['values-en'] : undefined;
+    return typeof en === 'string' && en !== '' ? en : null;
+}
+
 /** The latest releases of the aggregated index by package name. */
 export function parseGeneratedIndex(text: string): Map<string, LatestRelease> {
     let doc: JsonValue;
@@ -285,6 +296,8 @@ export function parseGeneratedIndex(text: string): Map<string, LatestRelease> {
             requiresHostVersion: typeof item.requiresHostVersion === 'bigint' ? Number(item.requiresHostVersion) : null,
             supportedAbis: Array.isArray(item.supportedAbis) ? item.supportedAbis.filter((s): s is string => typeof s === 'string') : null,
             assets,
+            description: englishDescription(item),
+            iconUrl: typeof item.iconUrl === 'string' && item.iconUrl !== '' ? item.iconUrl : null,
         });
     }
     return result;

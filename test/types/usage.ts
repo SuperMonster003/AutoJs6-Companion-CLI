@@ -10,9 +10,11 @@ import {
     exitCodeOf,
     FEATURE_PLUGINS,
     inspectPackFile,
+    listPlugins,
     PackRejectedError,
     renderBuildText,
     renderDeployText,
+    renderPluginsText,
     renderText,
     reportExitCode,
     VERSION,
@@ -25,6 +27,8 @@ import {
     type DeviceReport,
     type ExitCode,
     type InspectReport,
+    type PluginList,
+    type PluginListing,
 } from '../../dist/index.js';
 
 const version: string = VERSION;
@@ -127,4 +131,17 @@ export async function buildExample(output: string): Promise<BuildReport | null> 
         if (error instanceof BuildRefusedError) log(`${error.message} ${error.hint ?? ''} ${error.problems.length}`);
         return null;
     }
+}
+
+// The plugins of the official index for a picker (1.2.0): short names for build, titles, sizes by ABI.
+export async function pickPlugins(): Promise<PluginList> {
+    const list = await listPlugins(companionEnvironment(), { refresh: true });
+    log(renderPluginsText(list));
+    const forArm: PluginListing[] = list.plugins.filter(p => p.supportedAbis === null || p.supportedAbis.includes('arm64-v8a'));
+    for (const p of forArm) {
+        const size = p.assets.find(a => a.abi === 'arm64-v8a' || a.abi === null)?.sizeBytes ?? 0;
+        log(`${p.name} ${p.versionName} (${p.versionCode}) ${p.title} ${p.description ?? ''} ${p.iconUrl ?? ''} ${p.requiresHostVersion ?? '-'} ${size}`);
+    }
+    for (const [from, to] of Object.entries(list.retired)) log(`${from} -> ${to}`);
+    return list;
 }

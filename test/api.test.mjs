@@ -1,4 +1,4 @@
-// The library interface (ROADMAP P9.2): the exports of 1.1.0 stay (semantic versioning: minor versions only add),
+// The library interface (ROADMAP P9.2, T52): the exports of 1.1.0 and 1.2.0 stay (semantic versioning: minor versions only add),
 // the version, and the environment of deploy and build that callers such as the VSCode extension use.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,12 +10,15 @@ import * as library from '../dist/index.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(path.join(here, '..', 'package.json'), 'utf8'));
 
-test('the exports of 1.1.0 stay; a new export is added to the list (test/fixtures/api)', () => {
-    const listed = JSON.parse(readFileSync(path.join(here, 'fixtures', 'api', 'exports-1.1.0.json'), 'utf8'));
+test('the exports of 1.1.0 stay; the exports of 1.2.0 are those of the list (test/fixtures/api)', () => {
+    const listed = name => JSON.parse(readFileSync(path.join(here, 'fixtures', 'api', `exports-${name}.json`), 'utf8'));
+    const v110 = listed('1.1.0');
+    const v120 = listed('1.2.0');
     const now = Object.keys(library).sort();
-    const missing = listed.filter(name => !now.includes(name));
-    assert.deepEqual(missing, [], 'an export of 1.1.0 is gone: that needs a new major version');
-    assert.deepEqual(now.filter(name => !listed.includes(name)), [], 'a new export: add it to test/fixtures/api/exports-1.1.0.json');
+    assert.deepEqual(v110.filter(name => !now.includes(name)), [], 'an export of 1.1.0 is gone: that needs a new major version');
+    assert.deepEqual(v110.filter(name => !v120.includes(name)), [], '1.2.0 keeps every export of 1.1.0');
+    assert.deepEqual(v120.filter(name => !now.includes(name)), [], 'an export of 1.2.0 is gone: that needs a new major version');
+    assert.deepEqual(now.filter(name => !v120.includes(name)), [], 'a new export: add it to test/fixtures/api/exports-1.2.0.json');
     for (const name of ['inspectPackFile', 'deploy', 'build', 'companionEnvironment', 'emitEvent', 'exitCodeOf', 'main']) {
         assert.equal(typeof library[name], 'function', name);
     }

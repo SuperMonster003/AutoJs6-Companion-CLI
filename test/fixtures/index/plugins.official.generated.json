@@ -1,0 +1,956 @@
+{
+  "schemaVersion": 2,
+  "source": "OFFICIAL",
+  "repository": {
+    "owner": "SuperMonster003",
+    "repo": "AutoJs6-Official-Plugins-Index",
+    "branch": "main"
+  },
+  "publishedHost": {
+    "versionName": "6.8.0",
+    "versionCode": 6640
+  },
+  "items": [
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.three.macaw.speech",
+      "repository": {
+        "owner": "SuperMonster003",
+        "name": "AutoJs6-Plugin-Three-Macaw-Speech"
+      },
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.macaw.speech/0da2599b38a85c97f080f0028ff076b9ea44d5f123287710b2186de92f0bd7da.png",
+      "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.macaw.speech/0823fc171c7758ecf623b4f6a50c4489a793acd684b56f7a98a70c26e3afd129.png",
+      "title": "3-Macaw Speech",
+      "description": "Offline speech recognition, wake word detection, voice activity detection and neural text-to-speech, usable as the system TTS engine",
+      "localizedDescriptions": {
+        "values": "Offline speech recognition, wake word detection, voice activity detection and neural text-to-speech, usable as the system TTS engine",
+        "values-ar": "\u0627\u0644\u062a\u0639\u0631\u0641 \u0639\u0644\u0649 \u0627\u0644\u0643\u0644\u0627\u0645 \u062f\u0648\u0646 \u0627\u062a\u0635\u0627\u0644, \u0648\u0627\u0643\u062a\u0634\u0627\u0641 \u0643\u0644\u0645\u0629 \u0627\u0644\u062a\u0646\u0628\u064a\u0647, \u0648\u0627\u0643\u062a\u0634\u0627\u0641 \u0627\u0644\u0646\u0634\u0627\u0637 \u0627\u0644\u0635\u0648\u062a\u064a, \u0648\u062a\u062d\u0648\u064a\u0644 \u0627\u0644\u0646\u0635 \u0625\u0644\u0649 \u0643\u0644\u0627\u0645 \u0628\u0627\u0644\u0634\u0628\u0643\u0627\u062a \u0627\u0644\u0639\u0635\u0628\u064a\u0629, \u0645\u0639 \u0625\u0645\u0643\u0627\u0646\u064a\u0629 \u0627\u0633\u062a\u062e\u062f\u0627\u0645\u0647 \u0643\u0645\u062d\u0631\u0643 TTS \u0644\u0644\u0646\u0638\u0627\u0645",
+        "values-en": "Offline speech recognition, wake word detection, voice activity detection and neural text-to-speech, usable as the system TTS engine",
+        "values-es": "Reconocimiento de voz sin conexi\u00f3n, detecci\u00f3n de palabras de activaci\u00f3n, detecci\u00f3n de actividad de voz y s\u00edntesis de voz neuronal, utilizable como motor TTS del sistema",
+        "values-fr": "Reconnaissance vocale hors ligne, d\u00e9tection de mots de r\u00e9veil, d\u00e9tection d\\'activit\u00e9 vocale et synth\u00e8se vocale neuronale, utilisable comme moteur TTS du syst\u00e8me",
+        "values-ja": "\u30aa\u30d5\u30e9\u30a4\u30f3\u97f3\u58f0\u8a8d\u8b58, \u30a6\u30a7\u30a4\u30af\u30ef\u30fc\u30c9\u691c\u51fa, \u97f3\u58f0\u533a\u9593\u691c\u51fa, \u30cb\u30e5\u30fc\u30e9\u30eb\u97f3\u58f0\u5408\u6210\u3092\u63d0\u4f9b\u3057, \u30b7\u30b9\u30c6\u30e0\u306e TTS \u30a8\u30f3\u30b8\u30f3\u3068\u3057\u3066\u767b\u9332\u53ef\u80fd",
+        "values-ko": "\uc624\ud504\ub77c\uc778 \uc74c\uc131 \uc778\uc2dd, \ud638\ucd9c\uc5b4 \uac10\uc9c0, \uc74c\uc131 \uad6c\uac04 \uac10\uc9c0\uc640 \uc2e0\uacbd\ub9dd \uc74c\uc131 \ud569\uc131\uc744 \uc81c\uacf5\ud558\uba70 \uc2dc\uc2a4\ud15c TTS \uc5d4\uc9c4\uc73c\ub85c \ub4f1\ub85d \uac00\ub2a5",
+        "values-ru": "\u041e\u0444\u043b\u0430\u0439\u043d-\u0440\u0430\u0441\u043f\u043e\u0437\u043d\u0430\u0432\u0430\u043d\u0438\u0435 \u0440\u0435\u0447\u0438, \u043e\u0431\u043d\u0430\u0440\u0443\u0436\u0435\u043d\u0438\u0435 \u0441\u043b\u043e\u0432 \u0430\u043a\u0442\u0438\u0432\u0430\u0446\u0438\u0438, \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0435\u043d\u0438\u0435 \u0440\u0435\u0447\u0435\u0432\u043e\u0439 \u0430\u043a\u0442\u0438\u0432\u043d\u043e\u0441\u0442\u0438 \u0438 \u043d\u0435\u0439\u0440\u043e\u0441\u0435\u0442\u0435\u0432\u043e\u0439 \u0441\u0438\u043d\u0442\u0435\u0437 \u0440\u0435\u0447\u0438 \u0441 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u0435\u0439 \u0432 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u0435 \u0441\u0438\u0441\u0442\u0435\u043c\u043d\u043e\u0433\u043e \u0434\u0432\u0438\u0436\u043a\u0430 TTS",
+        "values-zh": "\u79bb\u7ebf\u8bed\u97f3\u8bc6\u522b, \u5524\u9192\u8bcd\u68c0\u6d4b, \u8bed\u97f3\u6d3b\u52a8\u68c0\u6d4b\u4e0e\u795e\u7ecf\u7f51\u7edc\u8bed\u97f3\u5408\u6210, \u53ef\u6ce8\u518c\u4e3a\u7cfb\u7edf TTS \u5f15\u64ce",
+        "values-zh-rHK": "\u96e2\u7dda\u8a9e\u97f3\u8b58\u5225, \u559a\u9192\u8a5e\u5075\u6e2c, \u8a9e\u97f3\u6d3b\u52d5\u5075\u6e2c\u8207\u795e\u7d93\u7db2\u7d61\u8a9e\u97f3\u5408\u6210, \u53ef\u8a3b\u518a\u70ba\u7cfb\u7d71 TTS \u5f15\u64ce",
+        "values-zh-rTW": "\u96e2\u7dda\u8a9e\u97f3\u8fa8\u8b58, \u559a\u9192\u8a5e\u5075\u6e2c, \u8a9e\u97f3\u6d3b\u52d5\u5075\u6e2c\u8207\u795e\u7d93\u7db2\u8def\u8a9e\u97f3\u5408\u6210, \u53ef\u8a3b\u518a\u70ba\u7cfb\u7d71 TTS \u5f15\u64ce"
+      },
+      "localizedInstructionHardCoded": {},
+      "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw/plugin_instruction.md",
+      "localizedInstructionMarkdownUrls": {
+        "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw-ar/plugin_instruction.md",
+        "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw-en/plugin_instruction.md",
+        "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw-es/plugin_instruction.md",
+        "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw-fr/plugin_instruction.md",
+        "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw-ja/plugin_instruction.md",
+        "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw-ko/plugin_instruction.md",
+        "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw-ru/plugin_instruction.md",
+        "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+        "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+        "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw-zh/plugin_instruction.md",
+        "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/refs/tags/v1.6.2/app/src/main/res/raw/plugin_instruction.md"
+      },
+      "author": "SuperMonster003",
+      "collaborators": [],
+      "engine": "speech",
+      "variant": "default",
+      "engineId": "three-macaw-speech",
+      "requiresHostVersion": 5456,
+      "featured": true,
+      "releases": [
+        {
+          "versionName": "1.6.2",
+          "versionCode": 198,
+          "versionDate": "2026-11-20",
+          "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/releases/tag/v1.6.2",
+          "changelogText": "3-Macaw Speech 1.6.2\n\nOfficial APKs signed with the AutoJs6 ...",
+          "assets": [
+            {
+              "name": "autojs6-plugin-three-macaw-speech-v1.6.2-arm64-v8a-b359fc04.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/releases/download/v1.6.2/autojs6-plugin-three-macaw-speech-v1.6.2-arm64-v8a-b359fc04.apk",
+              "size": 15450253,
+              "digest": "sha256:3ef52fa017b8e427047fbe3630d3908392047c3c81b8129b850093f2006a9324",
+              "sha256": "3ef52fa017b8e427047fbe3630d3908392047c3c81b8129b850093f2006a9324",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.6.2",
+              "versionCode": 198,
+              "packageName": "io.github.supermonster003.autojs6.plugin.three.macaw.speech",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "ad2457e7238d1336ea9eec59df98a8995a1853e3"
+            },
+            {
+              "name": "autojs6-plugin-three-macaw-speech-v1.6.2-armeabi-v7a-b0b0f03a.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/releases/download/v1.6.2/autojs6-plugin-three-macaw-speech-v1.6.2-armeabi-v7a-b0b0f03a.apk",
+              "size": 14626291,
+              "digest": "sha256:065a078d14f19fbf92eed62762408b75e22978e9768dee6f3530dc7a68aab6bf",
+              "sha256": "065a078d14f19fbf92eed62762408b75e22978e9768dee6f3530dc7a68aab6bf",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.6.2",
+              "versionCode": 198,
+              "packageName": "io.github.supermonster003.autojs6.plugin.three.macaw.speech",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "ad2457e7238d1336ea9eec59df98a8995a1853e3"
+            },
+            {
+              "name": "autojs6-plugin-three-macaw-speech-v1.6.2-universal-08fdcba2.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/releases/download/v1.6.2/autojs6-plugin-three-macaw-speech-v1.6.2-universal-08fdcba2.apk",
+              "size": 47043622,
+              "digest": "sha256:034bcc763297698c185c8a6c7d5f02a31ec224fd66ccb0299e3e389a575f0c45",
+              "sha256": "034bcc763297698c185c8a6c7d5f02a31ec224fd66ccb0299e3e389a575f0c45",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.6.2",
+              "versionCode": 198,
+              "packageName": "io.github.supermonster003.autojs6.plugin.three.macaw.speech",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "ad2457e7238d1336ea9eec59df98a8995a1853e3"
+            },
+            {
+              "name": "autojs6-plugin-three-macaw-speech-v1.6.2-x86-ba893191.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/releases/download/v1.6.2/autojs6-plugin-three-macaw-speech-v1.6.2-x86-ba893191.apk",
+              "size": 16876891,
+              "digest": "sha256:3a56b61a69e0ada62d32afcbbf3d87587d66affda6f088101716bf04ab44d29e",
+              "sha256": "3a56b61a69e0ada62d32afcbbf3d87587d66affda6f088101716bf04ab44d29e",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.6.2",
+              "versionCode": 198,
+              "packageName": "io.github.supermonster003.autojs6.plugin.three.macaw.speech",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "ad2457e7238d1336ea9eec59df98a8995a1853e3"
+            },
+            {
+              "name": "autojs6-plugin-three-macaw-speech-v1.6.2-x86_64-c995ab7a.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Macaw-Speech/releases/download/v1.6.2/autojs6-plugin-three-macaw-speech-v1.6.2-x86_64-c995ab7a.apk",
+              "size": 16648092,
+              "digest": "sha256:8b9ce1ffe768c88f1541b83069d92427bbe69d8096574aa0421b01ef1d35e08e",
+              "sha256": "8b9ce1ffe768c88f1541b83069d92427bbe69d8096574aa0421b01ef1d35e08e",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.6.2",
+              "versionCode": 198,
+              "packageName": "io.github.supermonster003.autojs6.plugin.three.macaw.speech",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "ad2457e7238d1336ea9eec59df98a8995a1853e3"
+            }
+          ],
+          "prerelease": false,
+          "nativePageAlignment": 16384,
+          "nativePageAlignmentSource": "measured"
+        }
+      ],
+      "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+      ],
+      "tags": [
+        "official"
+      ],
+      "source": "OFFICIAL",
+      "nativePageAlignment": 16384,
+      "nativePageAlignmentSource": "measured",
+      "forceIgnoreLocalIcon": true,
+      "iconBackgroundColor": "#fafafa",
+      "nightIconBackgroundColor": "#212121"
+    },
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+      "repository": {
+        "owner": "SuperMonster003",
+        "name": "AutoJs6-Plugin-Pinyin4j"
+      },
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.pinyin4j/55db1d03f3fc25c0efa5db4c833a180c67e556fceec0400c5d4bc7330639f057.png",
+      "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.pinyin4j/dddf5a317d6ee23d6635de87e68b67f59cd2c3c76d74fb8966a2c9b40c9255c8.png",
+      "title": "Pinyin4j",
+      "description": "Pinyin4j plugin for Chinese to Hanyu Pinyin conversion",
+      "localizedDescriptions": {
+        "values": "Pinyin4j plugin for Chinese to Hanyu Pinyin conversion",
+        "values-ar": "\u0645\u0643\u0648\u0646 Pinyin4j \u0627\u0644\u0625\u0636\u0627\u0641\u064a \u0644\u062a\u062d\u0648\u064a\u0644 \u0627\u0644\u0635\u064a\u0646\u064a\u0629 \u0625\u0644\u0649 \u0628\u064a\u0646\u064a\u064a\u0646 Hanyu",
+        "values-en": "Pinyin4j plugin for Chinese to Hanyu Pinyin conversion",
+        "values-es": "Plugin Pinyin4j para convertir chino a pinyin Hanyu",
+        "values-fr": "Plugin Pinyin4j pour convertir le chinois en pinyin Hanyu",
+        "values-ja": "\u4e2d\u56fd\u8a9e\u3092\u6f22\u8a9e\u30d4\u30f3\u30a4\u30f3\u306b\u5909\u63db\u3059\u308b Pinyin4j \u30d7\u30e9\u30b0\u30a4\u30f3",
+        "values-ko": "\uc911\uad6d\uc5b4\ub97c \ud55c\uc5b4 \ubcd1\uc74c\uc73c\ub85c \ubcc0\ud658\ud558\ub294 Pinyin4j \ud50c\ub7ec\uadf8\uc778",
+        "values-ru": "\u041f\u043b\u0430\u0433\u0438\u043d Pinyin4j \u0434\u043b\u044f \u043f\u0440\u0435\u043e\u0431\u0440\u0430\u0437\u043e\u0432\u0430\u043d\u0438\u044f \u043a\u0438\u0442\u0430\u0439\u0441\u043a\u043e\u0433\u043e \u0442\u0435\u043a\u0441\u0442\u0430 \u0432 \u043f\u0438\u043d\u044c\u0438\u043d\u044c Hanyu",
+        "values-zh": "\u7528\u4e8e\u4e2d\u6587\u8f6c\u6c49\u8bed\u62fc\u97f3\u7684 Pinyin4j \u63d2\u4ef6",
+        "values-zh-rHK": "\u7528\u65bc\u4e2d\u6587\u8f49\u6f22\u8a9e\u62fc\u97f3\u7684 Pinyin4j \u63d2\u4ef6",
+        "values-zh-rTW": "\u7528\u65bc\u4e2d\u6587\u8f49\u6f22\u8a9e\u62fc\u97f3\u7684 Pinyin4j \u5916\u639b"
+      },
+      "localizedInstructionHardCoded": {},
+      "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw/plugin_instruction.md",
+      "localizedInstructionMarkdownUrls": {
+        "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw-ar/plugin_instruction.md",
+        "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw-en/plugin_instruction.md",
+        "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw-es/plugin_instruction.md",
+        "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw-fr/plugin_instruction.md",
+        "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw-ja/plugin_instruction.md",
+        "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw-ko/plugin_instruction.md",
+        "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw-ru/plugin_instruction.md",
+        "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+        "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+        "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw-zh/plugin_instruction.md",
+        "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/refs/tags/v1.4.1/app/src/main/res/raw/plugin_instruction.md"
+      },
+      "author": "SuperMonster003",
+      "collaborators": [],
+      "engine": "pinyin4j",
+      "variant": "default",
+      "engineId": "pinyin4j",
+      "featured": true,
+      "releases": [
+        {
+          "versionName": "1.4.1",
+          "versionCode": 43,
+          "versionDate": "2026-11-18",
+          "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/releases/tag/v1.4.1",
+          "changelogText": "Pinyin4j 1.4.1\n\nOfficial APKs signed with the AutoJs6 releas...",
+          "assets": [
+            {
+              "name": "autojs6-plugin-pinyin4j-v1.4.1-universal-209C7AC3.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Pinyin4j/releases/download/v1.4.1/autojs6-plugin-pinyin4j-v1.4.1-universal-209C7AC3.apk",
+              "size": 443243,
+              "digest": "sha256:ccd7d8f71f20164e3a2f9b0cf1d20e6d1b52e00966f63867de70fb18920abdea",
+              "sha256": "ccd7d8f71f20164e3a2f9b0cf1d20e6d1b52e00966f63867de70fb18920abdea",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.4.1",
+              "versionCode": 43,
+              "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+              "sourceCommit": "c988457ad8bb9e05dd6bf84a53cf980a7a897a9b"
+            }
+          ],
+          "prerelease": false,
+          "nativePageAlignment": 0,
+          "nativePageAlignmentSource": "measured"
+        }
+      ],
+      "tags": [
+        "official"
+      ],
+      "source": "OFFICIAL",
+      "nativePageAlignment": 0,
+      "nativePageAlignmentSource": "measured",
+      "forceIgnoreLocalIcon": true,
+      "iconBackgroundColor": "transparent",
+      "nightIconBackgroundColor": "transparent"
+    },
+    {
+      "packageName": "org.autojs.plugin.apkbuilder.template",
+      "repository": {
+        "owner": "SuperMonster003",
+        "name": "AutoJs6-Plugin-APK-Builder-Template"
+      },
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/org.autojs.plugin.apkbuilder.template/f07f5cee56809829b4789d3efadf62a881de1062af904cd53dd8d6c4ff303dc0.png",
+      "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/org.autojs.plugin.apkbuilder.template/f07f5cee56809829b4789d3efadf62a881de1062af904cd53dd8d6c4ff303dc0.png",
+      "title": "APK Builder Template",
+      "description": "Provides the template APK used by AutoJs6 when packaging standalone applications",
+      "localizedDescriptions": {
+        "values": "Provides the template APK used by AutoJs6 when packaging standalone applications",
+        "values-ar": "\u064a\u0648\u0641\u0631 \u0645\u0644\u0641 APK \u0627\u0644\u0642\u0627\u0644\u0628 \u0627\u0644\u0630\u064a \u064a\u0633\u062a\u062e\u062f\u0645\u0647 AutoJs6 \u0639\u0646\u062f \u062d\u0632\u0645 \u0627\u0644\u062a\u0637\u0628\u064a\u0642\u0627\u062a \u0627\u0644\u0645\u0633\u062a\u0642\u0644\u0629",
+        "values-en": "Provides the template APK used by AutoJs6 when packaging standalone applications",
+        "values-es": "Proporciona el APK de plantilla que AutoJs6 usa al empaquetar aplicaciones independientes",
+        "values-fr": "Fournit le fichier APK de modele utilise par AutoJs6 pour empaqueter des applications autonomes",
+        "values-ja": "AutoJs6 \u304c\u30b9\u30bf\u30f3\u30c9\u30a2\u30ed\u30f3\u30a2\u30d7\u30ea\u3092\u30d1\u30c3\u30b1\u30fc\u30b8\u5316\u3059\u308b\u3068\u304d\u306b\u4f7f\u7528\u3059\u308b\u30c6\u30f3\u30d7\u30ec\u30fc\u30c8 APK \u3092\u63d0\u4f9b\u3057\u307e\u3059",
+        "values-ko": "AutoJs6\uac00 \ub3c5\ub9bd \uc2e4\ud589\ud615 \uc571\uc744 \ud328\ud0a4\uc9d5\ud560 \ub54c \uc0ac\uc6a9\ud558\ub294 \ud15c\ud50c\ub9bf APK\ub97c \uc81c\uacf5\ud569\ub2c8\ub2e4",
+        "values-ru": "\u041f\u0440\u0435\u0434\u043e\u0441\u0442\u0430\u0432\u043b\u044f\u0435\u0442 APK \u0448\u0430\u0431\u043b\u043e\u043d\u0430, \u043a\u043e\u0442\u043e\u0440\u044b\u0439 AutoJs6 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0435\u0442 \u043f\u0440\u0438 \u0443\u043f\u0430\u043a\u043e\u0432\u043a\u0435 \u0430\u0432\u0442\u043e\u043d\u043e\u043c\u043d\u044b\u0445 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0439",
+        "values-zh": "\u63d0\u4f9b AutoJs6 \u6253\u5305\u72ec\u7acb\u5e94\u7528\u65f6\u4f7f\u7528\u7684\u6a21\u677f APK",
+        "values-zh-rHK": "\u63d0\u4f9b AutoJs6 \u6253\u5305\u7368\u7acb\u61c9\u7528\u7a0b\u5f0f\u6642\u4f7f\u7528\u7684\u6a21\u677f APK",
+        "values-zh-rTW": "\u63d0\u4f9b AutoJs6 \u5c01\u88dd\u7368\u7acb\u61c9\u7528\u7a0b\u5f0f\u6642\u4f7f\u7528\u7684\u7bc4\u672c APK"
+      },
+      "instructionHardCoded": "Install the plugin version that matches AutoJs6 so APK Builder can use the external template APK",
+      "localizedInstructionHardCoded": {
+        "values": "Install the plugin version that matches AutoJs6 so APK Builder can use the external template APK",
+        "values-ar": "\u062b\u0628\u0651\u062a \u0625\u0635\u062f\u0627\u0631 \u0627\u0644\u0645\u0643\u0648\u0646 \u0627\u0644\u0645\u0637\u0627\u0628\u0642 \u0644 AutoJs6 \u062d\u062a\u0649 \u064a\u062a\u0645\u0643\u0646 APK Builder \u0645\u0646 \u0627\u0633\u062a\u062e\u062f\u0627\u0645 APK \u0627\u0644\u0642\u0627\u0644\u0628 \u0627\u0644\u062e\u0627\u0631\u062c\u064a",
+        "values-en": "Install the plugin version that matches AutoJs6 so APK Builder can use the external template APK",
+        "values-es": "Instala la version del plugin que coincida con AutoJs6 para que APK Builder use el APK de plantilla externo",
+        "values-fr": "Installez la version du plugin correspondant a AutoJs6 afin que APK Builder puisse utiliser le fichier APK de modele externe",
+        "values-ja": "AutoJs6 \u3068\u4e00\u81f4\u3059\u308b\u30d0\u30fc\u30b8\u30e7\u30f3\u306e\u30d7\u30e9\u30b0\u30a4\u30f3\u3092\u30a4\u30f3\u30b9\u30c8\u30fc\u30eb\u3057\u3066 APK Builder \u304c\u5916\u90e8\u30c6\u30f3\u30d7\u30ec\u30fc\u30c8 APK \u3092\u4f7f\u7528\u3067\u304d\u308b\u3088\u3046\u306b\u3057\u307e\u3059",
+        "values-ko": "APK Builder\uac00 \uc678\ubd80 \ud15c\ud50c\ub9bf APK\ub97c \uc0ac\uc6a9\ud560 \uc218 \uc788\ub3c4\ub85d AutoJs6\uc640 \uc77c\uce58\ud558\ub294 \ud50c\ub7ec\uadf8\uc778 \ubc84\uc804\uc744 \uc124\uce58\ud558\uc138\uc694",
+        "values-ru": "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e \u043f\u043b\u0430\u0433\u0438\u043d\u0430, \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u044e\u0449\u0443\u044e \u0441 AutoJs6, \u0447\u0442\u043e\u0431\u044b APK Builder \u043c\u043e\u0433 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u0432\u043d\u0435\u0448\u043d\u0438\u0439 APK \u0448\u0430\u0431\u043b\u043e\u043d\u0430",
+        "values-zh": "\u5b89\u88c5\u4e0e AutoJs6 \u5339\u914d\u7684\u63d2\u4ef6\u7248\u672c, \u8ba9 APK \u6784\u5efa\u5668\u4f7f\u7528\u5916\u90e8\u6a21\u677f APK",
+        "values-zh-rHK": "\u5b89\u88dd\u8207 AutoJs6 \u5339\u914d\u7684\u63d2\u4ef6\u7248\u672c, \u8b93 APK \u69cb\u5efa\u5668\u4f7f\u7528\u5916\u90e8\u6a21\u677f APK",
+        "values-zh-rTW": "\u5b89\u88dd\u8207 AutoJs6 \u76f8\u7b26\u7684\u5916\u639b\u7248\u672c, \u8b93 APK \u5efa\u7f6e\u5668\u4f7f\u7528\u5916\u90e8\u7bc4\u672c APK"
+      },
+      "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw/plugin_instruction.md",
+      "localizedInstructionMarkdownUrls": {
+        "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw-ar/plugin_instruction.md",
+        "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw-en/plugin_instruction.md",
+        "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw-es/plugin_instruction.md",
+        "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw-fr/plugin_instruction.md",
+        "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw-ja/plugin_instruction.md",
+        "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw-ko/plugin_instruction.md",
+        "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw-ru/plugin_instruction.md",
+        "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+        "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+        "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw-zh/plugin_instruction.md",
+        "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/refs/tags/v6.8.0/app/src/main/res/raw/plugin_instruction.md"
+      },
+      "author": "SuperMonster003",
+      "collaborators": [],
+      "engineId": "autojs6-apk-builder-template",
+      "featured": true,
+      "releases": [
+        {
+          "versionName": "1.2.27+autojs6-6.8.0",
+          "versionCode": 664002,
+          "versionDate": "2026-11-03",
+          "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/releases/tag/v6.8.0",
+          "changelogText": "APK Builder Template v1.2.27 built from AutoJs6 Runtime Kit ...",
+          "assets": [
+            {
+              "name": "autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-arm64-v8a-8b89b92e.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/releases/download/v6.8.0/autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-arm64-v8a-8b89b92e.apk",
+              "size": 42951041,
+              "digest": "sha256:9737e176bc9446ee5d6cac8b3db29d50af35a8307ce807a87f7a6a5f0231c7e9",
+              "sha256": "9737e176bc9446ee5d6cac8b3db29d50af35a8307ce807a87f7a6a5f0231c7e9",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.2.27+autojs6-6.8.0",
+              "versionCode": 664002,
+              "packageName": "org.autojs.plugin.apkbuilder.template",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "0b8c39b8eb3adda94632b93264a4c22fb09ac40e"
+            },
+            {
+              "name": "autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-armeabi-v7a-501d1b99.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/releases/download/v6.8.0/autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-armeabi-v7a-501d1b99.apk",
+              "size": 42901665,
+              "digest": "sha256:d73e7765bb688e5281d64eb953c3f39994eb167d73cb745ab2a01605324dc2a5",
+              "sha256": "d73e7765bb688e5281d64eb953c3f39994eb167d73cb745ab2a01605324dc2a5",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.2.27+autojs6-6.8.0",
+              "versionCode": 664002,
+              "packageName": "org.autojs.plugin.apkbuilder.template",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "0b8c39b8eb3adda94632b93264a4c22fb09ac40e"
+            },
+            {
+              "name": "autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-universal-512a0ca5.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/releases/download/v6.8.0/autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-universal-512a0ca5.apk",
+              "size": 44156645,
+              "digest": "sha256:74b0fadd277a3552d9655c1b145f7a18790d184c196eba90750a81a70bc5f44a",
+              "sha256": "74b0fadd277a3552d9655c1b145f7a18790d184c196eba90750a81a70bc5f44a",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.2.27+autojs6-6.8.0",
+              "versionCode": 664002,
+              "packageName": "org.autojs.plugin.apkbuilder.template",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "0b8c39b8eb3adda94632b93264a4c22fb09ac40e"
+            },
+            {
+              "name": "autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-x86-4f56a9a5.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/releases/download/v6.8.0/autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-x86-4f56a9a5.apk",
+              "size": 42972865,
+              "digest": "sha256:b184f78ebd83c56f596dd86dc2341ef0a843691f008a3b7392e57ffdd0aac56d",
+              "sha256": "b184f78ebd83c56f596dd86dc2341ef0a843691f008a3b7392e57ffdd0aac56d",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.2.27+autojs6-6.8.0",
+              "versionCode": 664002,
+              "packageName": "org.autojs.plugin.apkbuilder.template",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "0b8c39b8eb3adda94632b93264a4c22fb09ac40e"
+            },
+            {
+              "name": "autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-x86_64-12aa6140.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-APK-Builder-Template/releases/download/v6.8.0/autojs6-apk-builder-template-v1.2.27-autojs6-v6.8.0-x86_64-12aa6140.apk",
+              "size": 42967973,
+              "digest": "sha256:a9cc3f32a57a3b9158b4ea6975fede16e2cffdc613e68a66fcdafb8260bf72bc",
+              "sha256": "a9cc3f32a57a3b9158b4ea6975fede16e2cffdc613e68a66fcdafb8260bf72bc",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.2.27+autojs6-6.8.0",
+              "versionCode": 664002,
+              "packageName": "org.autojs.plugin.apkbuilder.template",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "0b8c39b8eb3adda94632b93264a4c22fb09ac40e"
+            }
+          ],
+          "prerelease": false,
+          "nativePageAlignment": 16384,
+          "nativePageAlignmentSource": "measured"
+        }
+      ],
+      "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+      ],
+      "tags": [
+        "official"
+      ],
+      "source": "OFFICIAL",
+      "nativePageAlignment": 16384,
+      "nativePageAlignmentSource": "measured",
+      "forceIgnoreLocalIcon": true,
+      "iconBackgroundColor": "transparent",
+      "nightIconBackgroundColor": "transparent"
+    },
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.apkinspector",
+      "repository": {
+        "owner": "SuperMonster003",
+        "name": "AutoJs6-Plugin-APK-Inspector"
+      },
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.apkinspector/fc4c36adc0ded50d4a7ffcf5fce9f5c9be0b5b1b8afec790176d5d2e7c98c680.png",
+      "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.apkinspector/dc9767c9cfab5dcb17e93c3ac43f7dcf34c5c87be9fe99d13543e584d577d7b6.png",
+      "title": "APK Inspector",
+      "description": "Inspect installation packages and their contents",
+      "localizedDescriptions": {
+        "values": "Inspect installation packages and their contents",
+        "values-ar": "\u0641\u062d\u0635 \u062d\u0632\u0645 \u0627\u0644\u062a\u062b\u0628\u064a\u062a \u0648\u0645\u062d\u062a\u0648\u064a\u0627\u062a\u0647\u0627",
+        "values-en": "Inspect installation packages and their contents",
+        "values-es": "Inspecciona paquetes de instalaci\u00f3n y su contenido",
+        "values-fr": "Inspecte les paquets d\\'installation et leur contenu",
+        "values-ja": "\u30a4\u30f3\u30b9\u30c8\u30fc\u30eb\u30d1\u30c3\u30b1\u30fc\u30b8\u3068\u5185\u5bb9\u3092\u691c\u67fb",
+        "values-ko": "\uc124\uce58 \ud328\ud0a4\uc9c0\uc640 \ub0b4\uc6a9 \uac80\uc0ac",
+        "values-ru": "\u0410\u043d\u0430\u043b\u0438\u0437 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043e\u0447\u043d\u044b\u0445 \u043f\u0430\u043a\u0435\u0442\u043e\u0432 \u0438 \u0438\u0445 \u0441\u043e\u0434\u0435\u0440\u0436\u0438\u043c\u043e\u0433\u043e",
+        "values-zh": "\u68c0\u67e5\u5b89\u88c5\u5305\u53ca\u5176\u5185\u5bb9",
+        "values-zh-rHK": "\u6aa2\u67e5\u5b89\u88dd\u5957\u4ef6\u53ca\u5176\u5167\u5bb9",
+        "values-zh-rTW": "\u6aa2\u67e5\u5b89\u88dd\u5957\u4ef6\u53ca\u5176\u5167\u5bb9"
+      },
+      "localizedInstructionHardCoded": {},
+      "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw/plugin_instruction.md",
+      "localizedInstructionMarkdownUrls": {
+        "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw-ar/plugin_instruction.md",
+        "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw-en/plugin_instruction.md",
+        "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw-es/plugin_instruction.md",
+        "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw-fr/plugin_instruction.md",
+        "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw-ja/plugin_instruction.md",
+        "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw-ko/plugin_instruction.md",
+        "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw-ru/plugin_instruction.md",
+        "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+        "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+        "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw-zh/plugin_instruction.md",
+        "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/refs/tags/v1.2.6/app/src/main/res/raw/plugin_instruction.md"
+      },
+      "author": "SuperMonster003",
+      "collaborators": [],
+      "featured": true,
+      "releases": [
+        {
+          "versionName": "1.2.6",
+          "versionCode": 65,
+          "versionDate": "2026-11-19",
+          "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/releases/tag/v1.2.6",
+          "changelogText": "APK Inspector 1.2.6\n\nOfficial APKs signed with the AutoJs6 r...",
+          "assets": [
+            {
+              "name": "autojs6-plugin-apk-inspector-v1.2.6-0a648fc1.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-APK-Inspector/releases/download/v1.2.6/autojs6-plugin-apk-inspector-v1.2.6-0a648fc1.apk",
+              "size": 5345502,
+              "digest": "sha256:9c50e7de67687ae868fe3af831b382278bb98883f457b4677883e0a6904eb059",
+              "sha256": "9c50e7de67687ae868fe3af831b382278bb98883f457b4677883e0a6904eb059",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.2.6",
+              "versionCode": 65,
+              "packageName": "io.github.supermonster003.autojs6.plugin.apkinspector",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "69b1a82d5468344fa77519e460a8718810324713"
+            }
+          ],
+          "prerelease": false,
+          "nativePageAlignment": 16384,
+          "nativePageAlignmentSource": "measured"
+        }
+      ],
+      "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+      ],
+      "tags": [
+        "official"
+      ],
+      "source": "OFFICIAL",
+      "nativePageAlignment": 16384,
+      "nativePageAlignmentSource": "measured",
+      "forceIgnoreLocalIcon": true,
+      "iconBackgroundColor": "transparent",
+      "nightIconBackgroundColor": "transparent"
+    },
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.lua.runtime",
+      "repository": {
+        "owner": "SuperMonster003",
+        "name": "AutoJs6-Plugin-Lua-Runtime"
+      },
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.lua.runtime/4f8be9899dce58a16333817964af1f602a8e7b12bdb305ed353f76a08a86b7e6.png",
+      "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.lua.runtime/326ec11eb71131cd36b6a60ae9dbc0e4f32a2657b3d3789af73be89ebf591cfc.png",
+      "title": "Lua Runtime",
+      "description": "Independent PUC Lua 5.4 runtime plugin",
+      "localizedDescriptions": {
+        "values": "Independent PUC Lua 5.4 runtime plugin",
+        "values-ar": "\u0625\u0636\u0627\u0641\u0629 \u0645\u0633\u062a\u0642\u0644\u0629 \u0644\u0628\u064a\u0626\u0629 PUC Lua 5.4",
+        "values-en": "Independent PUC Lua 5.4 runtime plugin",
+        "values-es": "Plugin independiente de ejecuci\u00f3n PUC Lua 5.4",
+        "values-fr": "Plugin ind\u00e9pendant d\\'ex\u00e9cution PUC Lua 5.4",
+        "values-ja": "\u72ec\u7acb\u3057\u305f PUC Lua 5.4 \u30e9\u30f3\u30bf\u30a4\u30e0\u30d7\u30e9\u30b0\u30a4\u30f3",
+        "values-ko": "\ub3c5\ub9bd PUC Lua 5.4 \ub7f0\ud0c0\uc784 \ud50c\ub7ec\uadf8\uc778",
+        "values-ru": "\u041d\u0435\u0437\u0430\u0432\u0438\u0441\u0438\u043c\u044b\u0439 \u043f\u043b\u0430\u0433\u0438\u043d \u0441\u0440\u0435\u0434\u044b PUC Lua 5.4",
+        "values-zh": "\u72ec\u7acb\u7684 PUC Lua 5.4 \u8fd0\u884c\u65f6\u63d2\u4ef6",
+        "values-zh-rHK": "\u7368\u7acb\u7684 PUC Lua 5.4 \u57f7\u884c\u74b0\u5883\u5916\u639b\u7a0b\u5f0f",
+        "values-zh-rTW": "\u7368\u7acb\u7684 PUC Lua 5.4 \u57f7\u884c\u74b0\u5883\u5916\u639b"
+      },
+      "instructionHardCoded": "Provides an isolated Lua runtime for same-signature AutoJs6 hosts",
+      "localizedInstructionHardCoded": {
+        "values": "Provides an isolated Lua runtime for same-signature AutoJs6 hosts",
+        "values-ar": "\u062a\u0648\u0641\u0631 \u0628\u064a\u0626\u0629 Lua \u0645\u0639\u0632\u0648\u0644\u0629 \u0644\u062a\u0637\u0628\u064a\u0642 AutoJs6 \u0630\u064a \u0627\u0644\u062a\u0648\u0642\u064a\u0639 \u0646\u0641\u0633\u0647",
+        "values-en": "Provides an isolated Lua runtime for same-signature AutoJs6 hosts",
+        "values-es": "Proporciona un entorno Lua aislado a hosts AutoJs6 con la misma firma",
+        "values-fr": "Fournit un environnement Lua isol\u00e9 aux h\u00f4tes AutoJs6 de m\u00eame signature",
+        "values-ja": "\u540c\u3058\u7f72\u540d\u306e AutoJs6 Host \u306b\u5206\u96e2 Lua \u30e9\u30f3\u30bf\u30a4\u30e0\u3092\u63d0\u4f9b\u3057\u307e\u3059",
+        "values-ko": "\uac19\uc740 \uc11c\uba85\uc758 AutoJs6 Host\uc5d0 \uaca9\ub9ac\ub41c Lua \ub7f0\ud0c0\uc784\uc744 \uc81c\uacf5\ud569\ub2c8\ub2e4",
+        "values-ru": "\u041f\u0440\u0435\u0434\u043e\u0441\u0442\u0430\u0432\u043b\u044f\u0435\u0442 \u0438\u0437\u043e\u043b\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u0443\u044e \u0441\u0440\u0435\u0434\u0443 Lua \u0434\u043b\u044f Host AutoJs6 \u0441 \u0442\u043e\u0439 \u0436\u0435 \u043f\u043e\u0434\u043f\u0438\u0441\u044c\u044e",
+        "values-zh": "\u4e3a\u540c\u7b7e\u540d AutoJs6 \u5bbf\u4e3b\u63d0\u4f9b\u9694\u79bb\u7684 Lua \u6267\u884c\u73af\u5883",
+        "values-zh-rHK": "\u70ba\u540c\u7c3d\u7ae0 AutoJs6 Host \u63d0\u4f9b\u9694\u96e2\u7684 Lua \u57f7\u884c\u74b0\u5883",
+        "values-zh-rTW": "\u70ba\u540c\u7c3d\u7ae0 AutoJs6 Host \u63d0\u4f9b\u9694\u96e2\u7684 Lua \u57f7\u884c\u74b0\u5883"
+      },
+      "localizedInstructionMarkdownUrls": {},
+      "author": "SuperMonster003",
+      "collaborators": [],
+      "requiresHostVersion": 5276,
+      "distributionVariant": "provider",
+      "featured": true,
+      "releases": [
+        {
+          "versionName": "0.1.3-rc.2",
+          "versionCode": 102,
+          "versionDate": "2026-11-04",
+          "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Lua-Runtime/releases/tag/v0.1.3-rc.2",
+          "changelogText": "Lua Runtime 0.1.3-rc.2\r\n\r\nOfficial APKs signed with the Auto...",
+          "assets": [
+            {
+              "name": "autojs6-plugin-lua-runtime-v0.1.3-rc.2-arm64-v8a-32C0B3FA.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Lua-Runtime/releases/download/v0.1.3-rc.2/autojs6-plugin-lua-runtime-v0.1.3-rc.2-arm64-v8a-32C0B3FA.apk",
+              "size": 1064156,
+              "digest": "sha256:b69767a72956daccf7b69f8b5353a00b6d9fadfab3867de7fb6d68c6615f9912",
+              "sha256": "b69767a72956daccf7b69f8b5353a00b6d9fadfab3867de7fb6d68c6615f9912",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "0.1.3-rc.2",
+              "versionCode": 102,
+              "packageName": "io.github.supermonster003.autojs6.plugin.lua.runtime",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "2416460d5eeb0209918c5b7b3da0cf3792f33e4c"
+            },
+            {
+              "name": "autojs6-plugin-lua-runtime-v0.1.3-rc.2-armeabi-v7a-83D028B5.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Lua-Runtime/releases/download/v0.1.3-rc.2/autojs6-plugin-lua-runtime-v0.1.3-rc.2-armeabi-v7a-83D028B5.apk",
+              "size": 850894,
+              "digest": "sha256:639bb2a3af171e17e9e316255dbaa8a86598421050bbfdae4ee12b5c2d5c3928",
+              "sha256": "639bb2a3af171e17e9e316255dbaa8a86598421050bbfdae4ee12b5c2d5c3928",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "0.1.3-rc.2",
+              "versionCode": 102,
+              "packageName": "io.github.supermonster003.autojs6.plugin.lua.runtime",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "2416460d5eeb0209918c5b7b3da0cf3792f33e4c"
+            },
+            {
+              "name": "autojs6-plugin-lua-runtime-v0.1.3-rc.2-universal-86191EA9.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Lua-Runtime/releases/download/v0.1.3-rc.2/autojs6-plugin-lua-runtime-v0.1.3-rc.2-universal-86191EA9.apk",
+              "size": 2609577,
+              "digest": "sha256:1f777bfa13fbe036a82fd9ddd17f8996d155e64bb861d0df46e358388825f19d",
+              "sha256": "1f777bfa13fbe036a82fd9ddd17f8996d155e64bb861d0df46e358388825f19d",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "0.1.3-rc.2",
+              "versionCode": 102,
+              "packageName": "io.github.supermonster003.autojs6.plugin.lua.runtime",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "2416460d5eeb0209918c5b7b3da0cf3792f33e4c"
+            },
+            {
+              "name": "autojs6-plugin-lua-runtime-v0.1.3-rc.2-x86-BB88C877.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Lua-Runtime/releases/download/v0.1.3-rc.2/autojs6-plugin-lua-runtime-v0.1.3-rc.2-x86-BB88C877.apk",
+              "size": 1025110,
+              "digest": "sha256:3f87ff6c1bf94cb826ddb5b735db2303a6ed1941ac664028ebc754b1c7b0dbd8",
+              "sha256": "3f87ff6c1bf94cb826ddb5b735db2303a6ed1941ac664028ebc754b1c7b0dbd8",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "0.1.3-rc.2",
+              "versionCode": 102,
+              "packageName": "io.github.supermonster003.autojs6.plugin.lua.runtime",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "2416460d5eeb0209918c5b7b3da0cf3792f33e4c"
+            },
+            {
+              "name": "autojs6-plugin-lua-runtime-v0.1.3-rc.2-x86_64-50CFAB33.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Lua-Runtime/releases/download/v0.1.3-rc.2/autojs6-plugin-lua-runtime-v0.1.3-rc.2-x86_64-50CFAB33.apk",
+              "size": 1052849,
+              "digest": "sha256:e617c7aeb01f5086315d00f08e3a334d1c1b1bdc634923f665a8f5955adb7026",
+              "sha256": "e617c7aeb01f5086315d00f08e3a334d1c1b1bdc634923f665a8f5955adb7026",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "0.1.3-rc.2",
+              "versionCode": 102,
+              "packageName": "io.github.supermonster003.autojs6.plugin.lua.runtime",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "2416460d5eeb0209918c5b7b3da0cf3792f33e4c"
+            }
+          ],
+          "prerelease": true,
+          "nativePageAlignment": 16384,
+          "nativePageAlignmentSource": "measured"
+        }
+      ],
+      "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+      ],
+      "tags": [
+        "official"
+      ],
+      "source": "OFFICIAL",
+      "nativePageAlignment": 16384,
+      "nativePageAlignmentSource": "measured",
+      "forceIgnoreLocalIcon": true,
+      "iconBackgroundColor": "transparent",
+      "nightIconBackgroundColor": "transparent"
+    },
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.bun.runtime",
+      "repository": {
+        "owner": "SuperMonster003",
+        "name": "AutoJs6-Plugin-Bun-Runtime"
+      },
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.bun.runtime/6ed64f6c765aafb9f9e54834f137339ecc44736d04da7548e7491ad0bb327cae.png",
+      "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.bun.runtime/3da0656d4cf9244f91795be257a1a62e50aa7872828b895564c160820943d3ef.png",
+      "title": "Bun Runtime",
+      "description": "Runs JavaScript and TypeScript with the independent Bun engine in an isolated Android process",
+      "localizedDescriptions": {
+        "values": "Runs JavaScript and TypeScript with the independent Bun engine in an isolated Android process",
+        "values-ar": "\u064a\u0634\u063a\u0644 JavaScript \u0648 TypeScript \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0645\u062d\u0631\u0643 Bun \u0627\u0644\u0645\u0633\u062a\u0642\u0644 \u062f\u0627\u062e\u0644 \u0639\u0645\u0644\u064a\u0629 Android \u0645\u0639\u0632\u0648\u0644\u0629",
+        "values-en": "Runs JavaScript and TypeScript with the independent Bun engine in an isolated Android process",
+        "values-es": "Ejecuta JavaScript y TypeScript con el motor Bun independiente en un proceso Android aislado",
+        "values-fr": "Ex\u00e9cute JavaScript et TypeScript avec le moteur Bun ind\u00e9pendant dans un processus Android isol\u00e9",
+        "values-ja": "\u72ec\u7acb\u3057\u305f Android \u30d7\u30ed\u30bb\u30b9\u3067 Bun \u30a8\u30f3\u30b8\u30f3\u3092\u4f7f\u3063\u3066 JavaScript \u3068 TypeScript \u3092\u5b9f\u884c\u3057\u307e\u3059",
+        "values-ko": "\uaca9\ub9ac\ub41c Android \ud504\ub85c\uc138\uc2a4\uc5d0\uc11c \ub3c5\ub9bd Bun \uc5d4\uc9c4\uc73c\ub85c JavaScript\uc640 TypeScript\ub97c \uc2e4\ud589\ud569\ub2c8\ub2e4",
+        "values-ru": "\u0417\u0430\u043f\u0443\u0441\u043a\u0430\u0435\u0442 JavaScript \u0438 TypeScript \u0432 \u043d\u0435\u0437\u0430\u0432\u0438\u0441\u0438\u043c\u043e\u043c \u0434\u0432\u0438\u0436\u043a\u0435 Bun \u0432 \u0438\u0437\u043e\u043b\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u043e\u043c \u043f\u0440\u043e\u0446\u0435\u0441\u0441\u0435 Android",
+        "values-zh": "\u5728\u9694\u79bb\u7684 Android \u8fdb\u7a0b\u4e2d\u4f7f\u7528\u72ec\u7acb Bun \u5f15\u64ce\u8fd0\u884c JavaScript \u548c TypeScript",
+        "values-zh-rHK": "\u5728\u9694\u96e2\u7684 Android \u7a0b\u5e8f\u4e2d\u4f7f\u7528\u7368\u7acb Bun \u5f15\u64ce\u57f7\u884c JavaScript \u548c TypeScript",
+        "values-zh-rTW": "\u5728\u9694\u96e2\u7684 Android \u884c\u7a0b\u4e2d\u4f7f\u7528\u7368\u7acb Bun \u5f15\u64ce\u57f7\u884c JavaScript \u548c TypeScript"
+      },
+      "instructionHardCoded": "Put \\\"bun\\\"; alone on the first line of a JS or TS file, then run it from AutoJs6 as usual. Each run executes that single file only: npm dependencies are never auto-installed, and AutoJs6 built-in functions are not available inside Bun scripts.",
+      "localizedInstructionHardCoded": {
+        "values": "Put \\\"bun\\\"; alone on the first line of a JS or TS file, then run it from AutoJs6 as usual. Each run executes that single file only: npm dependencies are never auto-installed, and AutoJs6 built-in functions are not available inside Bun scripts.",
+        "values-ar": "\u0636\u0639 \\\"bun\\\"; \u0648\u062d\u062f\u0647 \u0641\u064a \u0627\u0644\u0633\u0637\u0631 \u0627\u0644\u0623\u0648\u0644 \u0645\u0646 \u0645\u0644\u0641 JS \u0623\u0648 TS, \u062b\u0645 \u0634\u063a\u0644 \u0627\u0644\u0645\u0644\u0641 \u0645\u0646 AutoJs6 \u0643\u0627\u0644\u0645\u0639\u062a\u0627\u062f. \u064a\u0646\u0641\u0630 \u0643\u0644 \u062a\u0634\u063a\u064a\u0644 \u0647\u0630\u0627 \u0627\u0644\u0645\u0644\u0641 \u0648\u062d\u062f\u0647: \u0644\u0627 \u064a\u062a\u0645 \u062a\u062b\u0628\u064a\u062a npm dependency \u062a\u0644\u0642\u0627\u0626\u064a\u0627 \u0623\u0628\u062f\u0627, \u0648\u062f\u0648\u0627\u0644 AutoJs6 \u0627\u0644\u0645\u062f\u0645\u062c\u0629 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d\u0629 \u062f\u0627\u062e\u0644 Bun script.",
+        "values-en": "Put \\\"bun\\\"; alone on the first line of a JS or TS file, then run it from AutoJs6 as usual. Each run executes that single file only: npm dependencies are never auto-installed, and AutoJs6 built-in functions are not available inside Bun scripts.",
+        "values-es": "Pon \\\"bun\\\"; solo en la primera l\u00ednea de un archivo JS o TS y ejec\u00fatalo desde AutoJs6 como siempre. Cada ejecuci\u00f3n procesa solo ese archivo: las dependencias npm nunca se instalan autom\u00e1ticamente y las funciones integradas de AutoJs6 no est\u00e1n disponibles dentro de Bun.",
+        "values-fr": "Placez \\\"bun\\\"; seul sur la premi\u00e8re ligne d\\'un fichier JS ou TS, puis ex\u00e9cutez-le depuis AutoJs6 comme d\\'habitude. Chaque ex\u00e9cution traite uniquement ce fichier: les d\u00e9pendances npm ne sont jamais install\u00e9es automatiquement et les fonctions int\u00e9gr\u00e9es d\\'AutoJs6 ne sont pas disponibles dans Bun.",
+        "values-ja": "JS \u307e\u305f\u306f TS \u30d5\u30a1\u30a4\u30eb\u306e 1 \u884c\u76ee\u306b \\\"bun\\\"; \u3060\u3051\u3092\u66f8\u304d, \u3044\u3064\u3082\u901a\u308a AutoJs6 \u304b\u3089\u5b9f\u884c\u3057\u307e\u3059. \u5404\u5b9f\u884c\u306f\u305d\u306e\u30d5\u30a1\u30a4\u30eb 1 \u3064\u3060\u3051\u3092\u5b9f\u884c\u3057, npm dependency \u304c\u81ea\u52d5\u3067\u30a4\u30f3\u30b9\u30c8\u30fc\u30eb\u3055\u308c\u308b\u3053\u3068\u306f\u306a\u304f, AutoJs6 \u306e\u5185\u8535\u95a2\u6570\u3082 Bun \u5185\u3067\u306f\u4f7f\u3048\u307e\u305b\u3093.",
+        "values-ko": "JS \ub610\ub294 TS \ud30c\uc77c\uc758 \uccab \uc904\uc5d0 \\\"bun\\\";\ub9cc \ub2e8\ub3c5\uc73c\ub85c \ub123\uace0 \ud3c9\uc18c\ucc98\ub7fc AutoJs6\uc5d0\uc11c \uc2e4\ud589\ud558\uc138\uc694. \uac01 \uc2e4\ud589\uc740 \uadf8 \ud30c\uc77c \ud558\ub098\ub9cc \uc2e4\ud589\ud558\uba70, npm dependency\ub294 \uc790\ub3d9\uc73c\ub85c \uc124\uce58\ub418\uc9c0 \uc54a\uace0 AutoJs6 \ub0b4\uc7a5 \ud568\uc218\ub294 Bun \uc548\uc5d0\uc11c \uc0ac\uc6a9\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4.",
+        "values-ru": "\u041f\u043e\u043c\u0435\u0441\u0442\u0438\u0442\u0435 \\\"bun\\\"; \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e\u0439 \u043f\u0435\u0440\u0432\u043e\u0439 \u0441\u0442\u0440\u043e\u043a\u043e\u0439 \u0444\u0430\u0439\u043b\u0430 JS \u0438\u043b\u0438 TS, \u0437\u0430\u0442\u0435\u043c \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0444\u0430\u0439\u043b \u0438\u0437 AutoJs6 \u043e\u0431\u044b\u0447\u043d\u044b\u043c \u0441\u043f\u043e\u0441\u043e\u0431\u043e\u043c. \u041a\u0430\u0436\u0434\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u044b\u043f\u043e\u043b\u043d\u044f\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u044d\u0442\u043e\u0442 \u0444\u0430\u0439\u043b: npm-\u0437\u0430\u0432\u0438\u0441\u0438\u043c\u043e\u0441\u0442\u0438 \u043d\u0438\u043a\u043e\u0433\u0434\u0430 \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u044e\u0442\u0441\u044f \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438, \u0430 \u0432\u0441\u0442\u0440\u043e\u0435\u043d\u043d\u044b\u0435 \u0444\u0443\u043d\u043a\u0446\u0438\u0438 AutoJs6 \u0432\u043d\u0443\u0442\u0440\u0438 Bun \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u044b.",
+        "values-zh": "\u5728 JS \u6216 TS \u6587\u4ef6\u7b2c\u4e00\u884c\u5355\u72ec\u5199\u4e0a \\\"bun\\\";, \u7136\u540e\u7167\u5e38\u4ece AutoJs6 \u8fd0\u884c\u8be5\u6587\u4ef6. \u6bcf\u6b21\u8fd0\u884c\u53ea\u6267\u884c\u8fd9\u4e00\u4e2a\u6587\u4ef6: \u4e0d\u4f1a\u81ea\u52a8\u5b89\u88c5 npm \u4f9d\u8d56, Bun \u811a\u672c\u4e2d\u4e5f\u65e0\u6cd5\u4f7f\u7528 AutoJs6 \u5185\u7f6e\u51fd\u6570.",
+        "values-zh-rHK": "\u5728 JS \u6216 TS \u6a94\u6848\u7b2c\u4e00\u884c\u55ae\u7368\u52a0\u5165 \\\"bun\\\";, \u7136\u5f8c\u7167\u5e38\u5f9e AutoJs6 \u57f7\u884c\u8a72\u6a94\u6848. \u6bcf\u6b21\u57f7\u884c\u53ea\u6703\u57f7\u884c\u9019\u4e00\u500b\u6a94\u6848: \u4e0d\u6703\u81ea\u52d5\u5b89\u88dd npm dependency, Bun \u8173\u672c\u4e2d\u4e5f\u7121\u6cd5\u4f7f\u7528 AutoJs6 \u5167\u7f6e\u51fd\u6578.",
+        "values-zh-rTW": "\u5728 JS \u6216 TS \u6a94\u6848\u7b2c\u4e00\u884c\u55ae\u7368\u52a0\u5165 \\\"bun\\\";, \u7136\u5f8c\u7167\u5e38\u5f9e AutoJs6 \u57f7\u884c\u8a72\u6a94\u6848. \u6bcf\u6b21\u57f7\u884c\u53ea\u6703\u57f7\u884c\u9019\u4e00\u500b\u6a94\u6848: \u4e0d\u6703\u81ea\u52d5\u5b89\u88dd npm dependency, Bun \u8173\u672c\u4e2d\u4e5f\u7121\u6cd5\u4f7f\u7528 AutoJs6 \u5167\u5efa\u51fd\u6578."
+      },
+      "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw/plugin_instruction.md",
+      "localizedInstructionMarkdownUrls": {
+        "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw-ar/plugin_instruction.md",
+        "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw-en/plugin_instruction.md",
+        "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw-es/plugin_instruction.md",
+        "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw-fr/plugin_instruction.md",
+        "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw-ja/plugin_instruction.md",
+        "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw-ko/plugin_instruction.md",
+        "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw-ru/plugin_instruction.md",
+        "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+        "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+        "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw-zh/plugin_instruction.md",
+        "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/refs/tags/v0.22.0/app/src/main/res/raw/plugin_instruction.md"
+      },
+      "author": "SuperMonster003",
+      "collaborators": [],
+      "engine": "bun",
+      "variant": "bun-1.4.0-android",
+      "engineId": "bun-runtime",
+      "featured": true,
+      "releases": [
+        {
+          "versionName": "0.22.0",
+          "versionCode": 349,
+          "versionDate": "2026-11-04",
+          "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/releases/tag/v0.22.0",
+          "changelogText": "Bun Runtime 0.22.0\r\n\r\nOfficial APKs signed with the AutoJs6 ...",
+          "assets": [
+            {
+              "name": "autojs6-plugin-bun-runtime-v0.22.0-arm64-v8a-698de308.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/releases/download/v0.22.0/autojs6-plugin-bun-runtime-v0.22.0-arm64-v8a-698de308.apk",
+              "size": 36306942,
+              "digest": "sha256:2b23e0bc6258d65c519d9adb565e0491ed45f2bedb17c7eca83c7fa4cffe31d6",
+              "sha256": "2b23e0bc6258d65c519d9adb565e0491ed45f2bedb17c7eca83c7fa4cffe31d6",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "0.22.0",
+              "versionCode": 349,
+              "packageName": "io.github.supermonster003.autojs6.plugin.bun.runtime",
+              "supportedAbis": [
+                "arm64-v8a",
+                "x86_64"
+              ],
+              "sourceCommit": "a38fd3714f6d9e46d3386996883bd46c1292d69e"
+            },
+            {
+              "name": "autojs6-plugin-bun-runtime-v0.22.0-universal-a7fe050d.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/releases/download/v0.22.0/autojs6-plugin-bun-runtime-v0.22.0-universal-a7fe050d.apk",
+              "size": 72886862,
+              "digest": "sha256:031a6c993ad83c383354f5aa7d94431b9a3a99c9d2cf23ea35dda8861b9e3552",
+              "sha256": "031a6c993ad83c383354f5aa7d94431b9a3a99c9d2cf23ea35dda8861b9e3552",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "0.22.0",
+              "versionCode": 349,
+              "packageName": "io.github.supermonster003.autojs6.plugin.bun.runtime",
+              "supportedAbis": [
+                "arm64-v8a",
+                "x86_64"
+              ],
+              "sourceCommit": "a38fd3714f6d9e46d3386996883bd46c1292d69e"
+            },
+            {
+              "name": "autojs6-plugin-bun-runtime-v0.22.0-x86_64-13de155b.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Bun-Runtime/releases/download/v0.22.0/autojs6-plugin-bun-runtime-v0.22.0-x86_64-13de155b.apk",
+              "size": 37699484,
+              "digest": "sha256:aa211f4c1b9373baf59db56aeb35030918318b50baf22a342fb7543cfe56050e",
+              "sha256": "aa211f4c1b9373baf59db56aeb35030918318b50baf22a342fb7543cfe56050e",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "0.22.0",
+              "versionCode": 349,
+              "packageName": "io.github.supermonster003.autojs6.plugin.bun.runtime",
+              "supportedAbis": [
+                "arm64-v8a",
+                "x86_64"
+              ],
+              "sourceCommit": "a38fd3714f6d9e46d3386996883bd46c1292d69e"
+            }
+          ],
+          "prerelease": false,
+          "nativePageAlignment": 16384,
+          "nativePageAlignmentSource": "measured"
+        }
+      ],
+      "supportedAbis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "tags": [
+        "official"
+      ],
+      "source": "OFFICIAL",
+      "nativePageAlignment": 16384,
+      "nativePageAlignmentSource": "measured",
+      "forceIgnoreLocalIcon": true,
+      "iconBackgroundColor": "transparent",
+      "nightIconBackgroundColor": "transparent"
+    },
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.mcp.server",
+      "repository": {
+        "owner": "SuperMonster003",
+        "name": "AutoJs6-Plugin-MCP-Server"
+      },
+      "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.mcp.server/8ae69d495bb767184693155a7c6f243a4e057f6ab959e6ac3631abaf0395a55a.png",
+      "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.mcp.server/8109458f760250466e63bb2e16a1989f1ceb5cb352a18c3374ac56d3ed1e27eb.png",
+      "title": "MCP Server",
+      "description": "Exposes device automation to AI agents over the Model Context Protocol",
+      "localizedDescriptions": {
+        "values": "Exposes device automation to AI agents over the Model Context Protocol",
+        "values-ar": "\u064a\u062a\u064a\u062d \u0623\u062a\u0645\u062a\u0629 \u0627\u0644\u062c\u0647\u0627\u0632 \u0644\u0648\u0643\u0644\u0627\u0621 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a \u0639\u0628\u0631 Model Context Protocol",
+        "values-en": "Exposes device automation to AI agents over the Model Context Protocol",
+        "values-es": "Expone la automatizaci\u00f3n del dispositivo a agentes de IA mediante el Model Context Protocol",
+        "values-fr": "Expose l\\'automatisation de l\\'appareil aux agents IA via le Model Context Protocol",
+        "values-ja": "Model Context Protocol \u3092\u901a\u3058\u3066 AI \u30a8\u30fc\u30b8\u30a7\u30f3\u30c8\u306b\u30c7\u30d0\u30a4\u30b9\u81ea\u52d5\u5316\u6a5f\u80fd\u3092\u516c\u958b",
+        "values-ko": "Model Context Protocol\uc744 \ud1b5\ud574 AI \uc5d0\uc774\uc804\ud2b8\uc5d0 \uae30\uae30 \uc790\ub3d9\ud654 \uae30\ub2a5\uc744 \uc81c\uacf5",
+        "values-ru": "\u041e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0437\u0430\u0446\u0438\u044e \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0430 \u0434\u043b\u044f \u0418\u0418-\u0430\u0433\u0435\u043d\u0442\u043e\u0432 \u043f\u043e \u043f\u0440\u043e\u0442\u043e\u043a\u043e\u043b\u0443 Model Context Protocol",
+        "values-zh": "\u901a\u8fc7 Model Context Protocol \u5411 AI \u4ee3\u7406\u5f00\u653e\u8bbe\u5907\u81ea\u52a8\u5316\u80fd\u529b",
+        "values-zh-rHK": "\u900f\u904e Model Context Protocol \u5411 AI \u4ee3\u7406\u958b\u653e\u88dd\u7f6e\u81ea\u52d5\u5316\u80fd\u529b",
+        "values-zh-rTW": "\u900f\u904e Model Context Protocol \u5411 AI \u4ee3\u7406\u958b\u653e\u88dd\u7f6e\u81ea\u52d5\u5316\u80fd\u529b"
+      },
+      "localizedInstructionHardCoded": {},
+      "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw/plugin_instruction.md",
+      "localizedInstructionMarkdownUrls": {
+        "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw-ar/plugin_instruction.md",
+        "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw-en/plugin_instruction.md",
+        "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw-es/plugin_instruction.md",
+        "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw-fr/plugin_instruction.md",
+        "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw-ja/plugin_instruction.md",
+        "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw-ko/plugin_instruction.md",
+        "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw-ru/plugin_instruction.md",
+        "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+        "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+        "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw-zh/plugin_instruction.md",
+        "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/refs/tags/v1.3.1/app/src/main/res/raw/plugin_instruction.md"
+      },
+      "author": "SuperMonster003",
+      "collaborators": [],
+      "engine": "mcp-server",
+      "variant": "default",
+      "engineId": "mcp-server",
+      "requiresHostVersion": 5298,
+      "featured": true,
+      "releases": [
+        {
+          "versionName": "1.3.1",
+          "versionCode": 266,
+          "versionDate": "2026-11-19",
+          "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/releases/tag/v1.3.1",
+          "changelogText": "MCP Server 1.3.1\n\nOfficial APKs signed with the AutoJs6 rele...",
+          "assets": [
+            {
+              "name": "autojs6-plugin-mcp-server-v1.3.1-7f24a6f1.apk",
+              "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-MCP-Server/releases/download/v1.3.1/autojs6-plugin-mcp-server-v1.3.1-7f24a6f1.apk",
+              "size": 2685778,
+              "digest": "sha256:9d9203fabcb31643e8cc8f11f026b482e32b227a9617149387b5de3ca006fd00",
+              "sha256": "9d9203fabcb31643e8cc8f11f026b482e32b227a9617149387b5de3ca006fd00",
+              "signerSha256": [
+                "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+              ],
+              "versionName": "1.3.1",
+              "versionCode": 266,
+              "packageName": "io.github.supermonster003.autojs6.plugin.mcp.server",
+              "supportedAbis": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86"
+              ],
+              "sourceCommit": "e66afc30f3734f1de8201df4c058fb28bd85c1f6"
+            }
+          ],
+          "prerelease": false,
+          "nativePageAlignment": 16384,
+          "nativePageAlignmentSource": "measured"
+        }
+      ],
+      "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+      ],
+      "tags": [
+        "official"
+      ],
+      "source": "OFFICIAL",
+      "nativePageAlignment": 16384,
+      "nativePageAlignmentSource": "measured",
+      "forceIgnoreLocalIcon": true,
+      "iconBackgroundColor": "transparent",
+      "nightIconBackgroundColor": "transparent"
+    }
+  ],
+  "deferredItems": []
+}

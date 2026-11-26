@@ -1,0 +1,21 @@
+plugins: 6 in the official index (give a NAME to build --plugin)
+
+NAME                                   VERSION                        TITLE
+apkinspector                           1.2.6 (65)                     APK Inspector
+bun.runtime                            0.22.0 (349)                   Bun Runtime
+mcp.server                             1.3.1 (266)                    MCP Server
+org.autojs.plugin.apkbuilder.template  1.2.27+autojs6-6.8.0 (664002)  APK Builder Template
+pinyin4j                               1.4.1 (43)                     Pinyin4j
+three.macaw.speech                     1.6.2 (198)                    3-Macaw Speech
+
+RETIRED              REPLACED BY
+accessibilitycompat  three.adapt.a11y
+ai.agent             three.stove.agent
+angus.mail           three.stamp.mail
+archivemanager       three.stack.archive
+imagetools           three.maple.image
+imageviewer          three.maple.image
+opencc               three.hanzi.cc
+readium.epub.reader  three.folio.epub
+screencolorpicker    three.color.picker
+videoplayer          three.amber.player
