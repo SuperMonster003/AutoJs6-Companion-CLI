@@ -4,6 +4,7 @@ import { PackRejectedError } from '../deploy/deploy.js';
 import { defaultCacheDir, IndexClient } from '../index-client/index-client.js';
 import { runBuild, type BuildCliValues } from './build.js';
 import { runDeploy, type DeployCliValues, type DeployIo } from './deploy.js';
+import { EventStream } from './events-stream.js';
 import { EXIT, exitCodeOf, UsageError, type ExitCode } from './exit-codes.js';
 import { inspectPackFile, renderJson, renderText, reportExitCode } from './inspect.js';
 import { runPlugins } from './plugins.js';
@@ -63,6 +64,8 @@ Options of plugins:
 
 Options:
   --json                  Print the result as JSON (inspect, deploy, build, plugins)
+  --events                Print the progress and the result as JSON lines (deploy, build); the password
+                          then comes from AUTOJS6_COMPANION_PASSWORD
   -h, --help              Show this help
   -v, --version           Show the version
 
@@ -95,9 +98,10 @@ const DEPLOY_OPTIONS = [
     'password',
     'dry-run',
     'adb',
+    'events',
 ] as const;
 const INSPECT_OPTIONS = ['index'] as const;
-const BUILD_OPTIONS = ['plugin', 'plugins-file', 'manifest-only', 'abi', 'settings', 'permissions', 'files-dir', 'host-apk', 'files', 'name', 'force'] as const;
+const BUILD_OPTIONS = ['plugin', 'plugins-file', 'manifest-only', 'abi', 'settings', 'permissions', 'files-dir', 'host-apk', 'files', 'name', 'force', 'events'] as const;
 const PLUGINS_OPTIONS = ['refresh'] as const;
 /** The options each command takes (besides --json, --help and --version). */
 const COMMAND_OPTIONS: Readonly<Record<string, readonly string[]>> = {
@@ -108,12 +112,64 @@ const COMMAND_OPTIONS: Readonly<Record<string, readonly string[]>> = {
 };
 const ALL_OPTIONS = [...new Set([...INSPECT_OPTIONS, ...DEPLOY_OPTIONS, ...BUILD_OPTIONS, ...PLUGINS_OPTIONS])];
 
+const OPTIONS = {
+    help: { type: 'boolean', short: 'h' },
+    version: { type: 'boolean', short: 'v' },
+    json: { type: 'boolean' },
+    events: { type: 'boolean' },
+    index: { type: 'boolean' },
+    serial: { type: 'string', short: 's', multiple: true },
+    all: { type: 'boolean' },
+    'host-apk': { type: 'string' },
+    latest: { type: 'boolean' },
+    offline: { type: 'boolean' },
+    'no-plugins': { type: 'boolean' },
+    'no-settings': { type: 'boolean' },
+    'no-permissions': { type: 'boolean' },
+    'no-files': { type: 'boolean' },
+    categories: { type: 'string' },
+    'plugin-settings': { type: 'string' },
+    'no-plugin-settings': { type: 'boolean' },
+    files: { type: 'string' },
+    password: { type: 'boolean' },
+    'dry-run': { type: 'boolean' },
+    adb: { type: 'string' },
+    plugin: { type: 'string', multiple: true },
+    'plugins-file': { type: 'string' },
+    'manifest-only': { type: 'boolean' },
+    abi: { type: 'string' },
+    settings: { type: 'string' },
+    permissions: { type: 'string' },
+    'files-dir': { type: 'string' },
+    name: { type: 'string' },
+    force: { type: 'boolean' },
+    refresh: { type: 'boolean' },
+} as const;
+
+/**
+ * The progress stream when [argv] asks for one (deploy or build with --events, P11.2). Read leniently, so that a
+ * usage error of the same command line still ends the stream with its error line.
+ */
+function eventStreamOf(argv: string[], io: Io): EventStream | undefined {
+    let loose;
+    try {
+        loose = parseArgs({ args: argv, allowPositionals: true, strict: false, options: OPTIONS });
+    } catch {
+        return undefined;
+    }
+    const command = loose.positionals[0];
+    if (loose.values.events !== true || loose.values.help === true || loose.values.version === true) return undefined;
+    return command === 'deploy' || command === 'build' ? new EventStream(io.stdout, io.version, command) : undefined;
+}
+
 /** Runs the command line with [argv] (without the node and script paths) and returns the exit status. */
 export async function main(argv: string[], io: Io): Promise<ExitCode> {
+    const stream = eventStreamOf(argv, io);
     try {
-        return await run(argv, io);
+        return await run(argv, io, stream);
     } catch (error) {
         const code = exitCodeOf(error);
+        stream?.error(code, code === EXIT.INTERNAL ? `internal error: ${(error as Error)?.message ?? String(error)}` : (error as Error).message);
         if (code === EXIT.INTERNAL) {
             io.stderr(`autojs6-companion: internal error: ${(error as Error)?.stack ?? String(error)}\n`);
         } else {
@@ -134,45 +190,14 @@ export async function main(argv: string[], io: Io): Promise<ExitCode> {
     }
 }
 
-async function run(argv: string[], io: Io): Promise<ExitCode> {
+async function run(argv: string[], io: Io, stream: EventStream | undefined): Promise<ExitCode> {
     let parsed;
     try {
         parsed = parseArgs({
             args: argv,
             allowPositionals: true,
             strict: true,
-            options: {
-                help: { type: 'boolean', short: 'h' },
-                version: { type: 'boolean', short: 'v' },
-                json: { type: 'boolean' },
-                index: { type: 'boolean' },
-                serial: { type: 'string', short: 's', multiple: true },
-                all: { type: 'boolean' },
-                'host-apk': { type: 'string' },
-                latest: { type: 'boolean' },
-                offline: { type: 'boolean' },
-                'no-plugins': { type: 'boolean' },
-                'no-settings': { type: 'boolean' },
-                'no-permissions': { type: 'boolean' },
-                'no-files': { type: 'boolean' },
-                categories: { type: 'string' },
-                'plugin-settings': { type: 'string' },
-                'no-plugin-settings': { type: 'boolean' },
-                files: { type: 'string' },
-                password: { type: 'boolean' },
-                'dry-run': { type: 'boolean' },
-                adb: { type: 'string' },
-                plugin: { type: 'string', multiple: true },
-                'plugins-file': { type: 'string' },
-                'manifest-only': { type: 'boolean' },
-                abi: { type: 'string' },
-                settings: { type: 'string' },
-                permissions: { type: 'string' },
-                'files-dir': { type: 'string' },
-                name: { type: 'string' },
-                force: { type: 'boolean' },
-                refresh: { type: 'boolean' },
-            },
+            options: OPTIONS,
         });
     } catch (error) {
         throw new UsageError((error as Error).message);
@@ -206,10 +231,10 @@ async function run(argv: string[], io: Io): Promise<ExitCode> {
         throw new UsageError(rest.length === 0 ? `${command} needs the path of a pack` : `${command} takes one pack${command === 'build' ? ' (give plugins with --plugin)' : ''}`);
     }
     if (command === 'deploy') {
-        return runDeploy(rest[0], values as DeployCliValues, io);
+        return runDeploy(rest[0], values as DeployCliValues, io, stream);
     }
     if (command === 'build') {
-        return runBuild(rest[0], values as BuildCliValues, io);
+        return runBuild(rest[0], values as BuildCliValues, io, stream);
     }
     const index = values.index ? (io.index ?? new IndexClient({ cacheDir: defaultCacheDir(io.env), userAgent: `autojs6-companion/${io.version}` })) : undefined;
     const report = await inspectPackFile(rest[0], { index });

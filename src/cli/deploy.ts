@@ -1,7 +1,8 @@
 import { Adb } from '../adb/adb.js';
 import { deploy, type DeployReport } from '../deploy/deploy.js';
-import { renderDeployJson, renderDeployText } from '../deploy/render.js';
+import { deployJsonObject, renderDeployJson, renderDeployText } from '../deploy/render.js';
 import { defaultCacheDir, IndexClient } from '../index-client/index-client.js';
+import { EventStream } from './events-stream.js';
 import { EXIT, UsageError, type ExitCode } from './exit-codes.js';
 import { PASSWORD_ENV, readHiddenLine } from './password.js';
 
@@ -24,6 +25,8 @@ export interface DeployCliValues {
     password?: boolean;
     'dry-run'?: boolean;
     json?: boolean;
+    /** The progress and the result as JSON lines on stdout (P11.2, since 1.2.0). */
+    events?: boolean;
     adb?: string;
 }
 
@@ -56,7 +59,12 @@ export function deployExitCode(report: DeployReport): ExitCode {
     return EXIT.OK;
 }
 
-export async function runDeploy(pack: string, values: DeployCliValues, io: DeployIo): Promise<ExitCode> {
+/**
+ * Runs deploy. With --events the lines go to [stream] (main passes the one that also gets the error line of a
+ * failure without a report), or to one made on io.stdout.
+ */
+export async function runDeploy(pack: string, values: DeployCliValues, io: DeployIo, stream?: EventStream): Promise<ExitCode> {
+    const events = values.events ? (stream ?? new EventStream(io.stdout, io.version, 'deploy')) : undefined;
     if (values.serial?.length && values.all) throw new UsageError('give --serial or --all, not both');
     if (values.offline && values.latest) throw new UsageError('--latest needs the official index; it cannot go with --offline');
     if (values.files !== undefined && values.files !== 'skip' && values.files !== 'overwrite') throw new UsageError('--files takes skip or overwrite');
@@ -77,6 +85,7 @@ export async function runDeploy(pack: string, values: DeployCliValues, io: Deplo
     if (fromEnv) {
         password = Buffer.from(fromEnv, 'utf8');
     } else if (values.password && !values['dry-run']) {
+        if (events) throw new UsageError(`--password reads the terminal; with --events set ${PASSWORD_ENV} instead`);
         const read = io.readPassword ?? ((prompt: string) => readHiddenLine(prompt));
         let typed: string;
         try {
@@ -88,7 +97,9 @@ export async function runDeploy(pack: string, values: DeployCliValues, io: Deplo
         password = Buffer.from(typed, 'utf8');
     }
 
-    const adb = io.adb ?? Adb.locate({ explicit: values.adb, env: io.env });
+    const located = io.adb ?? Adb.locate({ explicit: values.adb, env: io.env });
+    // With --events the start line names the devices as soon as they are chosen.
+    const adb = events ? withChosenDevices(located, serials => events.devices(serials)) : located;
     let index: IndexClient | undefined = io.index;
     const json = values.json === true;
     try {
@@ -115,6 +126,7 @@ export async function runDeploy(pack: string, values: DeployCliValues, io: Deplo
                 index: () => (index ??= new IndexClient({ cacheDir: defaultCacheDir(io.env), userAgent: `autojs6-companion/${io.version}` })),
                 cacheDir: defaultCacheDir(io.env),
                 progress: (serial, text) => io.stderr(`${serial}: ${text}\n`),
+                onEvent: events ? event => events.event(event) : undefined,
                 now: io.now,
                 delay: io.delay,
                 nonce: io.nonce,
@@ -123,9 +135,21 @@ export async function runDeploy(pack: string, values: DeployCliValues, io: Deplo
             },
         );
         const code = deployExitCode(report);
-        io.stdout(json ? renderDeployJson(report, { version: io.version, exitCode: code }) : renderDeployText(report));
+        if (events) events.result(code, deployJsonObject(report, { version: io.version, exitCode: code }));
+        else io.stdout(json ? renderDeployJson(report, { version: io.version, exitCode: code }) : renderDeployText(report));
         return code;
     } finally {
         password?.fill(0);
     }
+}
+
+/** [adb] that tells [chosen] the serials of the devices select returns. */
+function withChosenDevices(adb: Adb, chosen: (serials: string[]) => void): Adb {
+    const wrapped = Object.create(adb) as Adb;
+    wrapped.select = async options => {
+        const devices = await adb.select(options);
+        chosen(devices.map(d => d.serial));
+        return devices;
+    };
+    return wrapped;
 }

@@ -432,3 +432,46 @@ test('the library: build with events (resolve, download, write, check); a listen
         e => e instanceof BuildRefusedError || /exists/.test(e.message),
     );
 });
+
+test('build --events: the start line, resolve / download / write / check lines, the result with the report of --json (P11.2, T49)', async () => {
+    const dir = await tempDir();
+    const settings = path.join(dir, 'settings.zip');
+    await writeFile(settings, settingsArchive());
+    const output = path.join(dir, 'events.aj6pack');
+    const argv = ['build', output, '--plugin', 'mcp.server,pinyin4j', '--abi', 'x86_64', '--settings', settings];
+    const out = [];
+    const err = [];
+    const code = await main([...argv, '--events', '--json'], { stdout: t => out.push(t), stderr: t => err.push(t), env: { AUTOJS6_COMPANION_CACHE: await tempDir() }, version: '1.1.0', index: fakeIndex(), createdAt: CREATED });
+    assert.equal(code, EXIT.OK, err.join(''));
+    for (const chunk of out) assert.ok(chunk.endsWith('\n') && chunk.indexOf('\n') === chunk.length - 1, `one line per write: ${chunk}`);
+    const lines = out.map(chunk => JSON.parse(chunk));
+    assert.deepEqual(lines[0], { type: 'start', schema: 1, version: '1.1.0', command: 'build', serials: [] });
+    const events = lines.slice(1, -1);
+    assert.deepEqual(events.map(e => e.type).filter((t, i, all) => t !== all[i - 1]), ['resolve', 'download', 'resolve', 'download', 'write', 'check']);
+    for (const e of events) assert.equal(e.serial, null);
+    // Every progress line on stderr has its event, in the same order.
+    assert.deepEqual(err.join('').split('\n').filter(Boolean), events.filter(e => e.message !== null).map(e => e.message));
+    const result = lines.at(-1);
+    assert.deepEqual(Object.keys(result), ['type', 'exitCode', 'report']);
+    assert.equal(result.exitCode, EXIT.OK);
+    // The report is the object --json prints (the same pack again).
+    const json = await runCli([...argv, '--json', '--force']);
+    assert.equal(json.code, EXIT.OK, json.stderr);
+    const strip = value => JSON.parse(JSON.stringify(value, (key, v) => (key === 'durationMs' ? 0 : v)));
+    assert.deepEqual(strip(result.report), strip(JSON.parse(json.stdout)));
+    // R4: no setting value.
+    for (const value of SECRETS) assert.ok(!out.join('').includes(value) && !err.join('').includes(value), value);
+
+    // A refused build ends with an error line and writes nothing.
+    const refused = path.join(dir, 'refused.aj6pack');
+    const r = await runCli(['build', refused, '--plugin', 'nope.plugin.x', '--events']);
+    assert.equal(r.code, EXIT.CHECK_FAILED);
+    const refusedLines = r.stdout.trimEnd().split('\n').map(l => JSON.parse(l));
+    assert.deepEqual(refusedLines.map(l => l.type), ['start', 'error']);
+    assert.equal(refusedLines[1].exitCode, EXIT.CHECK_FAILED);
+    assert.ok(r.stderr.startsWith(`autojs6-companion: ${refusedLines[1].message}\n`), r.stderr);
+    assert.ok(!(await readdir(dir)).includes('refused.aj6pack'));
+    const usage = await runCli(['build', refused, '--files', 'skip', '--events']);
+    assert.equal(usage.code, EXIT.USAGE);
+    assert.deepEqual(usage.stdout.trimEnd().split('\n').map(l => JSON.parse(l).type), ['start', 'error']);
+});

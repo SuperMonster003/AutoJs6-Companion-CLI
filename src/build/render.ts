@@ -47,6 +47,11 @@ export function renderBuildText(report: BuildReport): string {
     );
 }
 
+/** The object --json prints for build (and the report of the result line of --events). */
+export function buildJsonObject(report: BuildReport, extra: { version: string }): Record<string, unknown> {
+    return { tool: 'autojs6-companion', version: extra.version, command: 'build', ...report, exitCode: 0 };
+}
+
 export function renderBuildJson(report: BuildReport, extra: { version: string }): string {
-    return JSON.stringify({ tool: 'autojs6-companion', version: extra.version, command: 'build', ...report, exitCode: 0 }, null, 2) + '\n';
+    return JSON.stringify(buildJsonObject(report, extra), null, 2) + '\n';
 }

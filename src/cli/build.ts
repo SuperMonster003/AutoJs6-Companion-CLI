@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { build, parsePluginList, parsePluginSpec, type BuildPluginSpec } from '../build/build.js';
-import { renderBuildJson, renderBuildText } from '../build/render.js';
+import { buildJsonObject, renderBuildJson, renderBuildText } from '../build/render.js';
 import { defaultCacheDir, IndexClient } from '../index-client/index-client.js';
+import { EventStream } from './events-stream.js';
 import { EXIT, UsageError, type ExitCode } from './exit-codes.js';
 
 /** The build command line (P9.1): options to [build], progress lines on stderr, the summary or JSON. */
@@ -19,6 +20,8 @@ export interface BuildCliValues {
     name?: string;
     force?: boolean;
     json?: boolean;
+    /** The progress and the result as JSON lines on stdout (P11.2, since 1.2.0). */
+    events?: boolean;
 }
 
 export interface BuildIo {
@@ -32,7 +35,10 @@ export interface BuildIo {
     createdAt?: Date;
 }
 
-export async function runBuild(output: string, values: BuildCliValues, io: BuildIo): Promise<ExitCode> {
+/** Runs build. With --events the lines go to [stream] (see runDeploy), or to one made on io.stdout. */
+export async function runBuild(output: string, values: BuildCliValues, io: BuildIo, stream?: EventStream): Promise<ExitCode> {
+    const events = values.events ? (stream ?? new EventStream(io.stdout, io.version, 'build')) : undefined;
+    events?.start();
     if (values.files !== undefined && values.files !== 'skip' && values.files !== 'overwrite') throw new UsageError('--files takes skip or overwrite');
     if (values.files !== undefined && values['files-dir'] === undefined) throw new UsageError('--files is the policy of --files-dir; give --files-dir too');
     const plugins: BuildPluginSpec[] = [];
@@ -63,9 +69,11 @@ export async function runBuild(output: string, values: BuildCliValues, io: Build
             now: io.now,
             onEvent: event => {
                 if (event.message !== null) io.stderr(`${event.message}\n`);
+                events?.event(event);
             },
         },
     );
-    io.stdout(values.json ? renderBuildJson(report, { version: io.version }) : renderBuildText(report));
+    if (events) events.result(EXIT.OK, buildJsonObject(report, { version: io.version }));
+    else io.stdout(values.json ? renderBuildJson(report, { version: io.version }) : renderBuildText(report));
     return EXIT.OK;
 }

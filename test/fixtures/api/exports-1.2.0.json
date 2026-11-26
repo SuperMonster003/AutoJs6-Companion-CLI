@@ -20,6 +20,7 @@
   "DeviceUnauthorizedError",
   "DownloadError",
   "ENTRY_AUTHORITY",
+  "EVENT_STREAM_SCHEMA",
   "EXIT",
   "EntryClient",
   "EntryContractError",

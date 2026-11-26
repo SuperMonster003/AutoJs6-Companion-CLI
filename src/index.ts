@@ -104,6 +104,8 @@ export { renderPluginsJson, renderPluginsText } from './plugins/render.js';
 
 export { emitEvent } from './events.js';
 export type { CompanionEvent, DeviceEvent, DownloadEvent, EventBase, EventListener, InboxEvent, InstallEvent, ResolveEvent, TaskEvent, WriteEvent } from './events.js';
+export { EVENT_STREAM_SCHEMA } from './cli/events-stream.js';
+export type { StreamErrorLine, StreamLine, StreamResultLine, StreamStartLine } from './cli/events-stream.js';
 export { companionEnvironment } from './environment.js';
 export type { CompanionEnvironment, EnvironmentOptions } from './environment.js';
 export { VERSION } from './version.js';

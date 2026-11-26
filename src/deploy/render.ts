@@ -163,6 +163,11 @@ export function renderDeployText(report: DeployReport): string {
     return lines.join('\n') + '\n';
 }
 
+/** The object --json prints for deploy (and the report of the result line of --events). */
+export function deployJsonObject(report: DeployReport, extra: { version: string; exitCode: number }): Record<string, unknown> {
+    return { tool: 'autojs6-companion', version: extra.version, command: 'deploy', ...report, exitCode: extra.exitCode };
+}
+
 export function renderDeployJson(report: DeployReport, extra: { version: string; exitCode: number }): string {
-    return JSON.stringify({ tool: 'autojs6-companion', version: extra.version, command: 'deploy', ...report, exitCode: extra.exitCode }, null, 2) + '\n';
+    return JSON.stringify(deployJsonObject(report, extra), null, 2) + '\n';
 }

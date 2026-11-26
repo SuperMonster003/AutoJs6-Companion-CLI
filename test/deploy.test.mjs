@@ -27,12 +27,14 @@ import {
     planPlugin,
     planPlugins,
     readApkInfo,
+    readDirectory,
     readEntryBytes,
     withAccessibilityService,
     writePack,
 } from '../dist/index.js';
 import { buildSignedApk, OTHER_CERTIFICATE } from './helpers/apk.mjs';
 import { FakeAdb, fakeDevice } from './helpers/fake-adb.mjs';
+import { buildZip } from './helpers/zip.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SAMPLE = path.join(here, 'fixtures', 'samples', 'valid-full.aj6pack');
@@ -77,11 +79,13 @@ async function makePack(options = {}) {
     }
     await source.close();
     const blob = (file, data) => ({ file, sha256: sha256(data), sizeBytes: data.length });
+    if (options.settingsArchive) contents.set('settings/archive.zip', options.settingsArchive);
+    const archive = options.settingsArchive ? blob('settings/archive.zip', options.settingsArchive) : {};
     const host = options.host === false ? null : (options.hostApk ?? APKS.host);
     const manifest = {
         ...m,
         host: { ...m.host, abis: [], apk: host ? blob('host/autojs6-v6.8.1-universal.apk', host) : null },
-        settings: options.settings === false ? null : { ...m.settings, passwordSlot: options.passwordSlot ?? true, sealed: options.passwordSlot ?? true },
+        settings: options.settings === false ? null : { ...m.settings, ...archive, passwordSlot: options.passwordSlot ?? true, sealed: options.passwordSlot ?? true },
         plugins: [
             { ...m.plugins[2], apk: null },
             { ...m.plugins[0], apk: blob(`plugins/${INSTALLER}/base.apk`, options.installerApk ?? APKS.installer) },
@@ -159,7 +163,37 @@ async function runCli(argv, devices, options = {}) {
         inboxPollMs: 1,
         readPassword: options.readPassword,
     });
-    return { code, stdout: out.join(''), stderr: err.join(''), fake, index };
+    return { code, stdout: out.join(''), stderr: err.join(''), chunks: out, fake, index };
+}
+
+/** The lines of --events, each parsed on its own; every write is one whole line. */
+function streamLines(r) {
+    for (const chunk of r.chunks) assert.ok(chunk.endsWith('\n') && chunk.indexOf('\n') === chunk.length - 1, `one line per write: ${chunk}`);
+    return r.chunks.map(chunk => JSON.parse(chunk));
+}
+
+/** [value] without the durations, which differ from run to run. */
+function withoutDurations(value) {
+    return JSON.parse(JSON.stringify(value, (key, v) => (key === 'durationMs' ? 0 : v)));
+}
+
+const SETTING_SECRET = 'SETTING-VALUE-5c1d9e';
+
+/** The settings archive of valid-full with a string value ([SETTING_SECRET]) that must never be printed (R4). */
+async function secretSettingsArchive() {
+    const source = await FileSource.open(SAMPLE);
+    const inspected = await inspectSource(source);
+    const archive = new BufferSource(await readEntryBytes(source, inspected.verified.get('settings/archive.zip'), 1 << 20));
+    await source.close();
+    const entries = [];
+    for (const entry of (await readDirectory(archive)).entries) {
+        const data =
+            entry.name === 'categories/general.json'
+                ? Buffer.from(JSON.stringify({ id: 'general', stores: { default: { k_general: { t: 'string', v: SETTING_SECRET } } } }))
+                : await readEntryBytes(archive, entry, 1 << 20);
+        entries.push({ name: entry.name, data, method: 8 });
+    }
+    return buildZip(entries);
 }
 
 test('readApkInfo: package, versionCode, versionName, minSdk and native ABIs from binary XML (UTF-8 and UTF-16 pools)', async () => {
@@ -626,4 +660,113 @@ test('deploy usage errors (exit status 2) and options of the other command', asy
     const noTty = await runCli(['deploy', pack, '--password'], [fakeDevice('emulator-5554')], { readPassword: async () => Promise.reject(new Error('no terminal to type the password in')) });
     assert.equal(noTty.code, EXIT.USAGE);
     assert.match(noTty.stderr, /no terminal to type the password in; set AUTOJS6_COMPANION_PASSWORD instead/);
+});
+
+test('--events: a start line naming the devices, the events of two devices by serial, the result with the report of --json (P11.2, T49)', async () => {
+    const pack = await makePack({ settingsArchive: await secretSettingsArchive() });
+    const devices = () => [fakeDevice('emulator-5554', { sdk: 24, release: '7.0', abis: ['x86'] }), fakeDevice('emulator-5556', { sdk: 35, abis: ['x86_64', 'arm64-v8a'] })];
+    const env = { AUTOJS6_COMPANION_PASSWORD: SECRET };
+    // --events wins over --json.
+    const r = await runCli(['deploy', pack, '-s', 'emulator-5554', '-s', 'emulator-5556', '--events', '--json'], devices(), { env });
+    assert.equal(r.code, EXIT.OK, r.stderr + r.stdout);
+    const lines = streamLines(r);
+    assert.deepEqual(lines[0], { type: 'start', schema: 1, version: '1.0.0', command: 'deploy', serials: ['emulator-5554', 'emulator-5556'] });
+    const result = lines.at(-1);
+    assert.deepEqual(Object.keys(result), ['type', 'exitCode', 'report']);
+    assert.equal(result.type, 'result');
+    assert.equal(result.exitCode, EXIT.OK);
+    const events = lines.slice(1, -1);
+    for (const e of events) {
+        assert.ok(['device', 'download', 'install', 'inbox', 'task'].includes(e.type), e.type);
+        assert.ok('serial' in e && 'message' in e, JSON.stringify(e));
+    }
+    // The serial tells the devices apart; each has its phases from start to end.
+    for (const serial of ['emulator-5554', 'emulator-5556']) {
+        const own = events.filter(e => e.serial === serial);
+        assert.deepEqual(own[0], { type: 'device', serial, status: 'started', message: null });
+        assert.deepEqual(own.at(-1), { type: 'device', serial, status: 'done', message: null });
+        for (const type of ['install', 'inbox', 'task']) assert.ok(own.some(e => e.type === type), `${serial}: ${type}`);
+        assert.deepEqual(own.filter(e => e.type === 'install').map(e => e.packageName), [HOST, INSTALLER, PINYIN, MACAW]);
+    }
+    assert.deepEqual(events.find(e => e.type === 'inbox' && e.serial === 'emulator-5554').route, 'push');
+    assert.deepEqual(events.find(e => e.type === 'inbox' && e.serial === 'emulator-5556').route, 'write');
+    assert.ok(events.some(e => e.type === 'download' && e.packageName === MACAW && e.percent === 100));
+    // Every progress line on stderr (unchanged by --events) has its event, in the same order.
+    const progress = r.stderr.split('\n').filter(l => /^emulator-555[46]: /.test(l));
+    assert.ok(progress.length >= 10, progress.join('\n'));
+    assert.deepEqual(progress, events.filter(e => e.message !== null).map(e => `${e.serial}: ${e.message}`));
+    // The report is the object --json prints.
+    const json = await runCli(['deploy', pack, '-s', 'emulator-5554', '-s', 'emulator-5556', '--json'], devices(), { env });
+    assert.equal(json.code, EXIT.OK);
+    assert.deepEqual(withoutDurations(result.report), withoutDurations(JSON.parse(json.stdout)));
+    assert.equal(json.stdout, json.chunks.join(''));
+    // R4: neither the password nor a setting value.
+    for (const out of [r.stdout, r.stderr]) {
+        assert.ok(!out.includes(SECRET) && !out.includes(SETTING_SECRET));
+    }
+    for (const d of r.fake.devices.values()) assert.ok(d.slimPacks[0].includes(Buffer.from('categories/general.json')), 'the settings reached the device');
+
+    // A device that fails still ends with a result line (exit status 30); the other device is done.
+    const busy = await runCli(['deploy', pack, '--all', '--events'], [fakeDevice('emulator-5554', { packages: { [HOST]: 6641 }, busy: true }), fakeDevice('emulator-5556')], { env });
+    assert.equal(busy.code, EXIT.DEPLOY_FAILED);
+    const busyLines = streamLines(busy);
+    assert.deepEqual(busyLines[0].serials, ['emulator-5554', 'emulator-5556']);
+    assert.deepEqual(
+        busyLines.filter(l => l.type === 'device' && l.status !== 'started').map(l => [l.serial, l.status]).sort(),
+        [
+            ['emulator-5554', 'failed'],
+            ['emulator-5556', 'done'],
+        ],
+    );
+    assert.equal(busyLines.at(-1).type, 'result');
+    assert.equal(busyLines.at(-1).exitCode, EXIT.DEPLOY_FAILED);
+    assert.equal(busyLines.at(-1).report.exitCode, EXIT.DEPLOY_FAILED);
+
+    // A dry run: planned devices.
+    const dry = await runCli(['deploy', pack, '--all', '--events', '--dry-run'], [fakeDevice('emulator-5554')]);
+    assert.equal(dry.code, EXIT.OK);
+    const dryLines = streamLines(dry);
+    assert.deepEqual(dryLines.filter(l => l.type === 'device').map(l => l.status), ['started', 'planned']);
+    assert.equal(dryLines.at(-1).report.dryRun, true);
+});
+
+test('--events: failures without a report end with an error line after the start line; stderr keeps its lines', async () => {
+    const pack = await makePack();
+    const cases = [
+        [['deploy', pack, '--events', '--all', '-s', 'x'], [fakeDevice('emulator-5554')], EXIT.USAGE, /^give --serial or --all, not both$/],
+        [['deploy', pack, '--events', '--bogus'], [fakeDevice('emulator-5554')], EXIT.USAGE, /Unknown option '--bogus'/],
+        [['deploy', '--events'], [fakeDevice('emulator-5554')], EXIT.USAGE, /^deploy needs the path of a pack$/],
+        [['deploy', pack, '--events', '--index'], [fakeDevice('emulator-5554')], EXIT.USAGE, /^deploy does not take --index$/],
+        [['deploy', pack, '--events', '--password'], [fakeDevice('emulator-5554')], EXIT.USAGE, /^--password reads the terminal; with --events set AUTOJS6_COMPANION_PASSWORD instead$/],
+        [['deploy', path.join(here, 'fixtures', 'samples', 'bad-crc.aj6pack'), '--events'], [fakeDevice('emulator-5554')], EXIT.CHECK_FAILED, /problem\(s\); nothing was deployed$/],
+        [['deploy', pack, '--events'], [], EXIT.NO_DEVICE, /no device/i],
+        [['deploy', pack, '--events', '-s', 'emulator-9999'], [fakeDevice('emulator-5554')], EXIT.DEVICE_SELECTION, /emulator-9999/],
+    ];
+    for (const [argv, devices, code, message] of cases) {
+        const r = await runCli(argv, devices, { readPassword: async () => assert.fail('--events never reads the terminal') });
+        assert.equal(r.code, code, argv.join(' '));
+        const lines = streamLines(r);
+        assert.equal(lines.length, 2, r.stdout);
+        assert.deepEqual(lines[0], { type: 'start', schema: 1, version: '1.0.0', command: 'deploy', serials: [] });
+        assert.deepEqual(Object.keys(lines[1]), ['type', 'exitCode', 'message']);
+        assert.equal(lines[1].type, 'error');
+        assert.equal(lines[1].exitCode, code);
+        assert.match(lines[1].message, message);
+        assert.ok(r.stderr.startsWith(`autojs6-companion: ${lines[1].message}\n`), r.stderr);
+    }
+    // The password from the environment goes with --events.
+    const withEnv = await runCli(['deploy', pack, '--events', '--password'], [fakeDevice('emulator-5554')], { env: { AUTOJS6_COMPANION_PASSWORD: SECRET } });
+    assert.equal(withEnv.code, EXIT.OK, withEnv.stderr);
+    assert.ok(!withEnv.stdout.includes(SECRET));
+    // Other commands do not take --events, and print no stream.
+    for (const argv of [['inspect', pack, '--events'], ['plugins', '--events']]) {
+        const r = await runCli(argv, []);
+        assert.equal(r.code, EXIT.USAGE);
+        assert.equal(r.stdout, '');
+        assert.match(r.stderr, new RegExp(`${argv[0]} does not take --events`));
+    }
+    // --help with --events prints the help.
+    const help = await runCli(['deploy', '--events', '--help'], []);
+    assert.equal(help.code, EXIT.OK);
+    assert.match(help.stdout, /^Usage: autojs6-companion/);
 });
