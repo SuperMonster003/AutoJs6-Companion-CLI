@@ -150,11 +150,12 @@ The summary table has the columns `ITEM`, `RESULT` and `DETAIL`: `AutoJs6` (`EMB
 | `15` | Another adb failure |
 | `20` | The official index is unreachable or malformed |
 | `21` | A download failed or does not match the index (size, SHA-256) |
-| `30` | Internal error (a bug: please report it) |
-| `31` | `deploy`: at least one device failed (its deployment stopped at the step that went wrong) |
-| `70` | `deploy`: no device failed, but items were not done (e.g. a plugin does not suit the device, a permission could not be granted, a file conflict) |
+| `30` | `deploy`: at least one device failed (its deployment stopped at the step that went wrong) |
+| `31` | `deploy`: no device failed, but items were not done (e.g. a plugin does not suit the device, a permission could not be granted, a file conflict) |
+| `32` | `deploy` / `build` was cancelled (Ctrl+C, or `cancel` on the standard input with `--events`) and items were left out because of it |
+| `70` | Internal error (a bug: please report it) |
 
-The exit statuses are stable and scripts can rely on them. Problems `deploy` meets before deploying use 1 - 15 (1 when the pack has problems or `--host-apk` is not AutoJs6 with the official signature); once deploying has started, the status is 30 when a device failed, else 31 when items were not done; the reasons of each device are in the summary table and `--json`. 20 is used by `inspect --index` and 21 by the downloads of the library; index and download problems during a deployment count for the plugin concerned. In `build`, index and download problems use 20 and 21; a plugin missing from the index or a package without the official signature gives 1.
+The exit statuses are stable and scripts can rely on them. Problems `deploy` meets before deploying use 1 - 15 (1 when the pack has problems or `--host-apk` is not AutoJs6 with the official signature); once deploying has started, the status is 30 when a device failed, else 31 when items were not done; the reasons of each device are in the summary table and `--json`. 20 is used by `inspect --index` and 21 by the downloads of the library; index and download problems during a deployment count for the plugin concerned. In `build`, index and download problems use 20 and 21; a plugin missing from the index or a package without the official signature gives 1. A cancelled `deploy` or `build` (Ctrl+C, or a line `cancel` on the standard input with `--events`) gives 32 when items were left out because of it; 30 still wins when a device failed, and when the cancel came after everything was done the status is the usual one. A second Ctrl+C ends at once with 130 (the convention of shells, not in the table).
 
 ## Security
 

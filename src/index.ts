@@ -103,7 +103,8 @@ export type { PluginAsset, PluginList, PluginListing, PluginsEnvironment, Plugin
 export { renderPluginsJson, renderPluginsText } from './plugins/render.js';
 
 export { emitEvent } from './events.js';
-export type { CompanionEvent, DeviceEvent, DownloadEvent, EventBase, EventListener, InboxEvent, InstallEvent, ResolveEvent, TaskEvent, WriteEvent } from './events.js';
+export type { CancelEvent, CompanionEvent, DeviceEvent, DownloadEvent, EventBase, EventListener, InboxEvent, InstallEvent, ResolveEvent, TaskEvent, WriteEvent } from './events.js';
+export { CancelledError } from './cancel.js';
 export { EVENT_STREAM_SCHEMA } from './cli/events-stream.js';
 export type { StreamErrorLine, StreamLine, StreamResultLine, StreamStartLine } from './cli/events-stream.js';
 export { companionEnvironment } from './environment.js';

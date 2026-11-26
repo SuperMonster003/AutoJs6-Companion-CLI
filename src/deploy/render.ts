@@ -43,7 +43,7 @@ const REASON_TEXT: Readonly<Record<string, string>> = {
 
 function pluginRow(p: PluginReport): [string, string] {
     const parts: string[] = [];
-    if (p.target && (p.outcome === 'INSTALLED' || p.outcome === 'PLANNED' || p.outcome === 'FAILED')) {
+    if (p.target && (p.outcome === 'INSTALLED' || p.outcome === 'PLANNED' || p.outcome === 'FAILED' || p.outcome === 'CANCELLED')) {
         parts.push(version(p.target.versionName, p.target.versionCode));
     } else if (p.installedVersionCode !== null && p.action === 'SKIP') {
         parts.push(`${p.installedVersionCode} installed`);
@@ -84,10 +84,11 @@ function deviceRows(d: DeviceReport, dryRun: boolean): string[][] {
     }
     if (d.grants && d.grants.length > 0) {
         const by = (o: string): string[] => d.grants!.filter(g => g.outcome === o).map(g => g.id + (g.reason === 'files' ? ' (for the files)' : ''));
-        const adb = d.grants.filter(g => g.outcome === 'GRANTED' || g.outcome === 'FAILED' || g.outcome === 'PLANNED');
+        const adb = d.grants.filter(g => g.outcome === 'GRANTED' || g.outcome === 'FAILED' || g.outcome === 'PLANNED' || g.outcome === 'CANCELLED');
         const parts = [
             dryRun ? `by adb: ${list(by('PLANNED'))}` : `granted: ${list(by('GRANTED'))}`,
             ...(by('FAILED').length > 0 ? [`failed: ${list(by('FAILED'))}`] : []),
+            ...(by('CANCELLED').length > 0 ? [`cancelled: ${list(by('CANCELLED'))}`] : []),
             ...(by('ON_DEVICE').length > 0 ? [`on the device: ${list(by('ON_DEVICE'))}`] : []),
             ...(by('NOT_NEEDED').length > 0 ? [`not needed: ${list(by('NOT_NEEDED'))}`] : []),
         ];
@@ -139,7 +140,11 @@ function deviceRows(d: DeviceReport, dryRun: boolean): string[][] {
         add('device', 'FAILED', `${d.error.step}: ${d.error.message}`);
         if (d.error.hint) add('hint', '-', d.error.hint);
     } else {
-        const facts = `Android ${d.release || '?'} (API ${d.sdk}), ${d.abis[0] ?? 'no ABI'}${d.rom && d.rom.family !== 'other' ? `, ${d.rom.family} ${d.rom.version ?? ''}`.trimEnd() : ''}`;
+        // API 0 without an error: cancelled before the device was read (P11.3).
+        const facts =
+            d.sdk === 0
+                ? 'not started'
+                : `Android ${d.release || '?'} (API ${d.sdk}), ${d.abis[0] ?? 'no ABI'}${d.rom && d.rom.family !== 'other' ? `, ${d.rom.family} ${d.rom.version ?? ''}`.trimEnd() : ''}`;
         add('device', d.status.toUpperCase(), `${facts}; ${seconds(d.durationMs)}${d.undone.length > 0 ? `; not done: ${d.undone.join('; ')}` : ''}`);
     }
     return rows;
@@ -158,7 +163,7 @@ export function renderDeployText(report: DeployReport): string {
     lines.push(
         report.dryRun
             ? `dry run: ${s.devices} device(s) planned, ${s.failed} cannot be deployed; nothing was changed`
-            : `deploy: ${s.devices} device(s): ${s.done} done, ${s.incomplete} incomplete, ${s.failed} failed (${seconds(report.durationMs)})`,
+            : `deploy: ${s.devices} device(s): ${s.done} done, ${s.incomplete} incomplete, ${s.failed} failed${s.cancelled !== undefined ? `, ${s.cancelled} cancelled` : ''} (${seconds(report.durationMs)})`,
     );
     return lines.join('\n') + '\n';
 }

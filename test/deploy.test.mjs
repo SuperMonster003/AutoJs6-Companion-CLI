@@ -2,12 +2,13 @@
 // of the app's CompanionPackPlanner), the grants of appendix G, the client of the unattended entry, and whole
 // deployments on fake devices (test/helpers/fake-adb.mjs): two devices in parallel by both inbox routes (Q26 A), the
 // slim pack (T16), the password file (D9, R4), skips on a second run, failures and their exit statuses (30, 31), the
-// dry run, and the options.
+// dry run, the options, and cancelling (P11.3).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
+import { PassThrough } from 'node:stream';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
@@ -146,6 +147,7 @@ function fakeIndex() {
 
 async function runCli(argv, devices, options = {}) {
     const fake = new FakeAdb(devices);
+    options.wrap?.(fake);
     const out = [];
     const err = [];
     const cache = await tempDir();
@@ -162,6 +164,7 @@ async function runCli(argv, devices, options = {}) {
         statusWaitMs: 1,
         inboxPollMs: 1,
         readPassword: options.readPassword,
+        ...(options.io ?? {}),
     });
     return { code, stdout: out.join(''), stderr: err.join(''), chunks: out, fake, index };
 }
@@ -769,4 +772,222 @@ test('--events: failures without a report end with an error line after the start
     const help = await runCli(['deploy', '--events', '--help'], []);
     assert.equal(help.code, EXIT.OK);
     assert.match(help.stdout, /^Usage: autojs6-companion/);
+});
+
+// Cancelling (P11.3, T51): [abortWhen] sees each adb command (after it ran) and the device it ran on.
+async function cancelledDeploy(pack, devices, abortWhen, options = {}) {
+    const fake = new FakeAdb(devices);
+    const controller = new AbortController();
+    const handle = fake.handle.bind(fake);
+    fake.handle = async args => {
+        const r = await handle(args);
+        if (!controller.signal.aborted && abortWhen(args.join(' '), fake.devices.get(args[1]))) controller.abort();
+        return r;
+    };
+    const events = [];
+    const index = options.index ?? fakeIndex();
+    const report = await deploy(
+        { pack, all: true, password: options.password ?? null, signal: controller.signal },
+        { adb: new Adb(fake), index: () => index, cacheDir: await tempDir(), onEvent: e => events.push(e), delay: async () => undefined, nonce: () => 'n0', statusWaitMs: 1, inboxPollMs: 1 },
+    );
+    return { report, events, fake, index };
+}
+
+const DEPLOY_CANCEL = 'cancelling: the steps under way finish, the others are left out';
+
+test('cancel before the devices start: nothing is read from them or changed on them, both cancelled', async () => {
+    const pack = await makePack();
+    const a = fakeDevice('emulator-5554', { sdk: 24, abis: ['x86'] });
+    const b = fakeDevice('emulator-5556');
+    const { report, events } = await cancelledDeploy(pack, [a, b], line => line.startsWith('devices'));
+    assert.deepEqual(report.summary, { devices: 2, done: 0, incomplete: 0, failed: 0, planned: 0, cancelled: 2 });
+    for (const d of report.devices) {
+        assert.equal(d.status, 'cancelled');
+        assert.deepEqual(d.undone, ['device: CANCELLED']);
+        assert.equal(d.host, null);
+    }
+    for (const d of [a, b]) assert.deepEqual([d.installs, d.shell, d.calls], [[], [], []]);
+    assert.deepEqual(events[0], { type: 'cancel', serial: null, message: DEPLOY_CANCEL });
+    assert.deepEqual(
+        events.filter(e => e.type === 'device').map(e => `${e.serial}:${e.status}`),
+        ['emulator-5554:cancelled', 'emulator-5556:cancelled'],
+    );
+});
+
+test('cancel between two installs: the package under way is installed, the others and the grants and apply are cancelled; a second deploy completes it', async () => {
+    const pack = await makePack();
+    const d = fakeDevice('emulator-5554');
+    const { report, events, index } = await cancelledDeploy(pack, [d], (line, dev) => line.includes(' install ') && dev.installs.length === 2);
+    const r = report.devices[0];
+    assert.equal(r.status, 'cancelled');
+    assert.deepEqual(report.summary, { devices: 1, done: 0, incomplete: 0, failed: 0, planned: 0, cancelled: 1 });
+    // AutoJs6 and 3-Setup Installer were done before the cancel and keep their outcome; the package is complete.
+    assert.deepEqual(d.installs, [`${HOST}:6641`, `${INSTALLER}:149`]);
+    assert.equal(d.packages.get(INSTALLER), 149);
+    assert.equal(r.host.outcome, 'INSTALLED');
+    assert.deepEqual(r.plugins.map(p => `${p.packageName.slice(PREFIX.length)}:${p.outcome}`), ['three.setup.installer:INSTALLED', 'pinyin4j:CANCELLED', 'three.macaw.speech:CANCELLED']);
+    assert.deepEqual(r.grants.map(g => `${g.id}:${g.outcome}`), ['post_notifications:CANCELLED', 'all_files_access:CANCELLED', 'accessibility_service:CANCELLED']);
+    assert.deepEqual(r.undone, [
+        'plugin pinyin4j: CANCELLED',
+        'plugin three.macaw.speech: CANCELLED',
+        'permission post_notifications: CANCELLED',
+        'permission all_files_access: CANCELLED',
+        'permission accessibility_service: CANCELLED',
+        'apply: CANCELLED',
+    ]);
+    // Nothing of the index was downloaded after the cancel; no grant, no entry call, nothing in the inbox.
+    assert.deepEqual(index.requests, []);
+    assert.ok(!d.shell.some(l => l.startsWith('pm grant') || l.startsWith('appops') || l.startsWith('settings put')), d.shell.join('\n'));
+    assert.deepEqual([d.calls, d.applies, d.inbox.size, r.inbox, r.task], [[], [], 0, null, null]);
+    assert.equal(events.filter(e => e.type === 'cancel').length, 1);
+    assert.deepEqual(events.at(-1), { type: 'device', serial: 'emulator-5554', status: 'cancelled', message: null });
+
+    // Deploying again completes what was left out (T9: what is there is skipped).
+    const again = await cancelledDeploy(pack, [d], () => false);
+    assert.equal(again.report.devices[0].status, 'done');
+    assert.deepEqual(again.report.summary, { devices: 1, done: 1, incomplete: 0, failed: 0, planned: 0 });
+    assert.deepEqual(d.installs, [`${HOST}:6641`, `${INSTALLER}:149`, `${PINYIN}:40`, `${MACAW}:191`]);
+    assert.equal(d.applies.length, 1);
+});
+
+test('cancel before the inbox is written: nothing goes into it (no pack, no password); while the pack is pushed: it is removed and the password never written', async () => {
+    const pack = await makePack();
+    const d = fakeDevice('emulator-5554', { sdk: 24, release: '7.0', abis: ['x86'] });
+    const { report } = await cancelledDeploy(pack, [d], line => line.includes('--method info'), { password: Buffer.from(SECRET) });
+    const r = report.devices[0];
+    assert.equal(r.status, 'cancelled');
+    assert.deepEqual(r.undone, ['apply: CANCELLED']);
+    assert.deepEqual(r.plugins.map(p => p.outcome), ['INSTALLED', 'INSTALLED', 'INSTALLED']);
+    assert.ok(r.grants.every(g => g.outcome === 'GRANTED' || g.outcome === 'NOT_NEEDED'), JSON.stringify(r.grants));
+    assert.equal(r.inbox, null);
+    assert.deepEqual([d.inbox.size, d.applies, d.passwords], [0, [], []]);
+
+    // The push route: cancelled while the slim pack is pushed. The pack is deleted again, the password never pushed.
+    const e = fakeDevice('emulator-5554', { sdk: 24, release: '7.0', abis: ['x86'] });
+    const pushed = await cancelledDeploy(pack, [e], line => line.includes(' push '), { password: Buffer.from(SECRET) });
+    const p = pushed.report.devices[0];
+    assert.equal(p.status, 'cancelled');
+    assert.deepEqual(p.undone, ['apply: CANCELLED']);
+    assert.equal(p.inbox.route, 'push');
+    const pushes = pushed.fake.log.filter(l => l.startsWith(`-s ${e.serial} push `));
+    assert.equal(pushes.length, 1);
+    assert.ok(pushes[0].endsWith('aj6c-n0.aj6pack'), pushes[0]);
+    assert.ok(e.shell.some(l => l.startsWith('rm -f ') && l.includes('aj6c-n0.aj6pack') && l.includes('aj6c-n0.pw')));
+    assert.deepEqual([e.inbox.size, e.applies, e.passwords], [0, [], []]);
+});
+
+test('cancel after apply started: the task is waited for and reported as usual; nothing was left out, so the device is done', async () => {
+    const pack = await makePack();
+    const d = fakeDevice('emulator-5556');
+    const { report, events } = await cancelledDeploy(pack, [d], line => line.includes('--method apply'), { password: Buffer.from(SECRET) });
+    const r = report.devices[0];
+    assert.equal(r.status, 'done');
+    assert.deepEqual(r.undone, []);
+    assert.deepEqual(report.summary, { devices: 1, done: 1, incomplete: 0, failed: 0, planned: 0, cancelled: 0 });
+    assert.equal(r.task.state, 'done');
+    assert.equal(r.result.settings.state, 'DONE');
+    assert.deepEqual(d.passwords, [SECRET]);
+    assert.equal(d.applies.length, 1);
+    // The cancel came once apply was answered; the task events go on to the end.
+    const types = events.map(e => e.type);
+    assert.ok(types.indexOf('cancel') > types.indexOf('inbox'));
+    assert.ok(types.lastIndexOf('task') > types.indexOf('cancel'));
+    assert.ok(!JSON.stringify(events).includes(SECRET));
+});
+
+test('the command line: Ctrl+C cancels (exit 32, the summary says what was cancelled), a second Ctrl+C stops at once (130)', async () => {
+    const pack = await makePack();
+    const d = fakeDevice('emulator-5554');
+    let interrupt = null;
+    let removed = false;
+    const exits = [];
+    let shellAfter = 0;
+    const r = await runCli(['deploy', pack], [d], {
+        io: {
+            onInterrupt: handler => {
+                interrupt = handler;
+                return () => (removed = true);
+            },
+            exit: code => exits.push(code),
+        },
+        wrap: fake => {
+            const handle = fake.handle.bind(fake);
+            fake.handle = async args => {
+                const result = await handle(args);
+                if (args[2] === 'install' && d.installs.length === 2) interrupt();
+                else if (d.installs.length === 2 && args[2] === 'shell' && shellAfter++ === 0) interrupt();
+                return result;
+            };
+        },
+    });
+    assert.equal(r.code, EXIT.CANCELLED, r.stdout + r.stderr);
+    assert.deepEqual(exits, [130]);
+    assert.ok(removed, 'the Ctrl+C handler is removed at the end');
+    assert.ok(r.stderr.includes(`${DEPLOY_CANCEL}\nPress Ctrl+C again to stop at once.\n`), r.stderr);
+    assert.match(r.stderr, /^autojs6-companion: stopped at once$/m);
+    assert.match(r.stdout, /^emulator-5554 +pinyin4j +CANCELLED/m);
+    assert.match(r.stdout, /^emulator-5554 +permissions +GRANTED 0\/3 +granted: -; cancelled: post_notifications, all_files_access, accessibility_service/m);
+    assert.match(r.stdout, /^emulator-5554 +device +CANCELLED /m);
+    assert.match(r.stdout, /^deploy: 1 device\(s\): 0 done, 0 incomplete, 0 failed, 1 cancelled/m);
+
+    // Cancelled before the device started: the row says so.
+    const early = await runCli(['deploy', pack], [fakeDevice('emulator-5554')], {
+        io: { onInterrupt: handler => ((interrupt = handler), () => undefined) },
+        wrap: fake => {
+            const handle = fake.handle.bind(fake);
+            fake.handle = async args => {
+                const result = await handle(args);
+                if (args[0] === 'devices') interrupt();
+                return result;
+            };
+        },
+    });
+    assert.equal(early.code, EXIT.CANCELLED);
+    assert.match(early.stdout, /^emulator-5554 +device +CANCELLED +not started/m);
+});
+
+test('the command line with --events: a line cancel on the standard input cancels; its end does not; without --events it is not read', async () => {
+    const pack = await makePack();
+    const d = fakeDevice('emulator-5554');
+    const stdin = new PassThrough();
+    const r = await runCli(['deploy', pack, '--events'], [d], {
+        io: { stdin },
+        wrap: fake => {
+            const handle = fake.handle.bind(fake);
+            fake.handle = async args => {
+                const result = await handle(args);
+                if (args[2] === 'install' && d.installs.length === 2) {
+                    stdin.write('  cancel\r\n');
+                    await new Promise(resolve => setImmediate(resolve));
+                }
+                return result;
+            };
+        },
+    });
+    assert.equal(r.code, EXIT.CANCELLED, r.stderr);
+    const lines = streamLines(r);
+    assert.ok(lines.some(l => l.type === 'cancel' && l.serial === null && l.message === DEPLOY_CANCEL));
+    assert.deepEqual(lines.filter(l => l.type === 'device').map(l => l.status), ['started', 'cancelled']);
+    const result = lines.at(-1);
+    assert.equal(result.type, 'result');
+    assert.equal(result.exitCode, EXIT.CANCELLED);
+    assert.equal(result.report.summary.cancelled, 1);
+    assert.ok(r.stderr.includes(`${DEPLOY_CANCEL}\n`));
+    assert.ok(!r.stderr.includes('Press Ctrl+C again'));
+
+    // The end of the standard input is not a cancel; without --events a cancel line is not read. With the hooks there
+    // and no cancel, the output is that of 1.1.0.
+    const closed = new PassThrough();
+    closed.end();
+    const ended = await runCli(['deploy', pack, '--events'], [fakeDevice('emulator-5554')], { io: { stdin: closed, onInterrupt: () => () => undefined } });
+    assert.equal(ended.code, EXIT.OK, ended.stderr);
+    assert.ok(!streamLines(ended).some(l => l.type === 'cancel'));
+    assert.equal('cancelled' in streamLines(ended).at(-1).report.summary, false);
+    const unread = new PassThrough();
+    unread.write('cancel\n');
+    const plain = await runCli(['deploy', pack, '--json'], [fakeDevice('emulator-5554')], { io: { stdin: unread, onInterrupt: () => () => undefined } });
+    assert.equal(plain.code, EXIT.OK, plain.stderr);
+    const without = await runCli(['deploy', pack, '--json'], [fakeDevice('emulator-5554')]);
+    assert.deepEqual(withoutDurations(JSON.parse(plain.stdout)), withoutDurations(JSON.parse(without.stdout)));
+    assert.equal(plain.stderr, without.stderr);
 });

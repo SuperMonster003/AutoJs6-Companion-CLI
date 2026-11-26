@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { build, parsePluginList, parsePluginSpec, type BuildPluginSpec } from '../build/build.js';
 import { buildJsonObject, renderBuildJson, renderBuildText } from '../build/render.js';
 import { defaultCacheDir, IndexClient } from '../index-client/index-client.js';
+import { startCancelling, type CancelIo } from './cancel.js';
 import { EventStream } from './events-stream.js';
 import { EXIT, UsageError, type ExitCode } from './exit-codes.js';
 
@@ -24,7 +25,7 @@ export interface BuildCliValues {
     events?: boolean;
 }
 
-export interface BuildIo {
+export interface BuildIo extends CancelIo {
     stdout: (text: string) => void;
     stderr: (text: string) => void;
     env: NodeJS.ProcessEnv;
@@ -47,32 +48,40 @@ export async function runBuild(output: string, values: BuildCliValues, io: Build
     }
     if (values['plugins-file'] !== undefined) plugins.push(...parsePluginList(await readFile(values['plugins-file'], 'utf8')));
     let index: IndexClient | undefined = io.index;
-    const report = await build(
-        {
-            output,
-            plugins,
-            manifestOnly: values['manifest-only'],
-            abis: values.abi?.split(',').map(a => a.trim()),
-            settings: values.settings,
-            permissions: values.permissions,
-            filesDir: values['files-dir'],
-            filePolicy: values.files as 'skip' | 'overwrite' | undefined,
-            hostApk: values['host-apk'],
-            name: values.name,
-            overwrite: values.force,
-            createdAt: io.createdAt,
-        },
-        {
-            index: () => (index ??= new IndexClient({ cacheDir: defaultCacheDir(io.env), userAgent: `autojs6-companion/${io.version}` })),
-            cacheDir: defaultCacheDir(io.env),
-            version: io.version,
-            now: io.now,
-            onEvent: event => {
-                if (event.message !== null) io.stderr(`${event.message}\n`);
-                events?.event(event);
+    // From here Ctrl+C (and `cancel` on the standard input with --events) asks to cancel (P11.3).
+    const cancelling = startCancelling(io, events !== undefined);
+    let report;
+    try {
+        report = await build(
+            {
+                output,
+                plugins,
+                manifestOnly: values['manifest-only'],
+                abis: values.abi?.split(',').map(a => a.trim()),
+                settings: values.settings,
+                permissions: values.permissions,
+                filesDir: values['files-dir'],
+                filePolicy: values.files as 'skip' | 'overwrite' | undefined,
+                hostApk: values['host-apk'],
+                name: values.name,
+                overwrite: values.force,
+                createdAt: io.createdAt,
+                signal: cancelling.signal,
             },
-        },
-    );
+            {
+                index: () => (index ??= new IndexClient({ cacheDir: defaultCacheDir(io.env), userAgent: `autojs6-companion/${io.version}` })),
+                cacheDir: defaultCacheDir(io.env),
+                version: io.version,
+                now: io.now,
+                onEvent: event => {
+                    if (event.message !== null) io.stderr(`${event.message}\n`);
+                    events?.event(event);
+                },
+            },
+        );
+    } finally {
+        cancelling.stop();
+    }
     if (events) events.result(EXIT.OK, buildJsonObject(report, { version: io.version }));
     else io.stdout(values.json ? renderBuildJson(report, { version: io.version }) : renderBuildText(report));
     return EXIT.OK;

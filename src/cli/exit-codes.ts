@@ -1,5 +1,6 @@
 import { AdbError } from '../adb/errors.js';
 import { BuildRefusedError } from '../build/build.js';
+import { CancelledError } from '../cancel.js';
 import { PackageRefusedError, PackRejectedError } from '../deploy/deploy.js';
 import { DownloadError } from '../index-client/download.js';
 import { IndexContentError, IndexUnavailableError } from '../index-client/index-client.js';
@@ -24,6 +25,7 @@ import { PackProblem } from '../pack/format.js';
  * | 21 | A download failed or does not match the index (size, SHA-256) |
  * | 30 | deploy: the deployment failed on at least one device (the others may be done; see the summary) |
  * | 31 | deploy: no device failed, but items were not done on at least one (a plugin, a permission, files) |
+ * | 32 | deploy or build was cancelled (Ctrl+C, or `cancel` on the standard input with --events) and items were left out (since 1.2.0) |
  * | 70 | Internal error (a bug: please report it) |
  */
 export const EXIT = {
@@ -41,6 +43,7 @@ export const EXIT = {
     DOWNLOAD_FAILED: 21,
     DEPLOY_FAILED: 30,
     DEPLOY_INCOMPLETE: 31,
+    CANCELLED: 32,
     INTERNAL: 70,
 } as const;
 
@@ -56,6 +59,7 @@ export class UsageError extends Error {
 /** The exit status for an error that ends a command. */
 export function exitCodeOf(error: unknown): ExitCode {
     if (error instanceof UsageError) return EXIT.USAGE;
+    if (error instanceof CancelledError) return EXIT.CANCELLED;
     if (error instanceof PackRejectedError || error instanceof PackageRefusedError || error instanceof BuildRefusedError || error instanceof PackProblem) return EXIT.CHECK_FAILED;
     if (error instanceof AdbError) {
         switch (error.code) {

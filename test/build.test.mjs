@@ -1,19 +1,24 @@
 // build (ROADMAP P9.1) without network: plugin specs and lists, permission profiles, settings archives, files, and
 // whole builds from a fake official index (embedded, manifest-only, ABI choice, retired names), checked as inspect
 // checks them; refusals (D4, R3, unknown names and versions, inputs) write nothing; R4 for the output; the events of
-// the library (P9.2).
+// the library (P9.2); cancelling (P11.3).
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
+import { PassThrough } from 'node:stream';
+import { ReadableStream } from 'node:stream/web';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
     build,
     BuildRefusedError,
+    CancelledError,
     DEFAULT_ABIS,
     EXIT,
+    exitCodeOf,
     FileSource,
     inspectFile,
     inspectSource,
@@ -474,4 +479,145 @@ test('build --events: the start line, resolve / download / write / check lines, 
     const usage = await runCli(['build', refused, '--files', 'skip', '--events']);
     assert.equal(usage.code, EXIT.USAGE);
     assert.deepEqual(usage.stdout.trimEnd().split('\n').map(l => JSON.parse(l).type), ['start', 'error']);
+});
+
+// Cancelling (P11.3, T51).
+const BUILD_CANCEL = 'cancelling: a download under way stops; the pack is not written unless it is being written already';
+
+/** A fetch that sends the first 100 bytes of [data] and then waits until the request is aborted. */
+function stallingFetch(data, before = async () => undefined) {
+    const requests = [];
+    const fetch = async (url, init) => {
+        requests.push(url);
+        await before();
+        const signal = init.signal;
+        const body = new ReadableStream({
+            start(controller) {
+                controller.enqueue(new Uint8Array(data.subarray(0, 100)));
+            },
+            pull(controller) {
+                return new Promise(resolve => {
+                    const stop = () => {
+                        controller.error(signal.reason);
+                        resolve();
+                    };
+                    if (signal.aborted) stop();
+                    else signal.addEventListener('abort', stop, { once: true });
+                });
+            },
+        });
+        return new Response(body, { status: 200, headers: { ETag: '"e"', 'Content-Length': String(data.length) } });
+    };
+    return { fetch, requests };
+}
+
+async function storeFiles(cache) {
+    return readdir(path.join(cache, 'packages')).catch(() => []);
+}
+
+async function cancelledBuild(abortWhen, index = fakeIndex()) {
+    const dir = await tempDir();
+    const cache = await tempDir();
+    const controller = new AbortController();
+    const events = [];
+    const error = await build(
+        { output: path.join(dir, 'cancelled.aj6pack'), plugins: ['mcp.server', { name: 'pinyin4j', embed: false }], abis: ['x86_64'], createdAt: CREATED, signal: controller.signal },
+        {
+            index: () => index,
+            cacheDir: cache,
+            version: '1.2.0',
+            onEvent: event => {
+                events.push(event);
+                if (!controller.signal.aborted && abortWhen(event)) controller.abort();
+            },
+        },
+    ).then(
+        () => null,
+        e => e,
+    );
+    return { error, events, dir, cache, index };
+}
+
+test('build cancelled before a download: nothing is downloaded or written', async () => {
+    const { error, events, dir, cache, index } = await cancelledBuild(e => e.type === 'resolve' && e.packageName === MCP);
+    assert.ok(error instanceof CancelledError, String(error));
+    assert.equal(error.message, 'cancelled; the pack was not written');
+    assert.equal(exitCodeOf(error), EXIT.CANCELLED);
+    assert.deepEqual(index.requests, []);
+    assert.deepEqual(await readdir(dir), []);
+    assert.deepEqual(await storeFiles(cache), []);
+    assert.deepEqual(events.filter(e => e.type === 'cancel'), [{ type: 'cancel', serial: null, message: BUILD_CANCEL }]);
+    assert.ok(!events.some(e => e.type === 'download' || e.type === 'write'));
+});
+
+test('build cancelled while downloading: the download stops and leaves no part; no pack and no temporary file', async () => {
+    const index = fakeIndex();
+    const stalling = stallingFetch(APKS.mcp);
+    index.fetch = stalling.fetch;
+    const { error, events, dir, cache } = await cancelledBuild(e => e.type === 'download' && e.doneBytes > 0, index);
+    assert.ok(error instanceof CancelledError, String(error));
+    assert.deepEqual(stalling.requests, ['https://example.invalid/mcp.apk']);
+    assert.deepEqual(events.filter(e => e.type === 'download').map(e => e.doneBytes), [100]);
+    assert.deepEqual(await readdir(dir), []);
+    assert.deepEqual(await storeFiles(cache), []);
+});
+
+test('build cancelled before the pack is written: no pack and no temporary file; the finished download stays in the package store', async () => {
+    const { error, events, dir, cache } = await cancelledBuild(e => e.type === 'download' && e.percent === 100);
+    assert.ok(error instanceof CancelledError, String(error));
+    assert.deepEqual(await readdir(dir), []);
+    assert.deepEqual(await storeFiles(cache), [`${sha256(APKS.mcp)}.apk`]);
+    assert.ok(!events.some(e => e.type === 'write' || e.type === 'check'));
+});
+
+test('build --events: a line cancel on the standard input cancels (exit 32, the error line); the process ends with its standard input open', async () => {
+    const dir = await tempDir();
+    const output = path.join(dir, 'cli.aj6pack');
+    const stdin = new PassThrough();
+    const index = fakeIndex();
+    index.fetch = stallingFetch(APKS.mcp, async () => {
+        stdin.write('cancel\n');
+        await new Promise(resolve => setImmediate(resolve));
+    }).fetch;
+    const out = [];
+    const err = [];
+    const code = await main(['build', output, '--plugin', 'mcp.server', '--abi', 'x86_64', '--events'], {
+        stdout: t => out.push(t),
+        stderr: t => err.push(t),
+        env: { AUTOJS6_COMPANION_CACHE: await tempDir() },
+        version: '1.2.0',
+        index,
+        createdAt: CREATED,
+        stdin,
+    });
+    assert.equal(code, EXIT.CANCELLED, err.join(''));
+    const lines = out.map(chunk => JSON.parse(chunk));
+    assert.ok(lines.some(l => l.type === 'cancel' && l.message === BUILD_CANCEL));
+    assert.deepEqual(lines.at(-1), { type: 'error', exitCode: EXIT.CANCELLED, message: 'cancelled; the pack was not written' });
+    assert.ok(err.join('').includes(`${BUILD_CANCEL}\n`));
+    assert.ok(err.join('').endsWith('autojs6-companion: cancelled; the pack was not written\n'), err.join(''));
+    assert.deepEqual(await readdir(dir), []);
+
+    // The real process: the standard input stays open (as an IDE keeps it), the process still ends after the build.
+    const child = spawn(process.execPath, [path.join(here, '..', 'dist', 'cli.js'), 'build', path.join(dir, 'open.aj6pack'), '--permissions', 'shizuku', '--events'], {
+        env: { ...process.env, AUTOJS6_COMPANION_CACHE: await tempDir() },
+        stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    const stdout = [];
+    child.stdout.on('data', chunk => stdout.push(chunk));
+    child.stderr.resume();
+    const exit = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+            child.kill();
+            reject(new Error('the process did not end while its standard input was open'));
+        }, 30_000);
+        child.on('exit', status => {
+            clearTimeout(timer);
+            resolve(status);
+        });
+    });
+    child.stdin.destroy();
+    assert.equal(exit, EXIT.OK, Buffer.concat(stdout).toString());
+    assert.equal(JSON.parse(Buffer.concat(stdout).toString().trimEnd().split('\n').at(-1)).exitCode, EXIT.OK);
+    assert.deepEqual(await readdir(dir), ['open.aj6pack']);
 });

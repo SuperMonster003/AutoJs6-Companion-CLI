@@ -33,13 +33,17 @@ export interface AdbRunner {
 
 export const DEFAULT_TIMEOUT_MS = 60_000;
 
+/**
+ * Runs the adb executable. Each adb runs in its own process group (detached; still awaited), so that the Ctrl+C of
+ * the terminal reaches only autojs6-companion: a cancelled deploy lets the adb step under way finish (P11.3, T51).
+ */
 export class ProcessRunner implements AdbRunner {
     constructor(readonly executable: string) {}
 
     run(args: readonly string[], options: AdbRunOptions = {}): Promise<AdbRunResult> {
         const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
         return new Promise((resolve, reject) => {
-            const child = spawn(this.executable, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+            const child = spawn(this.executable, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: true });
             const stdout: Buffer[] = [];
             const stderr: Buffer[] = [];
             let timedOut = false;
@@ -65,7 +69,7 @@ export class ProcessRunner implements AdbRunner {
     }
 
     start(args: readonly string[]): AdbInputProcess {
-        const child = spawn(this.executable, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+        const child = spawn(this.executable, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, detached: true });
         const stdout: Buffer[] = [];
         const stderr: Buffer[] = [];
         child.stdout.on('data', (b: Buffer) => stdout.push(b));

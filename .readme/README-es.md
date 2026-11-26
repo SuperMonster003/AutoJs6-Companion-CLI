@@ -150,11 +150,12 @@ La tabla de resumen tiene las columnas `ITEM`, `RESULT` y `DETAIL`: `AutoJs6` (`
 | `15` | Otro fallo de adb |
 | `20` | El índice oficial no está accesible o tiene un formato incorrecto |
 | `21` | Una descarga ha fallado o no coincide con el índice (tamaño, SHA-256) |
-| `30` | Error interno (un fallo del programa: por favor, notifíquelo) |
-| `31` | `deploy`: al menos un dispositivo ha fallado (su despliegue se detuvo en el paso que falló) |
-| `70` | `deploy`: ningún dispositivo ha fallado, pero quedan elementos sin hacer (p. ej. un plugin que no sirve para el dispositivo, un permiso que no se pudo conceder, un conflicto de archivos) |
+| `30` | `deploy`: al menos un dispositivo ha fallado (su despliegue se detuvo en el paso que falló) |
+| `31` | `deploy`: ningún dispositivo ha fallado, pero quedan elementos sin hacer (p. ej. un plugin que no sirve para el dispositivo, un permiso que no se pudo conceder, un conflicto de archivos) |
+| `32` | `deploy` / `build` se ha cancelado (Ctrl+C, o `cancel` en la entrada estándar con `--events`) y por ello quedan elementos sin hacer |
+| `70` | Error interno (un fallo del programa: por favor, notifíquelo) |
 
-Los códigos de salida son estables y los scripts pueden depender de ellos. Los problemas que `deploy` encuentra antes de desplegar usan 1 a 15 (1 si el paquete complementario tiene problemas o si `--host-apk` no es AutoJs6 con la firma oficial); una vez iniciado el despliegue, el código es 30 si un dispositivo ha fallado y, si no, 31 si quedan elementos sin hacer; los motivos de cada dispositivo están en la tabla del resumen y en `--json`. El código 20 lo usa `inspect --index` y el 21 las descargas de la biblioteca; los problemas del índice y de las descargas durante un despliegue cuentan para el plugin afectado. En `build`, los problemas del índice y de las descargas usan 20 y 21; un plugin que no está en el índice o un paquete sin la firma oficial da 1.
+Los códigos de salida son estables y los scripts pueden depender de ellos. Los problemas que `deploy` encuentra antes de desplegar usan 1 a 15 (1 si el paquete complementario tiene problemas o si `--host-apk` no es AutoJs6 con la firma oficial); una vez iniciado el despliegue, el código es 30 si un dispositivo ha fallado y, si no, 31 si quedan elementos sin hacer; los motivos de cada dispositivo están en la tabla del resumen y en `--json`. El código 20 lo usa `inspect --index` y el 21 las descargas de la biblioteca; los problemas del índice y de las descargas durante un despliegue cuentan para el plugin afectado. En `build`, los problemas del índice y de las descargas usan 20 y 21; un plugin que no está en el índice o un paquete sin la firma oficial da 1. Un `deploy` o `build` cancelado (Ctrl+C, o una línea `cancel` en la entrada estándar con `--events`) da 32 si por ello quedan elementos sin hacer; 30 sigue teniendo prioridad si un dispositivo ha fallado, y si la cancelación llega cuando todo ya estaba hecho, el código es el habitual. Un segundo Ctrl+C termina de inmediato con 130 (convención de los shells, no figura en la tabla).
 
 ## Seguridad
 

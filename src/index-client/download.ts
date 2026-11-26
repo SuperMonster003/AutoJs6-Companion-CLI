@@ -96,6 +96,17 @@ const sleep = (ms: number, signal?: AbortSignal): Promise<void> =>
         });
     });
 
+/**
+ * Removes what a stopped download of [sha256] left in the package store (the part and its metadata; downloadPackage
+ * keeps them to continue later). deploy and build call it when the caller cancelled (P11.3, since 1.2.0): a
+ * cancelled download leaves no file behind.
+ */
+export async function removePartial(cacheDir: string, sha256: string): Promise<void> {
+    const part = `${storePath(cacheDir, sha256)}.part`;
+    await rm(part, { force: true });
+    await rm(`${part}.json`, { force: true });
+}
+
 /** Downloads [target] into the package store of [cacheDir] (or reuses it there). */
 export async function downloadPackage(cacheDir: string, target: Pick<DownloadTarget, 'url' | 'sha256' | 'sizeBytes'>, options: DownloadOptions = {}): Promise<DownloadResult> {
     const final = storePath(cacheDir, target.sha256);

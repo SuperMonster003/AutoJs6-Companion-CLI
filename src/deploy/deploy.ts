@@ -7,8 +7,9 @@ import { AdbError } from '../adb/errors.js';
 import type { AdbDevice, DeviceFacts } from '../adb/parse.js';
 import { readApkInfo, type ApkInfo } from '../apk/manifest.js';
 import { checkApkSignature } from '../apk/signing.js';
-import { emitEvent, type CompanionEvent, type EventListener } from '../events.js';
-import { DownloadError, downloadPackage } from '../index-client/download.js';
+import { cancelRequested } from '../cancel.js';
+import { CANCEL_MESSAGES, emitEvent, watchCancel, type CompanionEvent, type EventListener } from '../events.js';
+import { DownloadError, downloadPackage, removePartial } from '../index-client/download.js';
 import { IndexContentError, IndexUnavailableError, type DownloadTarget, type IndexClient } from '../index-client/index-client.js';
 import { isPackageName, OFFICIAL_SIGNERS, SETTINGS } from '../pack/format.js';
 import { extractEntry, inspectSource, storedEntrySource, type Problem } from '../pack/inspector.js';
@@ -69,6 +70,13 @@ export interface DeployOptions {
     dryRun?: boolean;
     /** How long to wait for the task on the device (default 30 min). */
     taskTimeoutMs?: number;
+    /**
+     * Cancels the deployment when aborted (P11.3, T51, since 1.2.0). Checked before each device starts, before each
+     * package is installed, before each permission is granted, before the inbox is written and before apply; an adb
+     * install under way finishes, a download stops and leaves no file, a task already started is waited for (up to
+     * taskTimeoutMs) and reported as usual. What was left out is `cancelled` / `CANCELLED` in the report.
+     */
+    signal?: AbortSignal;
 }
 
 export interface DeployEnvironment {
@@ -115,9 +123,18 @@ export class StepError extends Error {
     }
 }
 
-export type DeviceStatus = 'done' | 'incomplete' | 'failed' | 'planned';
+/** Internal: the caller cancelled (P11.3); [steps] are the steps left out that have no item in the report. */
+class Cancelled extends Error {
+    constructor(readonly steps: readonly string[] = []) {
+        super('cancelled');
+        this.name = 'Cancelled';
+    }
+}
 
-export type PluginOutcome = 'INSTALLED' | 'SKIPPED' | 'FAILED' | 'NOT_APPLICABLE' | 'UNAVAILABLE' | 'REJECTED' | 'EXCLUDED' | 'PLANNED';
+/** `cancelled` (since 1.2.0) only when the caller asked to cancel and an item was left out because of it. */
+export type DeviceStatus = 'done' | 'incomplete' | 'failed' | 'planned' | 'cancelled';
+
+export type PluginOutcome = 'INSTALLED' | 'SKIPPED' | 'FAILED' | 'NOT_APPLICABLE' | 'UNAVAILABLE' | 'REJECTED' | 'EXCLUDED' | 'PLANNED' | 'CANCELLED';
 
 export interface PluginReport extends PluginPlan {
     outcome: PluginOutcome;
@@ -128,15 +145,18 @@ export interface PluginReport extends PluginPlan {
 }
 
 export interface HostReport extends HostPlan {
-    outcome: 'INSTALLED' | 'SKIPPED' | 'KEPT' | 'FAILED' | 'PLANNED';
+    outcome: 'INSTALLED' | 'SKIPPED' | 'KEPT' | 'FAILED' | 'PLANNED' | 'CANCELLED';
     message: string | null;
     hint: string | null;
 }
 
 export interface GrantReport {
     id: string;
-    /** GRANTED by adb, FAILED, ON_DEVICE (no adb way, T17), NOT_NEEDED on this API level, PLANNED (--dry-run). */
-    outcome: 'GRANTED' | 'FAILED' | 'ON_DEVICE' | 'NOT_NEEDED' | 'PLANNED';
+    /**
+     * GRANTED by adb, FAILED, ON_DEVICE (no adb way, T17), NOT_NEEDED on this API level, PLANNED (--dry-run), CANCELLED
+     * (not granted because the caller cancelled, since 1.2.0).
+     */
+    outcome: 'GRANTED' | 'FAILED' | 'ON_DEVICE' | 'NOT_NEEDED' | 'PLANNED' | 'CANCELLED';
     commands: string[];
     reason: 'files' | null;
     message: string | null;
@@ -152,7 +172,7 @@ export interface DeviceReport {
     status: DeviceStatus;
     /** The step that stopped the device, when it failed. */
     error: { step: string; message: string; hint: string | null } | null;
-    /** Items not done although the device did not fail (status incomplete). */
+    /** Items not done although the device did not fail (status incomplete, or cancelled). */
     undone: string[];
     durationMs: number;
     host: HostReport | null;
@@ -170,7 +190,8 @@ export interface DeployReport {
     pack: { file: string; bytes: number; name: string; plugins: number; settings: boolean; permissions: number; files: number; slimBytes: number | null };
     dryRun: boolean;
     devices: DeviceReport[];
-    summary: { devices: number; done: number; incomplete: number; failed: number; planned: number };
+    /** [cancelled]: only when the caller asked to cancel (since 1.2.0). */
+    summary: { devices: number; done: number; incomplete: number; failed: number; planned: number; cancelled?: number };
     durationMs: number;
 }
 
@@ -237,6 +258,11 @@ class Run {
 
     get delay(): (ms: number) => Promise<void> {
         return this.env.delay ?? sleep;
+    }
+
+    /** Whether the caller asked to cancel (P11.3). */
+    get cancelled(): boolean {
+        return cancelRequested(this.options.signal);
     }
 
     /** Sends [event] to the listener, and its message to the progress lines. */
@@ -327,6 +353,7 @@ class Run {
             const result = await downloadPackage(this.env.cacheDir, target, {
                 fetch: client.fetch,
                 userAgent: client.userAgent,
+                signal: this.options.signal,
                 onProgress: (done, total) => {
                     const percent = total > 0 ? Math.min(100, Math.floor((done * 100) / total)) : 0;
                     if (percent === sent) return;
@@ -338,6 +365,11 @@ class Run {
                     const { packageName, versionCode, versionName } = target;
                     this.emit({ type: 'download', serial, message, packageName, versionCode, versionName, doneBytes: done, totalBytes: total, percent });
                 },
+            }).catch(async error => {
+                if (!this.cancelled) throw error;
+                // Cancelled (P11.3): the download stops and leaves no part behind.
+                await removePartial(this.env.cacheDir, target.sha256);
+                throw new Cancelled();
             });
             const source = await FileSource.open(result.path);
             try {
@@ -363,6 +395,7 @@ export async function deploy(options: DeployOptions, env: DeployEnvironment): Pr
     const started = now();
     const source = await FileSource.open(options.pack);
     let temp: string | undefined;
+    const unwatch = watchCancel(options.signal, env.onEvent, CANCEL_MESSAGES.deploy);
     try {
         const inspected = await inspectSource(source);
         if (inspected.problems.length > 0 || !inspected.manifest) {
@@ -400,10 +433,18 @@ export async function deploy(options: DeployOptions, env: DeployEnvironment): Pr
             },
             dryRun: options.dryRun === true,
             devices: reports,
-            summary: { devices: reports.length, done: count('done'), incomplete: count('incomplete'), failed: count('failed'), planned: count('planned') },
+            summary: {
+                devices: reports.length,
+                done: count('done'),
+                incomplete: count('incomplete'),
+                failed: count('failed'),
+                planned: count('planned'),
+                ...(cancelRequested(options.signal) ? { cancelled: count('cancelled') } : {}),
+            },
             durationMs: now() - started,
         };
     } finally {
+        unwatch();
         await source.close();
         if (temp) await rm(temp, { recursive: true, force: true });
     }
@@ -503,6 +544,13 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
         result: null,
         notes: [],
     };
+    if (run.cancelled) {
+        // Cancelled before the device started (P11.3): nothing is read from it or changed on it.
+        report.status = 'cancelled';
+        report.undone = ['device: CANCELLED'];
+        run.emit({ type: 'device', serial, status: 'cancelled', message: null });
+        return report;
+    }
     let step = 'device';
     run.emit({ type: 'device', serial, status: 'started', message: null });
     try {
@@ -537,6 +585,11 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
         }
         if (!run.options.dryRun) {
             if (hostPlan.action === 'INSTALL') {
+                if (run.cancelled) {
+                    // The plugins are planned for the AutoJs6 installed by this step: they are left out unplanned.
+                    report.host.outcome = 'CANCELLED';
+                    throw new Cancelled(stepsLeftOut(run, sections, facts.sdk));
+                }
                 const apk = hostPlan.source === 'option' ? run.options.hostApk! : await run.extract(run.manifest.host.apk!.file);
                 run.emit({
                     type: 'install',
@@ -611,15 +664,8 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
         }
 
         step = 'permissions';
-        const grantPermissions = run.options.permissions !== false && run.manifest.permissions !== null;
         const filesChosen = sections.includes('files');
-        const steps = grantPlan({
-            ids: grantPermissions ? run.manifest.permissions!.entries : [],
-            accessibility: grantPermissions && run.manifest.permissions!.accessibilityService,
-            storageForFiles: filesChosen,
-            pkg: HOST_PACKAGE,
-            sdk: facts.sdk,
-        });
+        const steps = grantSteps(run, sections, facts.sdk);
         report.grants = [];
         for (const s of steps) {
             report.grants.push(await grant(run, serial, s));
@@ -648,6 +694,8 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
         }
         if (sections.length === 0) return finish(run, report, started);
 
+        // Cancelled during the plugins or the grants: the entry is not asked and the slim pack not made.
+        if (run.cancelled) throw new Cancelled(['apply: CANCELLED']);
         const entry = new EntryClient(adb, serial, undefined, run.delay);
         const info = await entry.info();
         if (info.task) {
@@ -656,11 +704,16 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
         const slim = await run.slimPack();
         const packName = `aj6c-${run.nonce}.aj6pack`;
         const passwordName = `aj6c-${run.nonce}.pw`;
+        if (run.cancelled) throw new Cancelled(['apply: CANCELLED']);
         report.inbox = { route, pack: packName, bytes: slim.size, passwordFile: passwordGiven };
         run.emit({ type: 'inbox', serial, route, bytes: slim.size, message: `writing the slim pack (${slim.size} bytes) into the inbox (${route === 'write' ? 'content write' : 'adb push'})` });
         const inboxOptions = { delay: run.delay, now: run.now, pollMs: run.env.inboxPollMs };
         try {
             await writeInbox(adb, entry, route, info, packName, slim, inboxOptions);
+            // The last check before apply, before the password file: a cancel never leaves the password in the inbox.
+            // The slim pack stays in the private inbox until AutoJs6 removes it (contract 4); the finally removes a
+            // pushed one.
+            if (run.cancelled) throw new Cancelled(['apply: CANCELLED']);
             if (passwordGiven) await writeInbox(adb, entry, route, info, passwordName, run.options.password!, inboxOptions);
             const answer = await entry.apply(packName, {
                 sections: sections.length < 3 ? sections.join(',') : undefined,
@@ -698,6 +751,7 @@ async function deployDevice(run: Run, device: AdbDevice): Promise<DeviceReport> 
         }
         return finish(run, report, started);
     } catch (error) {
+        if (error instanceof Cancelled) return finish(run, report, started, error.steps);
         report.status = 'failed';
         report.error = failure(error, step);
         report.durationMs = run.now() - started;
@@ -738,6 +792,7 @@ async function installPlugin(run: Run, serial: string, facts: DeviceFacts, plugi
         default:
             break;
     }
+    if (run.cancelled) return 'CANCELLED';
     const target = plugin.target!;
     let apk: string;
     try {
@@ -753,11 +808,14 @@ async function installPlugin(run: Run, serial: string, facts: DeviceFacts, plugi
             apk = await run.download(resolved.target, serial);
         }
     } catch (error) {
+        if (error instanceof Cancelled) return 'CANCELLED';
         const f = failure(error, 'plugins');
         plugin.message = f.message;
         plugin.hint = f.hint;
         return error instanceof StepError ? 'REJECTED' : 'FAILED';
     }
+    // A package downloaded before the cancel stays in the package store, complete and checked.
+    if (run.cancelled) return 'CANCELLED';
     run.emit({
         type: 'install',
         serial,
@@ -795,6 +853,10 @@ async function grant(run: Run, serial: string, step: GrantStep): Promise<GrantRe
         report.outcome = 'NOT_NEEDED';
         return report;
     }
+    if (!run.options.dryRun && run.cancelled) {
+        report.outcome = 'CANCELLED';
+        return report;
+    }
     const { adb } = run.env;
     if (step.kind === 'accessibility') {
         report.commands = ['settings put secure enabled_accessibility_services <current>:org.autojs.autojs6/...AccessibilityServiceUsher', 'settings put secure accessibility_enabled 1'];
@@ -826,6 +888,27 @@ async function grant(run: Run, serial: string, step: GrantStep): Promise<GrantRe
     return report;
 }
 
+/** The grant steps of the device (appendix G): the permissions of the pack, and storage for the files. */
+function grantSteps(run: Run, sections: readonly string[], sdk: number): GrantStep[] {
+    const grantPermissions = run.options.permissions !== false && run.manifest.permissions !== null;
+    return grantPlan({
+        ids: grantPermissions ? run.manifest.permissions!.entries : [],
+        accessibility: grantPermissions && run.manifest.permissions!.accessibilityService,
+        storageForFiles: sections.includes('files'),
+        pkg: HOST_PACKAGE,
+        sdk,
+    });
+}
+
+/** The steps after AutoJs6 that have work, for a deployment cancelled before AutoJs6 was installed. */
+function stepsLeftOut(run: Run, sections: readonly string[], sdk: number): string[] {
+    const steps: string[] = [];
+    if (run.options.plugins !== false && run.manifest.plugins.length > 0) steps.push('plugins: CANCELLED');
+    if (grantSteps(run, sections, sdk).some(s => s.kind !== 'on-device' && s.kind !== 'not-needed')) steps.push('permissions: CANCELLED');
+    if (sections.length > 0) steps.push('apply: CANCELLED');
+    return steps;
+}
+
 function reportTask(report: DeviceReport, task: TaskRecord): void {
     report.task = { id: task.id, state: task.state, code: task.code, detail: task.detail, durationMs: Math.max(0, task.updatedAt - task.createdAt) };
     report.result = task.result;
@@ -847,20 +930,26 @@ function reportTask(report: DeviceReport, task: TaskRecord): void {
     }
 }
 
-/** Sets the status: failed already set; incomplete when items were not done (listed in undone); else done. */
-function finish(run: Run, report: DeviceReport, started: number): DeviceReport {
+/**
+ * Sets the status: failed already set; cancelled when items were left out because the caller cancelled (P11.3; with
+ * [cancelledSteps], the steps left out that have no item); incomplete when items were not done (listed in undone);
+ * else done.
+ */
+function finish(run: Run, report: DeviceReport, started: number, cancelledSteps: readonly string[] = []): DeviceReport {
     report.durationMs = run.now() - started;
     if (run.options.dryRun) {
         report.status = 'planned';
         return report;
     }
     const undone: string[] = [];
+    if (report.host?.outcome === 'CANCELLED') undone.push('AutoJs6: CANCELLED');
     for (const p of report.plugins) {
-        if (['FAILED', 'NOT_APPLICABLE', 'UNAVAILABLE', 'REJECTED'].includes(p.outcome)) undone.push(`plugin ${shortName(p.packageName)}: ${p.outcome}`);
+        if (['FAILED', 'NOT_APPLICABLE', 'UNAVAILABLE', 'REJECTED', 'CANCELLED'].includes(p.outcome)) undone.push(`plugin ${shortName(p.packageName)}: ${p.outcome}`);
     }
     for (const g of report.grants ?? []) {
-        if (g.outcome === 'FAILED') undone.push(`permission ${g.id}: FAILED`);
+        if (g.outcome === 'FAILED' || g.outcome === 'CANCELLED') undone.push(`permission ${g.id}: ${g.outcome}`);
     }
+    undone.push(...cancelledSteps);
     const r = report.result;
     if (r) {
         if (r.cancelled) undone.push('task cancelled');
@@ -872,7 +961,12 @@ function finish(run: Run, report: DeviceReport, started: number): DeviceReport {
         if (files.length > 0) undone.push(`files: ${files.length} not written (${[...new Set(files.map(f => f.outcome))].join(', ')})`);
     }
     report.undone = undone;
-    report.status = undone.length > 0 ? 'incomplete' : 'done';
+    const cancelled =
+        cancelledSteps.length > 0 ||
+        report.host?.outcome === 'CANCELLED' ||
+        report.plugins.some(p => p.outcome === 'CANCELLED') ||
+        (report.grants ?? []).some(g => g.outcome === 'CANCELLED');
+    report.status = cancelled ? 'cancelled' : undone.length > 0 ? 'incomplete' : 'done';
     return report;
 }
 

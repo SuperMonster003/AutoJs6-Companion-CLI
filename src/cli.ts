@@ -10,6 +10,13 @@ main(process.argv.slice(2), {
     stderr: text => process.stderr.write(text),
     env: process.env,
     version,
+    // deploy and build: Ctrl+C and, with --events, `cancel` on the standard input cancel (P11.3).
+    onInterrupt: handler => {
+        process.on('SIGINT', handler);
+        return () => process.off('SIGINT', handler);
+    },
+    stdin: process.stdin,
+    exit: code => process.exit(code),
 }).then(
     code => {
         process.exitCode = code;

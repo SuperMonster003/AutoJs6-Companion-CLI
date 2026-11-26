@@ -14,11 +14,21 @@ export interface EventBase {
     message: string | null;
 }
 
-/** deploy: a device starts, or ends with its status. */
+/** deploy: a device starts, or ends with its status (`cancelled` since 1.2.0, only after a cancel was asked for). */
 export interface DeviceEvent extends EventBase {
     type: 'device';
     serial: string;
-    status: 'started' | 'done' | 'incomplete' | 'failed' | 'planned';
+    status: 'started' | 'done' | 'incomplete' | 'failed' | 'planned' | 'cancelled';
+}
+
+/**
+ * deploy and build: the caller asked to cancel (the `signal` of the options, since 1.2.0); sent once. deploy: the steps
+ * under way finish (an adb install, a task already started on a device), the steps not begun are left out. build: a
+ * download under way stops and the pack is not written, unless it is being written already.
+ */
+export interface CancelEvent extends EventBase {
+    type: 'cancel';
+    serial: null;
 }
 
 /** deploy and build: a package of the official index is downloaded (or found in the package store). */
@@ -80,10 +90,31 @@ export interface WriteEvent extends EventBase {
     entries: number;
 }
 
-export type CompanionEvent = DeviceEvent | DownloadEvent | InstallEvent | InboxEvent | TaskEvent | ResolveEvent | WriteEvent;
+export type CompanionEvent = DeviceEvent | DownloadEvent | InstallEvent | InboxEvent | TaskEvent | ResolveEvent | WriteEvent | CancelEvent;
 
 /** A listener of events; an exception it throws is ignored, so a listener never stops a deployment or a build. */
 export type EventListener = (event: CompanionEvent) => void;
+
+/** The messages of the cancel event (the command line prints them on stderr). */
+export const CANCEL_MESSAGES = {
+    deploy: 'cancelling: the steps under way finish, the others are left out',
+    build: 'cancelling: a download under way stops; the pack is not written unless it is being written already',
+} as const;
+
+/**
+ * Sends the cancel event with [message] to [listener] once when [signal] aborts (at once when it has aborted already);
+ * returns the function that stops watching.
+ */
+export function watchCancel(signal: AbortSignal | undefined, listener: EventListener | undefined, message: string): () => void {
+    if (!signal) return () => undefined;
+    const send = (): void => emitEvent(listener, { type: 'cancel', serial: null, message });
+    if (signal.aborted) {
+        send();
+        return () => undefined;
+    }
+    signal.addEventListener('abort', send, { once: true });
+    return () => signal.removeEventListener('abort', send);
+}
 
 /** Calls [listener] with [event], ignoring what it throws. */
 export function emitEvent(listener: EventListener | undefined, event: CompanionEvent): void {

@@ -2,6 +2,7 @@ import { Adb } from '../adb/adb.js';
 import { deploy, type DeployReport } from '../deploy/deploy.js';
 import { deployJsonObject, renderDeployJson, renderDeployText } from '../deploy/render.js';
 import { defaultCacheDir, IndexClient } from '../index-client/index-client.js';
+import { startCancelling, type CancelIo } from './cancel.js';
 import { EventStream } from './events-stream.js';
 import { EXIT, UsageError, type ExitCode } from './exit-codes.js';
 import { PASSWORD_ENV, readHiddenLine } from './password.js';
@@ -30,7 +31,7 @@ export interface DeployCliValues {
     adb?: string;
 }
 
-export interface DeployIo {
+export interface DeployIo extends CancelIo {
     stdout: (text: string) => void;
     stderr: (text: string) => void;
     env: NodeJS.ProcessEnv;
@@ -52,9 +53,13 @@ const PLUGIN_LIST = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*(,[A-Za-z][
 
 const CATEGORY_LIST = /^[a-z][a-z0-9_]{0,63}(,[a-z][a-z0-9_]{0,63})*$/;
 
-/** The exit status of a deployment: 30 when a device failed, 31 when items were left undone, else 0. */
+/**
+ * The exit status of a deployment: 30 when a device failed; 32 when items were left out because of a cancel (P11.3);
+ * 31 when items were left undone; else 0.
+ */
 export function deployExitCode(report: DeployReport): ExitCode {
     if (report.summary.failed > 0) return EXIT.DEPLOY_FAILED;
+    if ((report.summary.cancelled ?? 0) > 0) return EXIT.CANCELLED;
     if (report.summary.incomplete > 0) return EXIT.DEPLOY_INCOMPLETE;
     return EXIT.OK;
 }
@@ -102,6 +107,8 @@ export async function runDeploy(pack: string, values: DeployCliValues, io: Deplo
     const adb = events ? withChosenDevices(located, serials => events.devices(serials)) : located;
     let index: IndexClient | undefined = io.index;
     const json = values.json === true;
+    // From here Ctrl+C (and `cancel` on the standard input with --events) asks to cancel (P11.3).
+    const cancelling = startCancelling(io, events !== undefined);
     try {
         const report = await deploy(
             {
@@ -120,13 +127,17 @@ export async function runDeploy(pack: string, values: DeployCliValues, io: Deplo
                 filePolicy: values.files as 'skip' | 'overwrite' | undefined,
                 password: password ?? (values.password && values['dry-run'] ? Buffer.from('-') : null),
                 dryRun: values['dry-run'],
+                signal: cancelling.signal,
             },
             {
                 adb,
                 index: () => (index ??= new IndexClient({ cacheDir: defaultCacheDir(io.env), userAgent: `autojs6-companion/${io.version}` })),
                 cacheDir: defaultCacheDir(io.env),
                 progress: (serial, text) => io.stderr(`${serial}: ${text}\n`),
-                onEvent: events ? event => events.event(event) : undefined,
+                onEvent: event => {
+                    if (event.type === 'cancel') io.stderr(`${event.message}\n`);
+                    events?.event(event);
+                },
                 now: io.now,
                 delay: io.delay,
                 nonce: io.nonce,
@@ -139,6 +150,7 @@ export async function runDeploy(pack: string, values: DeployCliValues, io: Deplo
         else io.stdout(json ? renderDeployJson(report, { version: io.version, exitCode: code }) : renderDeployText(report));
         return code;
     } finally {
+        cancelling.stop();
         password?.fill(0);
     }
 }

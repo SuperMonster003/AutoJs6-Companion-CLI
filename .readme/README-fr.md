@@ -150,11 +150,12 @@ Le tableau de résumé a les colonnes `ITEM`, `RESULT` et `DETAIL`: `AutoJs6` (`
 | `15` | Autre échec d'adb |
 | `20` | L'index officiel est inaccessible ou mal formé |
 | `21` | Un téléchargement a échoué ou ne correspond pas à l'index (taille, SHA-256) |
-| `30` | Erreur interne (un bogue: merci de le signaler) |
-| `31` | `deploy`: au moins un appareil a échoué (son déploiement s'est arrêté à l'étape en erreur) |
-| `70` | `deploy`: aucun appareil n'a échoué, mais des éléments n'ont pas été faits (par exemple un plugin inadapté à l'appareil, une autorisation non accordée, un conflit de fichier) |
+| `30` | `deploy`: au moins un appareil a échoué (son déploiement s'est arrêté à l'étape en erreur) |
+| `31` | `deploy`: aucun appareil n'a échoué, mais des éléments n'ont pas été faits (par exemple un plugin inadapté à l'appareil, une autorisation non accordée, un conflit de fichier) |
+| `32` | `deploy` / `build` a été annulé (Ctrl+C, ou `cancel` sur l'entrée standard avec `--events`) et des éléments n'ont pas été faits pour cette raison |
+| `70` | Erreur interne (un bogue: merci de le signaler) |
 
-Les codes de sortie sont stables et les scripts peuvent s'y fier. Les problèmes que `deploy` rencontre avant de déployer utilisent 1 à 15 (1 si le pack présente des problèmes ou si `--host-apk` n'est pas AutoJs6 avec la signature officielle); une fois le déploiement commencé, le code est 30 si un appareil a échoué, sinon 31 si des éléments n'ont pas été faits; les raisons de chaque appareil figurent dans le tableau du résumé et dans `--json`. Le code 20 sert à `inspect --index` et 21 aux téléchargements de la bibliothèque; les problèmes d'index et de téléchargement pendant un déploiement comptent pour le plugin concerné. Dans `build`, les problèmes d'index et de téléchargement utilisent 20 et 21; un plugin absent de l'index ou un paquet sans la signature officielle donne 1.
+Les codes de sortie sont stables et les scripts peuvent s'y fier. Les problèmes que `deploy` rencontre avant de déployer utilisent 1 à 15 (1 si le pack présente des problèmes ou si `--host-apk` n'est pas AutoJs6 avec la signature officielle); une fois le déploiement commencé, le code est 30 si un appareil a échoué, sinon 31 si des éléments n'ont pas été faits; les raisons de chaque appareil figurent dans le tableau du résumé et dans `--json`. Le code 20 sert à `inspect --index` et 21 aux téléchargements de la bibliothèque; les problèmes d'index et de téléchargement pendant un déploiement comptent pour le plugin concerné. Dans `build`, les problèmes d'index et de téléchargement utilisent 20 et 21; un plugin absent de l'index ou un paquet sans la signature officielle donne 1. Un `deploy` ou un `build` annulé (Ctrl+C, ou une ligne `cancel` sur l'entrée standard avec `--events`) donne 32 si des éléments n'ont pas été faits pour cette raison; 30 reste prioritaire si un appareil a échoué, et si l'annulation arrive une fois tout terminé, le code est le code habituel. Un second Ctrl+C arrête aussitôt avec 130 (convention des shells, absente du tableau).
 
 ## Sécurité
 

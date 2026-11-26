@@ -4,6 +4,7 @@
 import {
     build,
     BuildRefusedError,
+    CancelledError,
     companionEnvironment,
     deploy,
     EXIT,
@@ -66,6 +67,12 @@ function onEvent(event: CompanionEvent): void {
         case 'check':
             log(`${event.type} ${event.file}: ${event.entries} entries`);
             break;
+        case 'cancel': {
+            // Since 1.2.0: the signal of the options aborted.
+            const serial: null = event.serial;
+            log(`cancelling ${serial}`);
+            break;
+        }
         default: {
             const never: never = event;
             return never;
@@ -131,6 +138,21 @@ export async function buildExample(output: string): Promise<BuildReport | null> 
         if (error instanceof BuildRefusedError) log(`${error.message} ${error.hint ?? ''} ${error.problems.length}`);
         return null;
     }
+}
+
+// Cancelling (1.2.0): the steps under way finish, the others are `cancelled`; build throws CancelledError.
+export async function cancellable(pack: string, output: string, stop: AbortController): Promise<ExitCode> {
+    const report = await deploy({ pack, all: true, signal: stop.signal }, companionEnvironment({ onEvent }));
+    const left: number = report.summary.cancelled ?? 0;
+    const stopped: DeviceReport[] = report.devices.filter(d => d.status === 'cancelled');
+    log(`${left} ${stopped.map(d => d.undone.join('; ')).join(' | ')}`);
+    try {
+        await build({ output, plugins: ['mcp.server'], signal: stop.signal }, companionEnvironment());
+    } catch (error) {
+        if (error instanceof CancelledError) return EXIT.CANCELLED;
+        throw error;
+    }
+    return report.summary.failed > 0 ? EXIT.DEPLOY_FAILED : left > 0 ? EXIT.CANCELLED : EXIT.OK;
 }
 
 // The plugins of the official index for a picker (1.2.0): short names for build, titles, sizes by ABI.

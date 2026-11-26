@@ -4,11 +4,12 @@ import { lstat, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import * as path from 'node:path';
 import { readApkInfo } from '../apk/manifest.js';
 import { checkApkSignature } from '../apk/signing.js';
+import { cancelRequested, CancelledError } from '../cancel.js';
 import { UsageError } from '../cli/exit-codes.js';
 import { HOST_PACKAGE } from '../deploy/entry.js';
 import { RETIRED_PACKAGES } from '../deploy/retired.js';
-import { emitEvent, type EventListener } from '../events.js';
-import { downloadPackage } from '../index-client/download.js';
+import { CANCEL_MESSAGES, emitEvent, watchCancel, type EventListener } from '../events.js';
+import { downloadPackage, removePartial } from '../index-client/download.js';
 import type { IndexClient, LatestRelease } from '../index-client/index-client.js';
 import { FILE_EXTENSION, FORMAT_VERSION, isFilePath, isPackageName, MAX_SETTINGS_BYTES, OFFICIAL_SIGNERS, SETTINGS, utf8Length } from '../pack/format.js';
 import { inspectFile } from '../pack/inspector.js';
@@ -109,6 +110,11 @@ export interface BuildOptions {
     overwrite?: boolean;
     /** The time of pack.json `createdAt` (default now). */
     createdAt?: Date;
+    /**
+     * Cancels the build when aborted (P11.3, T51, since 1.2.0): checked before each download and before the pack is
+     * written; a download under way stops and leaves no file. build then throws CancelledError and writes no pack.
+     */
+    signal?: AbortSignal;
 }
 
 export interface BuildEnvironment {
@@ -356,6 +362,8 @@ export function localTime(date: Date): string {
     );
 }
 
+const CANCELLED_MESSAGE = 'cancelled; the pack was not written';
+
 /** The name of a plugin in the index: as given, or with the prefix of official plugins (`mcp.server`). */
 function resolveName(name: string, latest: ReadonlyMap<string, LatestRelease>, retired: ReadonlyMap<string, string>): string | null {
     for (const candidate of [name, PLUGIN_PREFIX + name]) {
@@ -364,8 +372,20 @@ function resolveName(name: string, latest: ReadonlyMap<string, LatestRelease>, r
     return null;
 }
 
-/** Builds the pack of [options] and returns what went in; throws (and writes nothing) when an input is refused. */
+/**
+ * Builds the pack of [options] and returns what went in; throws (and writes nothing) when an input is refused, or
+ * CancelledError when [options.signal] cancelled it.
+ */
 export async function build(options: BuildOptions, env: BuildEnvironment): Promise<BuildReport> {
+    const unwatch = watchCancel(options.signal, env.onEvent, CANCEL_MESSAGES.build);
+    try {
+        return await buildPack(options, env);
+    } finally {
+        unwatch();
+    }
+}
+
+async function buildPack(options: BuildOptions, env: BuildEnvironment): Promise<BuildReport> {
     const now = env.now ?? Date.now;
     const started = now();
     const output = path.resolve(options.output);
@@ -479,9 +499,11 @@ export async function build(options: BuildOptions, env: BuildEnvironment): Promi
                 const target = resolved.target;
                 let sent = -1;
                 let printed = -1;
+                if (cancelRequested(options.signal)) throw new CancelledError(CANCELLED_MESSAGE);
                 const result = await downloadPackage(env.cacheDir, target, {
                     fetch: index.fetch,
                     userAgent: index.userAgent,
+                    signal: options.signal,
                     onProgress: (done, total) => {
                         const percent = total > 0 ? Math.min(100, Math.floor((done * 100) / total)) : 0;
                         if (percent === sent) return;
@@ -491,6 +513,11 @@ export async function build(options: BuildOptions, env: BuildEnvironment): Promi
                         if (message) printed = quarter;
                         emitEvent(env.onEvent, { type: 'download', serial: null, message, packageName, versionCode, versionName, doneBytes: done, totalBytes: total, percent });
                     },
+                }).catch(async error => {
+                    if (!cancelRequested(options.signal)) throw error;
+                    // Cancelled: the download stops and leaves no part behind.
+                    await removePartial(env.cacheDir, target.sha256);
+                    throw new CancelledError(CANCELLED_MESSAGE);
                 });
                 const source = await FileSource.open(result.path);
                 try {
@@ -556,6 +583,8 @@ export async function build(options: BuildOptions, env: BuildEnvironment): Promi
         throw new BuildRefusedError('pack.json would have more than 1 MiB; put fewer files in the pack');
     }
 
+    // The last check: once the pack is being written, it is finished.
+    if (cancelRequested(options.signal)) throw new CancelledError(CANCELLED_MESSAGE);
     // Written under a temporary name next to the output, checked, then renamed (R5).
     const temp = path.join(path.dirname(output), `.${path.basename(output)}.${randomBytes(4).toString('hex')}.part`);
     const message = `writing ${path.basename(output)} (${contents.size + 1} entries)`;

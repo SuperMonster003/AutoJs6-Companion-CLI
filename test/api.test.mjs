@@ -42,6 +42,7 @@ test('VERSION is the version of package.json; FEATURE_PLUGINS and the exit statu
         DOWNLOAD_FAILED: 21,
         DEPLOY_FAILED: 30,
         DEPLOY_INCOMPLETE: 31,
+        CANCELLED: 32,
         INTERNAL: 70,
     });
 });

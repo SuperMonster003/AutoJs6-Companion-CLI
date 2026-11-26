@@ -65,12 +65,15 @@ Options of plugins:
 Options:
   --json                  Print the result as JSON (inspect, deploy, build, plugins)
   --events                Print the progress and the result as JSON lines (deploy, build); the password
-                          then comes from AUTOJS6_COMPANION_PASSWORD
+                          then comes from AUTOJS6_COMPANION_PASSWORD, and a line cancel on the standard
+                          input cancels like Ctrl+C
   -h, --help              Show this help
   -v, --version           Show the version
 
 Exit status: 0 done, 1 a check failed (the pack, a package, an input of build), 2 usage, 3 file not readable, 10 - 15 adb and devices,
-20 index unreachable, 21 download failed, 30 deploy failed on a device, 31 deploy left items undone.
+20 index unreachable, 21 download failed, 30 deploy failed on a device, 31 deploy left items undone, 32 cancelled.
+Ctrl+C cancels deploy and build: the steps under way finish (a download stops), the others are left out;
+a second Ctrl+C stops at once.
 Setting values and passwords are never printed.
 `;
 
