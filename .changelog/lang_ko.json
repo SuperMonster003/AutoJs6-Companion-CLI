@@ -5,6 +5,18 @@
   "changelog_label_improvement": "개선",
   "changelog_label_dependency": "의존성",
   "$data": {
+    "v1.2.0": {
+      "released_date": "2026/11/27",
+      "hint": [
+        "`--events`를 쓸 때 비밀번호는 환경 변수 `AUTOJS6_COMPANION_PASSWORD`로만 줄 수 있습니다. `--password`와 `--events`를 함께 쓰면 사용법 오류 (종료 코드 2)입니다"
+      ],
+      "feature": [
+        "`plugins` 명령으로 공식 플러그인 인덱스의 플러그인 나열: 짧은 이름 (`build --plugin`에 쓰는 이름), 최신 정식 버전과 제목, 은퇴한 패키지 이름과 이를 대체하는 패키지 이름. `--json`은 패키지 이름, 설명, 필요한 AutoJs6 버전, ABI, 패키지 크기도 출력. 인덱스는 한 시간 동안 캐시하고, `--refresh`로 다시 읽으며, 인덱스에 접근할 수 없으면 캐시를 사용",
+        "`deploy`와 `build`에 `--events`를 추가해 진행 상황과 결과를 JSON 줄로 출력: 먼저 `start` 줄, 이어서 기기 (serial)별로 구분한 이벤트 (다운로드, 설치, 받은 편지함에 쓰기, 작업 단계, 기기 종료), 마지막에 `result` 또는 `error` 줄. IDE 등 다른 프로그램이 진행 상황을 표시할 수 있도록 함",
+        "`deploy`와 `build`를 안전하게 취소 가능: Ctrl+C를 누르거나, `--events`를 쓸 때 표준 입력에 `cancel` 한 줄을 씁니다. 진행 중인 단계는 끝까지 하고 나머지는 하지 않으며, 다운로드는 멈추고 파일을 남기지 않고, 쓰기 전에 취소한 `build`는 팩을 쓰지 않습니다. 취소되면 종료 코드는 32이고 요약에 cancelled로 표시. 이미 설치한 패키지는 온전하게 쓸 수 있고, 한 번 더 배포하면 나머지를 채웁니다. Ctrl+C를 한 번 더 누르면 즉시 종료 (종료 코드 130)",
+        "라이브러리 인터페이스: `listPlugins` (`renderPluginsText` / `renderPluginsJson`과 함께), `deploy`와 `build`의 `signal` 옵션 (AbortSignal)과 `CancelledError`, `removePartial`, 진행 이벤트 `cancel`과 기기 상태 `cancelled`, 진행 스트림 버전 `EVENT_STREAM_SCHEMA`"
+      ]
+    },
     "v1.1.0": {
       "released_date": "2026/11/17",
       "hint": [

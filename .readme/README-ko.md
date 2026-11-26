@@ -17,7 +17,7 @@
 
 [AutoJs6](https://github.com/SuperMonster003/AutoJs6) 컴패니언 팩 (`.aj6pack`)을 PC에서 다루는 명령줄 도구입니다. 컴패니언 팩은 AutoJs6가 내보내는 하나의 파일로, 설정 아카이브, 플러그인 패키지 (또는 플러그인 목록만), 선택적으로 AutoJs6 패키지와 스크립트 파일을 담고 있으며, 한 기기의 구성을 다른 기기로 복제하는 데 쓰입니다. 이 도구는 PC에서 컴패니언 팩을 읽고 검사하며 (AutoJs6가 컴패니언 팩을 읽을 때와 같은 규칙), adb로 하나 이상의 기기에 배포합니다. 기기에서 탭할 필요가 없습니다. 공식 플러그인 인덱스의 플러그인, 기기에서 내보낸 설정 아카이브, 권한과 파일로 컴퓨터에서 컴패니언 팩을 만들 수도 있습니다.
 
-이 버전은 `inspect`, `deploy`, `build` 세 명령과 다른 프로그램에서 쓸 수 있는 라이브러리 (팩 읽기와 검사, adb, 공식 플러그인 인덱스, 배포, 만들기, 진행 이벤트)를 제공합니다. `deploy`에는 기기의 AutoJs6 6.8.1 이상이 필요합니다 (이 도구로 함께 설치할 수 있습니다). 그중 `--plugin-settings`와 `--no-plugin-settings`에는 플러그인 설정을 고를 수 있는 AutoJs6 (6.8.1 정식 버전부터)가 필요합니다.
+이 버전은 `inspect`, `deploy`, `build`, `plugins` 네 명령과 다른 프로그램에서 쓸 수 있는 라이브러리 (팩 읽기와 검사, adb, 공식 플러그인 인덱스, 배포, 만들기, 진행 이벤트와 취소)를 제공합니다. `deploy`에는 기기의 AutoJs6 6.8.1 이상이 필요합니다 (이 도구로 함께 설치할 수 있습니다). 그중 `--plugin-settings`와 `--no-plugin-settings`에는 플러그인 설정을 고를 수 있는 AutoJs6 (6.8.1 정식 버전부터)가 필요합니다.
 
 ## 요구 사항
 
@@ -25,7 +25,7 @@
 - `inspect`는 로컬 파일만 읽으므로 기기가 필요 없습니다. `--index`에는 공식 플러그인 인덱스 (GitHub 또는 jsDelivr 미러)에 접속할 수 있어야 합니다.
 - `deploy`에는 USB 디버깅이 켜져 있고 이 PC를 허용한 Android 7.0 (API 24) 이상의 기기가 필요합니다. 기기의 AutoJs6는 6.8.1 이상이어야 하며, 아니면 팩 또는 `--host-apk`의 AutoJs6로 설치됩니다. 목록만 있는 플러그인을 내려받으려면 공식 플러그인 인덱스에 접속할 수 있어야 합니다.
 - adb 계층 (`deploy`와 라이브러리)에는 Android platform-tools (`adb`)가 필요합니다. `--adb`, 환경 변수 `AUTOJS6_COMPANION_ADB`, `ANDROID_HOME` / `ANDROID_SDK_ROOT` 아래의 `platform-tools`, PATH, 일반적인 SDK 설치 위치 순서로 찾습니다.
-- `build`로 플러그인을 넣을 때는 공식 플러그인 인덱스에 접근할 수 있어야 합니다. 설정 아카이브는 기기에서 "AutoJs6 설정 관리 > 설정 내보내기"로 내보냅니다.
+- `build`로 플러그인을 넣을 때와 `plugins`는 공식 플러그인 인덱스에 접근할 수 있어야 합니다 (`plugins`는 접근할 수 없으면 로컬에 캐시한 인덱스를 씁니다). 설정 아카이브는 기기에서 "AutoJs6 설정 관리 > 설정 내보내기"로 내보냅니다.
 
 ## 설치
 
@@ -44,8 +44,10 @@ autojs6-companion <command> [options]
   inspect <pack>          컴패니언 팩 (.aj6pack) 요약 및 검사
   deploy <pack>           adb로 컴패니언 팩을 기기에 배포: AutoJs6, 플러그인, 권한, 설정, 파일 (기기에서 탭할 필요 없음)
   build <pack>            컴패니언 팩 만들기: 공식 인덱스의 플러그인, 설정, 권한, 파일, AutoJs6
+  plugins                 공식 인덱스의 플러그인 나열 (build --plugin에 쓰는 이름)
 
-  --json                  결과를 JSON으로 출력 (inspect, deploy, build)
+  --json                  결과를 JSON으로 출력 (inspect, deploy, build, plugins)
+  --events                deploy / build: 진행 상황과 결과를 JSON 줄로 출력. 이때 비밀번호는 AUTOJS6_COMPANION_PASSWORD에서 가져오고, 표준 입력의 cancel 한 줄은 Ctrl+C처럼 취소
   --index                 inspect: 공식 플러그인 인덱스와 비교 (최신 버전, 폐기된 패키지 이름)
   -s, --serial <serial>   deploy: 대상 기기 (반복 가능, 여러 기기에 병렬로 배포)
   --all                   deploy: 연결되어 준비된 모든 기기
@@ -72,6 +74,7 @@ autojs6-companion <command> [options]
   --files-dir <dir>       build: 이 디렉터리의 파일을 AutoJs6의 작업 디렉터리에 넣음
   --name <name>           build: 기기에 표시할 팩 이름
   --force                 build: 팩이 이미 있으면 바꿈
+  --refresh               plugins: 캐시를 쓰지 않고 공식 인덱스를 다시 읽음 (캐시는 최대 한 시간)
   -h, --help              도움말 표시
   -v, --version           버전 표시
 ```
@@ -86,8 +89,11 @@ autojs6-companion deploy backup.aj6pack --all --dry-run
 autojs6-companion deploy backup.aj6pack --serial emulator-5554 --serial R58M1234ABC --password
 autojs6-companion deploy backup.aj6pack --all --categories appearance,running --files overwrite --json
 autojs6-companion deploy backup.aj6pack --all --plugin-settings mcp.server,three.macaw.speech
+autojs6-companion deploy backup.aj6pack --all --events
 autojs6-companion build lab.aj6pack --plugin mcp.server --plugin pinyin4j@40 --abi arm64-v8a,x86_64 --settings settings.zip --permissions all_files_access,accessibility_service --files-dir scripts
 autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only --settings backup.aj6pack --name "Lab phones"
+autojs6-companion plugins
+autojs6-companion plugins --json --refresh
 ```
 
 ## `inspect`가 검사하는 내용
@@ -114,12 +120,12 @@ autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only -
 - 여러 기기에 병렬로 배포합니다 (`--serial` 반복 또는 `--all`). 한 기기가 실패해도 다른 기기에는 영향이 없습니다.
 - 모든 과정이 adb로 이루어집니다. Android 7 - 15 에뮬레이터와 Sony, MIUI 14, HyperOS 2 기기에서는 기기를 탭할 필요가 없었습니다 (실측). ColorOS 15에서는 기기에 없던 플러그인을 설치할 때마다 시스템 설치 확인이 한 번 나타나며 기기에서 "설치"를 탭해야 합니다 (AutoJs6 업그레이드 시에는 나타나지 않음). 기기에서만 할 수 있는 일 (일부 권한, MIUI / HyperOS의 USB 설치 제한 등)은 요약에 적습니다.
 - `--dry-run`은 기기 상태를 읽어 기기별 계획만 보여 줍니다. 설치, 권한 부여, 쓰기는 하지 않습니다.
-- 비밀번호: `--password`를 지정하면 화면에 표시되지 않게 입력하며, 미리 환경 변수 `AUTOJS6_COMPANION_PASSWORD`를 설정해도 됩니다. 비밀번호가 없으면 비밀번호가 필요한 암호화 부분은 가져오지 않고 요약에 적습니다.
+- 비밀번호: `--password`를 지정하면 화면에 표시되지 않게 입력하며, 미리 환경 변수 `AUTOJS6_COMPANION_PASSWORD`를 설정해도 됩니다 (`--events`를 쓸 때는 환경 변수만 가능). 비밀번호가 없으면 비밀번호가 필요한 암호화 부분은 가져오지 않고 요약에 적습니다.
 - 같은 팩을 다시 배포해도 안전합니다. 설치된 AutoJs6와 플러그인은 건너뛰고, 내용이 같은 파일은 그대로 두며, 내용이 다른 파일은 `--files` 또는 팩의 파일 정책을 따릅니다 (덮어쓴 이전 파일은 AutoJs6의 휴지통으로). 가져온 설정은 기기에서 "마지막 가져오기 취소"로 되돌릴 수 있습니다.
 - 기기의 AutoJs6가 6.8.1보다 오래된 경우 (무인 진입점 없음) 먼저 팩 또는 `--host-apk`의 새 버전을 설치합니다. 둘 다 없으면 그 기기는 아무것도 바꾸기 전에 안내와 함께 실패합니다 (`--dry-run`에서도 알 수 있습니다).
 - `--plugin-settings`와 `--no-plugin-settings`에는 플러그인 설정을 고를 수 있는 AutoJs6의 무인 진입점이 필요합니다 (`info`가 기능 `plugins`를 나열). 지원하지 않으면 그 기기는 플러그인 설치와 권한 부여 전에 실패하며, 옵션을 조용히 무시하지 않습니다. 팩의 설정에 없는 플러그인 이름도 그대로 기기에 전달하고, 요약의 `settings` 행에 가져오지 않은 플러그인 설정을 표시합니다.
 
-요약 표의 열은 `DEVICE`, `ITEM`, `RESULT`, `DETAIL`이고, 항목은 `AutoJs6`, 각 플러그인, `permissions`, `inbox`, `settings`, `files`, `task`, `device` 순서입니다. `--json`은 같은 내용 (기기마다 `host`, `plugins`, `grants`, `inbox`, `task`, `result` 등의 필드)과 `exitCode`를 출력하며, 필드 이름은 바뀌지 않습니다.
+요약 표의 열은 `DEVICE`, `ITEM`, `RESULT`, `DETAIL`이고, 항목은 `AutoJs6`, 각 플러그인, `permissions`, `inbox`, `settings`, `files`, `task`, `device` 순서입니다. `--json`은 같은 내용 (기기마다 `host`, `plugins`, `grants`, `inbox`, `task`, `result` 등의 필드)과 `exitCode`를 출력하며, 필드 이름은 바뀌지 않습니다. 취소된 기기의 결과는 `cancelled`, 취소 때문에 하지 않은 항목은 `CANCELLED`입니다 (1.2.0부터).
 
 ## `build`가 하는 일
 
@@ -133,6 +139,16 @@ autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only -
 - 만든 팩은 `inspect`로 검사하고 `deploy`로 배포하거나, 기기에 복사해 컴패니언 팩 마법사로 열 수 있습니다.
 
 요약 표의 열은 `ITEM`, `RESULT`, `DETAIL`입니다: `AutoJs6` (`EMBEDDED` 또는 `NAMED`), 각 플러그인 (`EMBEDDED` 또는 `MANIFEST-ONLY`), `settings`, `permissions`, `files`와 참고 사항. 마지막 줄에 팩의 경로, 크기, SHA-256을 표시합니다. 진행 상황은 표준 오류로 출력합니다. `--json`은 같은 내용과 `exitCode`를 제공합니다.
+
+## `plugins`가 나열하는 내용
+
+텍스트 출력은 표로, 짧은 이름 (`NAME`, `build --plugin`에 쓰는 이름), 최신 정식 버전 (`VERSION`, versionCode 포함), 제목 (`TITLE`)을 보여 주고, 이어지는 표에 은퇴한 패키지 이름과 이를 대체하는 패키지 이름을 보여 줍니다. 사전 출시 버전만 있는 플러그인은 나열하지 않습니다. `--json`은 플러그인마다 패키지 이름, 설명, 아이콘 주소, versionCode, 필요한 AutoJs6 버전 (`requiresHostVersion`), 지원 ABI, 각 패키지의 크기도 출력합니다. 인덱스는 로컬에 한 시간 동안 캐시하고 `--refresh`로 다시 읽습니다. 인덱스에 접근할 수 없으면 캐시를 쓰며 (만료된 것이라도), 캐시가 없으면 종료 코드는 20입니다.
+
+## 진행 스트림과 취소
+
+- `--events`를 주면 `deploy`와 `build`는 표준 출력에 한 줄에 하나씩 JSON 객체를 출력합니다: 먼저 `type`이 `start`인 줄 (`schema`, 버전, 명령, 기기 시리얼 포함), 이어서 한 줄에 하나의 진행 이벤트 (`device`, `download`, `install`, `inbox`, `task`, `cancel` 등. 기기에 관한 것은 `serial`을 가짐), 마지막에 `type`이 `result`인 줄 (종료 코드와 `--json`과 같은 보고서 포함) 또는 `error`인 줄 (종료 코드와 설명 포함). 1.x 안에서 줄 형식은 추가만 하고 바꾸지 않습니다. 필드는 [라이브러리 인터페이스](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md)를 참고하세요.
+- `--events`를 쓸 때 비밀번호는 환경 변수 `AUTOJS6_COMPANION_PASSWORD`로만 줄 수 있습니다 (표준 입력은 취소에 씁니다). `--password`와 `--events`를 함께 쓰면 사용법 오류 (종료 코드 2)입니다. 진행 스트림에는 설정 값이나 비밀번호가 절대 나오지 않습니다.
+- 취소: Ctrl+C를 누르거나, `--events`를 쓸 때 표준 입력에 `cancel` 한 줄을 씁니다 (표준 입력의 끝은 취소가 아님). 진행 중인 단계는 끝까지 하고 나머지는 하지 않습니다. 다운로드는 멈추고 파일을 남기지 않습니다. 시작된 가져오기 작업은 끝날 때까지 기다립니다. 쓰기를 시작하기 전에 취소한 `build`는 팩을 쓰지 않습니다. 취소 때문에 하지 않은 항목이 있으면 종료 코드는 32입니다 (실패한 기기가 있으면 여전히 30). Ctrl+C를 한 번 더 누르면 즉시 끝나며 종료 코드는 130입니다. 이미 설치한 패키지는 온전하게 쓸 수 있고, 한 번 더 배포하면 나머지를 채웁니다.
 
 ## 종료 코드
 
@@ -170,15 +186,15 @@ autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only -
 
 ## 라이브러리로 사용
 
-Node.js 프로그램에서 `import { ... } from 'autojs6-companion'`으로 같은 구현을 사용할 수 있습니다 (타입 선언 포함). 애플리케이션용 진입점은 `inspectPackFile`, `deploy`, `build`이며, `companionEnvironment` (adb 찾기, 공식 인덱스 클라이언트, 로컬 패키지 저장소)와 진행 이벤트를 함께 씁니다. [라이브러리 인터페이스](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md)를 참고하세요. 1.x 안에서 기존 내보내기, 옵션, 보고서 필드, 이벤트는 추가만 하고 바꾸지 않습니다 (유의적 버전). 주요 모듈:
+Node.js 프로그램에서 `import { ... } from 'autojs6-companion'`으로 같은 구현을 사용할 수 있습니다 (타입 선언 포함). 애플리케이션용 진입점은 `inspectPackFile`, `deploy`, `build`, `listPlugins`이며, `companionEnvironment` (adb 찾기, 공식 인덱스 클라이언트, 로컬 패키지 저장소)와 진행 이벤트를 함께 씁니다. `deploy`와 `build`는 `signal` (AbortSignal)로 취소할 수 있습니다. [라이브러리 인터페이스](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md)를 참고하세요. 1.x 안에서 기존 내보내기, 옵션, 보고서 필드, 이벤트는 추가만 하고 바꾸지 않습니다 (유의적 버전). 주요 모듈:
 
 - 팩 읽기와 검사: `inspectFile`, `inspectSource`, `extractEntry` (항목 하나를 검사와 함께 추출), `writePack` (컴패니언 팩 쓰기), `decodeManifest` / `encodeManifest`.
 - 서명: `readApkSigners`, `checkApkSignature`.
 - adb: `Adb` (adb 찾기, 기기 목록, 기기 정보, 설치된 패키지와 버전, 설치 및 실패 원인 분석 (MIUI / HyperOS의 USB 설치 제한 안내 포함), 푸시, `content call`).
-- 공식 플러그인 인덱스: `IndexClient` (패키지 이름, versionCode, ABI로 릴리스 매니페스트와 패키지 주소 조회, 미러, 로컬 캐시, 최신 버전, 폐기된 패키지 이름)와 `downloadPackage` (이어받기, SHA-256 검사).
+- 공식 플러그인 인덱스: `IndexClient` (패키지 이름, versionCode, ABI로 릴리스 매니페스트와 패키지 주소 조회, 미러, 로컬 캐시, 최신 버전, 폐기된 패키지 이름), `downloadPackage` (이어받기, SHA-256 검사), `removePartial` (다 받지 못한 파일 삭제), 그리고 `listPlugins` (`plugins` 명령의 목록, `renderPluginsText` / `renderPluginsJson`과 함께).
 - 배포: `deploy` (전체 과정. adb, 인덱스, 진행 콜백을 주입 가능), `EntryClient` (무인 진입점의 `info`, `apply`, `status`, `cancel`), `planHost` / `planPlugins`, `grantPlan`, `writeInbox`, `readApkInfo` (APK 매니페스트의 패키지 이름, 버전, 최소 Android 버전, 네이티브 ABI), `renderDeployText` / `renderDeployJson`.
 - 만들기: `build` (플러그인, 설정, 권한, 파일, AutoJs6. 인덱스와 진행을 주입 가능), `parsePluginSpec` / `parsePluginList`, `readPermissions`, `readSettingsArchiveFacts`, `renderBuildText` / `renderBuildJson`.
-- 환경과 진행 이벤트: `companionEnvironment`, 이벤트 종류 `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write`, `check` (각각 명령줄이 출력하는 줄을 담으며, 설정 값이나 비밀번호는 절대 담지 않음), `VERSION`.
+- 환경, 진행 이벤트와 취소: `companionEnvironment`, 이벤트 종류 `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write`, `check`, `cancel` (각각 명령줄이 출력하는 줄을 담으며, 설정 값이나 비밀번호는 절대 담지 않음), 옵션 `signal`과 취소된 `build`가 던지는 `CancelledError`, 진행 스트림 버전 `EVENT_STREAM_SCHEMA`, `VERSION`.
 
 ## 개발
 
@@ -192,7 +208,7 @@ npm run pack:check
 
 단위 테스트에는 기기나 네트워크가 필요 없습니다. adb 계층은 녹화한 adb 출력 (`test/fixtures/adb/`)으로, 인덱스 클라이언트는 로컬 가짜 서버로, `deploy`는 모의 adb와 기기 (`test/helpers/fake-adb.mjs`)로 테스트합니다. `npm run test:online`은 실제 공식 인덱스에서 작은 플러그인을 내려받아 SHA-256과 공식 서명을 확인합니다. `npm test`는 `test/types/usage.ts`를 라이브러리의 타입 선언에 맞춰 컴파일하고, 내보낸 이름을 목록 (`test/fixtures/api/`)과 대조합니다.
 
-종단 간 테스트 `npm run test:e2e -- --pack <팩> --host-apk <AutoJs6 패키지> [--api 24,35] [--password-file <파일>]`은 API 레벨마다 임시 에뮬레이터를 만들고, 모두에 동시에 배포한 뒤 adb로 AutoJs6, 플러그인, 설정, 파일, 저장소 권한, 받은 편지함이 비었는지, 기기에 대화 상자가 뜨지 않았는지 확인합니다. 한 번 더 배포해 모든 항목이 건너뛰어지거나 바뀌지 않는지 확인하고, 마지막으로 에뮬레이터를 지웁니다. 보고서는 `docs/evidence/`에 씁니다. Android SDK (emulator, avdmanager, 해당 system image)가 필요하므로 개발 PC에서만 실행하며, CI에서는 자체 점검 (`--self-check`)만 실행합니다. `--plugin-settings <이름,...>` 또는 `--no-plugin-settings`를 붙이면 두 번의 배포 모두에 그 옵션을 넘기고, 가져온 플러그인 설정을 확인합니다.
+종단 간 테스트 `npm run test:e2e -- --pack <팩> --host-apk <AutoJs6 패키지> [--api 24,35] [--password-file <파일>]`은 API 레벨마다 임시 에뮬레이터를 만들고, 모두에 동시에 배포한 뒤 adb로 AutoJs6, 플러그인, 설정, 파일, 저장소 권한, 받은 편지함이 비었는지, 기기에 대화 상자가 뜨지 않았는지 확인합니다. 한 번 더 배포해 모든 항목이 건너뛰어지거나 바뀌지 않는지 확인하고, 마지막으로 에뮬레이터를 지웁니다. 보고서는 `docs/evidence/`에 씁니다. Android SDK (emulator, avdmanager, 해당 system image)가 필요하므로 개발 PC에서만 실행하며, CI에서는 자체 점검 (`--self-check`)만 실행합니다. `--plugin-settings <이름,...>` 또는 `--no-plugin-settings`를 붙이면 두 번의 배포 모두에 그 옵션을 넘기고, 가져온 플러그인 설정을 확인합니다. `--serial <시리얼>` (반복 가능)을 주면 에뮬레이터를 만들지 않고, 이미 시작되었으며 AutoJs6도 팩의 플러그인도 설치되지 않은 에뮬레이터를 쓰고, 끝난 뒤에도 끄지 않습니다. `--events`를 주면 두 번의 배포 모두 진행 스트림을 출력하고 이를 검사합니다 (기기별 구분, 단계 모두 있음, 마지막 줄이 기기의 실제 상태와 일치). `--cancel`을 주면 첫 플러그인 설치가 시작될 때 표준 입력으로 배포를 한 번 취소해 종료 코드 32, 설치된 패키지, 비어 있는 받은 편지함을 확인한 뒤, 한 번 더 배포해 나머지를 채웁니다.
 
 `test/fixtures/samples/`는 AutoJs6 저장소 `tools/companion/samples/`에 있는 샘플 팩의 사본과, 이에 대한 AutoJs6 `pack_inspect.py`의 결과입니다. 테스트는 이 도구가 같은 결론을 내도록 요구합니다. 샘플이 바뀌면 AutoJs6 저장소를 이 저장소 옆에 두고 `npm run samples:sync`로 다시 복사하세요. `npm run samples:check`는 둘이 일치하는지만 확인합니다.
 
@@ -211,6 +227,16 @@ python -m unittest discover -s .python/tests
 `npm run docs:generate`, `npm run docs:check`, `npm run docs:test`로도 실행할 수 있습니다. CI는 Ubuntu와 Windows에서 언어 파일 구성, 키와 목록 길이, 출시 날짜와 버전, ASCII 문장 부호, 치환되지 않은 자리표시자, 누락되거나 오래되거나 불필요한 생성 파일을 검사합니다. 각 언어에 대해 `.readme/README-<code>.md`와 `.changelog/CHANGELOG-<code>.md`가 생성됩니다. 루트의 `README.md`는 중국어 간체 버전과 동기화됩니다. 언어별 README와 변경 기록은 각각의 디렉터리에만 저장됩니다. npm 패키지에는 모든 언어의 생성 문서가 포함됩니다.
 
 ## 변경 기록
+
+### v1.2.0
+
+_2026/11/27_
+
+- `힌트` `--events`를 쓸 때 비밀번호는 환경 변수 `AUTOJS6_COMPANION_PASSWORD`로만 줄 수 있습니다. `--password`와 `--events`를 함께 쓰면 사용법 오류 (종료 코드 2)입니다
+- `기능` `plugins` 명령으로 공식 플러그인 인덱스의 플러그인 나열: 짧은 이름 (`build --plugin`에 쓰는 이름), 최신 정식 버전과 제목, 은퇴한 패키지 이름과 이를 대체하는 패키지 이름. `--json`은 패키지 이름, 설명, 필요한 AutoJs6 버전, ABI, 패키지 크기도 출력. 인덱스는 한 시간 동안 캐시하고, `--refresh`로 다시 읽으며, 인덱스에 접근할 수 없으면 캐시를 사용
+- `기능` `deploy`와 `build`에 `--events`를 추가해 진행 상황과 결과를 JSON 줄로 출력: 먼저 `start` 줄, 이어서 기기 (serial)별로 구분한 이벤트 (다운로드, 설치, 받은 편지함에 쓰기, 작업 단계, 기기 종료), 마지막에 `result` 또는 `error` 줄. IDE 등 다른 프로그램이 진행 상황을 표시할 수 있도록 함
+- `기능` `deploy`와 `build`를 안전하게 취소 가능: Ctrl+C를 누르거나, `--events`를 쓸 때 표준 입력에 `cancel` 한 줄을 씁니다. 진행 중인 단계는 끝까지 하고 나머지는 하지 않으며, 다운로드는 멈추고 파일을 남기지 않고, 쓰기 전에 취소한 `build`는 팩을 쓰지 않습니다. 취소되면 종료 코드는 32이고 요약에 cancelled로 표시. 이미 설치한 패키지는 온전하게 쓸 수 있고, 한 번 더 배포하면 나머지를 채웁니다. Ctrl+C를 한 번 더 누르면 즉시 종료 (종료 코드 130)
+- `기능` 라이브러리 인터페이스: `listPlugins` (`renderPluginsText` / `renderPluginsJson`과 함께), `deploy`와 `build`의 `signal` 옵션 (AbortSignal)과 `CancelledError`, `removePartial`, 진행 이벤트 `cancel`과 기기 상태 `cancelled`, 진행 스트림 버전 `EVENT_STREAM_SCHEMA`
 
 ### v1.1.0
 

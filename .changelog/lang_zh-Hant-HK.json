@@ -5,6 +5,18 @@
   "changelog_label_improvement": "優化",
   "changelog_label_dependency": "依賴",
   "$data": {
+    "v1.2.0": {
+      "released_date": "2026/11/27",
+      "hint": [
+        "帶 `--events` 時密碼只能經環境變數 `AUTOJS6_COMPANION_PASSWORD` 提供, 與 `--password` 同用為用法錯誤 (結束代碼 2)"
+      ],
+      "feature": [
+        "`plugins` 命令列出官方插件索引中的插件: 短名稱 (即 `build --plugin` 使用的名稱), 最新正式版本與標題, 以及已退役的套件名稱與替代套件名稱; `--json` 還提供套件名稱, 說明, 所需 AutoJs6 版本, ABI 與安裝包大小; 索引快取一小時, `--refresh` 重新讀取, 無法存取索引時使用快取",
+        "`deploy` 與 `build` 新增 `--events`, 以 JSON 行輸出進度與結果: 首行為 `start`, 之後是按裝置 (serial) 區分的事件 (下載, 安裝, 寫入收件匣, 任務階段, 裝置結束), 末行為 `result` 或 `error`, 供 IDE 與其他程式顯示進度",
+        "`deploy` 與 `build` 可以安全取消: 按 Ctrl+C, 或帶 `--events` 時在標準輸入寫一行 `cancel`; 進行中的步驟做完, 其餘不再進行, 下載停止且不留檔案, `build` 在寫出之前取消則不寫出包; 被取消時結束代碼為 32, 匯總中標為 cancelled; 已安裝的套件完整可用, 再部署一次即可補齊; 再按一次 Ctrl+C 立即結束 (結束代碼 130)",
+        "程式庫介面: `listPlugins` (配合 `renderPluginsText` / `renderPluginsJson`), `deploy` 與 `build` 的 `signal` 選項 (AbortSignal) 與 `CancelledError`, `removePartial`, 進度事件 `cancel` 與裝置狀態 `cancelled`, 進度流版本 `EVENT_STREAM_SCHEMA`"
+      ]
+    },
     "v1.1.0": {
       "released_date": "2026/11/17",
       "hint": [

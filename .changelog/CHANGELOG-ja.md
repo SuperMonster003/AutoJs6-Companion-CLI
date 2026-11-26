@@ -15,6 +15,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ar.md)
 
+## v1.2.0
+
+_2026/11/27_
+
+- `ヒント` `--events` を付けた場合, パスワードは環境変数 `AUTOJS6_COMPANION_PASSWORD` からのみ渡せます. `--password` と `--events` の併用は使い方の誤り (終了コード 2) です
+- `機能` `plugins` コマンドで公式プラグインインデックスのプラグインを一覧表示: 短い名前 (`build --plugin` に渡す名前), 最新の正式版とタイトル, 廃止されたパッケージ名とその後継のパッケージ名. `--json` ではパッケージ名, 説明, 必要な AutoJs6 のバージョン, ABI, パッケージのサイズも出力. インデックスは 1 時間キャッシュし, `--refresh` で読み直し, インデックスにアクセスできないときはキャッシュを使用
+- `機能` `deploy` と `build` に `--events` を追加し, 進捗と結果を JSON 行で出力: 最初に `start` 行, 続いて端末 (serial) ごとに区別したイベント (ダウンロード, インストール, 受信箱への書き込み, タスクの段階, 端末の終了), 最後に `result` または `error` 行. IDE などのプログラムで進捗を表示するため
+- `機能` `deploy` と `build` を安全にキャンセル可能に: Ctrl+C を押すか, `--events` 付きのとき標準入力に `cancel` の 1 行を書き込みます. 進行中のステップは最後まで行い, 残りは行わず, ダウンロードは止めてファイルを残さず, 書き出し前にキャンセルした `build` はパックを書き出しません. キャンセルされた場合の終了コードは 32 で, 要約には cancelled と表示. インストール済みのパッケージはそのまま使え, もう一度展開すれば残りを補えます. もう一度 Ctrl+C を押すとすぐに終了 (終了コード 130)
+- `機能` ライブラリのインターフェース: `listPlugins` (`renderPluginsText` / `renderPluginsJson` と併用), `deploy` と `build` の `signal` オプション (AbortSignal) と `CancelledError`, `removePartial`, 進捗イベント `cancel` と端末の状態 `cancelled`, 進捗ストリームのバージョン `EVENT_STREAM_SCHEMA`
+
 ## v1.1.0
 
 _2026/11/17_

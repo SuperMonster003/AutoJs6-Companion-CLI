@@ -17,7 +17,7 @@
 
 Command line for [AutoJs6](https://github.com/SuperMonster003/AutoJs6) companion packs (`.aj6pack`) on the computer. A companion pack is a single file exported by AutoJs6 that holds a settings archive, plugin packages (or only a list of plugins), an optional AutoJs6 package and script files, and copies the setup of one device to others. This tool reads and checks companion packs on the computer (with the same rules AutoJs6 applies when it reads one) and deploys them over adb to one or more devices, with no tap on the device. It also builds companion packs on the computer from plugins of the official plugin index, a settings archive exported on a device, permissions and files.
 
-This version provides the `inspect`, `deploy` and `build` commands and a library for other programs (pack reading and checking, adb, the official plugin index, deployment, building, progress events). `deploy` needs AutoJs6 6.8.1 or newer on the device (this tool can install it); its `--plugin-settings` and `--no-plugin-settings` need an AutoJs6 that can choose plugin settings (from the 6.8.1 release on).
+This version provides the `inspect`, `deploy`, `build` and `plugins` commands and a library for other programs (pack reading and checking, adb, the official plugin index, deployment, building, progress events and cancelling). `deploy` needs AutoJs6 6.8.1 or newer on the device (this tool can install it); its `--plugin-settings` and `--no-plugin-settings` need an AutoJs6 that can choose plugin settings (from the 6.8.1 release on).
 
 ## Requirements
 
@@ -25,7 +25,7 @@ This version provides the `inspect`, `deploy` and `build` commands and a library
 - `inspect` reads only local files and needs no device; `--index` needs access to the official plugin index (GitHub or the jsDelivr mirrors).
 - `deploy` needs devices with Android 7.0 (API 24) or newer, USB debugging on and this computer authorized; AutoJs6 on the device must be 6.8.1 or newer, or is installed from the pack or `--host-apk`. Downloading manifest-only plugins needs access to the official plugin index.
 - The adb layer (`deploy` and the library) needs Android platform-tools (`adb`): it looks at `--adb`, the environment variable `AUTOJS6_COMPANION_ADB`, `platform-tools` under `ANDROID_HOME` / `ANDROID_SDK_ROOT`, PATH and the usual SDK locations, in this order.
-- `build` needs access to the official plugin index when it lists plugins; a settings archive is exported on a device with "Manage AutoJs6 settings > Export settings".
+- `build` (when it lists plugins) and `plugins` need access to the official plugin index (`plugins` uses the locally cached index when the index cannot be reached); a settings archive is exported on a device with "Manage AutoJs6 settings > Export settings".
 
 ## Install
 
@@ -44,8 +44,10 @@ autojs6-companion <command> [options]
   inspect <pack>          Summarize and check a companion pack (.aj6pack)
   deploy <pack>           Deploy a companion pack to devices over adb: AutoJs6, plugins, permissions, settings and files, with no tap on the device
   build <pack>            Make a companion pack: plugins of the official index, settings, permissions, files and AutoJs6
+  plugins                 List the plugins of the official index (the names build --plugin takes)
 
-  --json                  Print the result as JSON (inspect, deploy and build)
+  --json                  Print the result as JSON (inspect, deploy, build and plugins)
+  --events                deploy / build: print the progress and the result as JSON lines; the password then comes from AUTOJS6_COMPANION_PASSWORD, and a line cancel on the standard input cancels like Ctrl+C
   --index                 inspect: compare with the official plugin index (latest versions, retired names)
   -s, --serial <serial>   deploy: the device (repeat for several devices; they are deployed in parallel)
   --all                   deploy: every connected device that is ready
@@ -72,6 +74,7 @@ autojs6-companion <command> [options]
   --files-dir <dir>       build: a directory whose files go to the working directory of AutoJs6
   --name <name>           build: the name of the pack shown on the device
   --force                 build: replace the pack when it exists
+  --refresh               plugins: read the official index again instead of the cached copy (cached for up to an hour)
   -h, --help              Show help
   -v, --version           Show the version
 ```
@@ -86,8 +89,11 @@ autojs6-companion deploy backup.aj6pack --all --dry-run
 autojs6-companion deploy backup.aj6pack --serial emulator-5554 --serial R58M1234ABC --password
 autojs6-companion deploy backup.aj6pack --all --categories appearance,running --files overwrite --json
 autojs6-companion deploy backup.aj6pack --all --plugin-settings mcp.server,three.macaw.speech
+autojs6-companion deploy backup.aj6pack --all --events
 autojs6-companion build lab.aj6pack --plugin mcp.server --plugin pinyin4j@40 --abi arm64-v8a,x86_64 --settings settings.zip --permissions all_files_access,accessibility_service --files-dir scripts
 autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only --settings backup.aj6pack --name "Lab phones"
+autojs6-companion plugins
+autojs6-companion plugins --json --refresh
 ```
 
 ## What `inspect` checks
@@ -114,12 +120,12 @@ The text output lists the summary of the pack, a plugin table (package name, ver
 - Several devices are deployed in parallel (`--serial` repeated, or `--all`); a device that fails does not affect the others.
 - Everything goes through adb. Measured on emulators of Android 7 - 15 and on Sony, MIUI 14 and HyperOS 2 devices, no tap is needed on the device; on ColorOS 15 the system asks once to confirm each plugin that was not on the device, to be tapped "Install" on the device (not when AutoJs6 is upgraded). What can only be done on the device (some permissions, the USB install restriction of MIUI / HyperOS and so on) is stated in the summary.
 - `--dry-run` only reads the state of the devices and shows the plan for each one: nothing is installed, granted or written.
-- Password: with `--password` it is typed without being shown, or set the environment variable `AUTOJS6_COMPANION_PASSWORD` beforehand. Without a password, the sealed parts that need it are not imported and are listed in the summary.
+- Password: with `--password` it is typed without being shown, or set the environment variable `AUTOJS6_COMPANION_PASSWORD` beforehand (with `--events` only the environment variable works). Without a password, the sealed parts that need it are not imported and are listed in the summary.
 - Deploying the same pack again is safe: installed AutoJs6 and plugins are skipped, files with the same content stay unchanged, files with other content follow `--files` or the file policy of the pack (overwritten files go to AutoJs6's trash). Imported settings can be reverted on the device with "Undo last import".
 - When AutoJs6 on the device is older than 6.8.1 (no unattended entry), the newer version from the pack or `--host-apk` is installed first; with neither, the device fails with a hint before anything on it is changed (`--dry-run` tells it too).
 - `--plugin-settings` and `--no-plugin-settings` need an unattended entry of AutoJs6 that can choose plugin settings (`info` lists the feature `plugins`); otherwise the device fails before plugins are installed and permissions granted, and the option is never silently ignored. Plugin names that the settings of the pack do not have are still passed to the device; the `settings` row of the summary lists the plugin settings not imported.
 
-The summary table has the columns `DEVICE`, `ITEM`, `RESULT` and `DETAIL`; the items are `AutoJs6`, each plugin, `permissions`, `inbox`, `settings`, `files`, `task` and `device`, in this order. `--json` gives the same content (the `host`, `plugins`, `grants`, `inbox`, `task`, `result` and other fields of each device) and `exitCode`, with stable field names.
+The summary table has the columns `DEVICE`, `ITEM`, `RESULT` and `DETAIL`; the items are `AutoJs6`, each plugin, `permissions`, `inbox`, `settings`, `files`, `task` and `device`, in this order. `--json` gives the same content (the `host`, `plugins`, `grants`, `inbox`, `task`, `result` and other fields of each device) and `exitCode`, with stable field names. A cancelled device has the result `cancelled`, and the items left out because of a cancel are `CANCELLED` (from 1.2.0 on).
 
 ## What `build` does
 
@@ -133,6 +139,16 @@ The summary table has the columns `DEVICE`, `ITEM`, `RESULT` and `DETAIL`; the i
 - A built pack can be checked with `inspect`, deployed with `deploy`, or copied to a device and opened with the companion pack wizard.
 
 The summary table has the columns `ITEM`, `RESULT` and `DETAIL`: `AutoJs6` (`EMBEDDED` or `NAMED`), each plugin (`EMBEDDED` or `MANIFEST-ONLY`), `settings`, `permissions`, `files` and notes; the last line gives the path, size and SHA-256 of the pack. Progress goes to standard error. `--json` gives the same content and `exitCode`.
+
+## What `plugins` lists
+
+The text output is a table of the short name (`NAME`, the name `build --plugin` takes), the latest release (`VERSION`, with the versionCode) and the title (`TITLE`), followed by a table of the retired package names and the names that replace them. Plugins with only prereleases are not listed. `--json` also gives the package name, the description, the icon address, the versionCode, the AutoJs6 version needed (`requiresHostVersion`), the supported ABIs and the size of each package. The index is cached locally for an hour and `--refresh` reads it again; when the index cannot be reached the cache is used (even an expired one), and without a cache the exit status is 20.
+
+## Progress stream and cancelling
+
+- `--events` makes `deploy` and `build` print one JSON object per line on the standard output: first a line whose `type` is `start` (with `schema`, the version, the command and the device serials), then one progress event per line (`device`, `download`, `install`, `inbox`, `task`, `cancel` and others; those about a device carry `serial`), and last a line whose `type` is `result` (with the exit status and the same report as `--json`) or `error` (with the exit status and a message). Within 1.x the line format is only added to, never changed; the fields are described in [the library interface](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md).
+- With `--events` the password can only come from the environment variable `AUTOJS6_COMPANION_PASSWORD` (the standard input is for cancelling); `--password` together with `--events` is a usage error (exit status 2). The progress stream never contains a setting value or the password.
+- Cancelling: press Ctrl+C, or with `--events` write a line `cancel` to the standard input (the end of the standard input is not a cancel). The steps under way finish and the others are left out; a download stops and leaves no file; an import task that has started is waited for. `build` cancelled before it starts writing does not write the pack. When items are left out because of a cancel, the exit status is 32 (30 still applies when a device failed). A second Ctrl+C stops at once with exit status 130. The packages already installed are complete and usable, and deploying again fills in the rest.
 
 ## Exit status
 
@@ -170,15 +186,15 @@ The exit statuses are stable and scripts can rely on them. Problems `deploy` mee
 
 ## Use as a library
 
-Node.js programs can use the same implementation with `import { ... } from 'autojs6-companion'` (type declarations are included). The entry points for applications are `inspectPackFile`, `deploy` and `build`, with `companionEnvironment` (adb lookup, the official index client, the local package store) and progress events; see [the library interface](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md). Within 1.x, existing exports, options, report fields and events are only added to, never changed (semantic versioning). The main modules:
+Node.js programs can use the same implementation with `import { ... } from 'autojs6-companion'` (type declarations are included). The entry points for applications are `inspectPackFile`, `deploy`, `build` and `listPlugins`, with `companionEnvironment` (adb lookup, the official index client, the local package store) and progress events; `deploy` and `build` can be cancelled with `signal` (AbortSignal). See [the library interface](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md). Within 1.x, existing exports, options, report fields and events are only added to, never changed (semantic versioning). The main modules:
 
 - Reading and checking packs: `inspectFile`, `inspectSource`, `extractEntry` (extracts one entry with its checks), `writePack` (writes a companion pack), `decodeManifest` / `encodeManifest`.
 - Signatures: `readApkSigners`, `checkApkSignature`.
 - adb: `Adb` (locates adb, lists devices, reads device facts, installed packages and versions, installs and explains failures (including the USB install restriction of MIUI / HyperOS), pushes, `content call`).
-- Official plugin index: `IndexClient` (release manifests and package addresses by package name, versionCode and ABI, mirrors, local cache, latest versions, retired names) and `downloadPackage` (resumable, SHA-256 checked).
+- Official plugin index: `IndexClient` (release manifests and package addresses by package name, versionCode and ABI, mirrors, local cache, latest versions, retired names), `downloadPackage` (resumable, SHA-256 checked) and `removePartial` (removes an unfinished download), and `listPlugins` (the list of the `plugins` command, with `renderPluginsText` / `renderPluginsJson`).
 - Deployment: `deploy` (the whole pipeline; adb, the index and progress callbacks can be injected), `EntryClient` (`info`, `apply`, `status` and `cancel` of the unattended entry), `planHost` / `planPlugins`, `grantPlan`, `writeInbox`, `readApkInfo` (package name, version, minimum Android version and native ABIs from the APK manifest), `renderDeployText` / `renderDeployJson`.
 - Building: `build` (plugins, settings, permissions, files and AutoJs6; the index and progress can be injected), `parsePluginSpec` / `parsePluginList`, `readPermissions`, `readSettingsArchiveFacts`, `renderBuildText` / `renderBuildJson`.
-- Environment and progress events: `companionEnvironment`, the event types `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write` and `check` (each with the line the command line prints, never a setting value or the password), `VERSION`.
+- Environment, progress events and cancelling: `companionEnvironment`, the event types `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write`, `check` and `cancel` (each with the line the command line prints, never a setting value or the password), the `signal` option and the `CancelledError` a cancelled `build` throws, the progress stream version `EVENT_STREAM_SCHEMA`, `VERSION`.
 
 ## Development
 
@@ -192,7 +208,7 @@ npm run pack:check
 
 The unit tests need no device and no network: the adb layer is tested with recorded adb output (`test/fixtures/adb/`), the index client with a local fake server, and `deploy` with a simulated adb and devices (`test/helpers/fake-adb.mjs`). `npm run test:online` downloads a small plugin from the real official index and checks its SHA-256 and official signature. `npm test` also compiles `test/types/usage.ts` against the type declarations of the library and compares the exported names with a list (`test/fixtures/api/`).
 
-The end-to-end test `npm run test:e2e -- --pack <pack> --host-apk <AutoJs6 package> [--api 24,35] [--password-file <file>]` creates a temporary emulator for each API level, deploys to all of them at once, checks AutoJs6, plugins, settings, files, the storage permission, the empty inbox and that no dialog is shown on the device with adb, deploys again to check that every item is skipped or unchanged, and deletes the emulators; the report goes to `docs/evidence/`. It needs the Android SDK (emulator, avdmanager and the system images) and runs only on a development machine; CI runs only its self-check (`--self-check`). With `--plugin-settings <names>` or `--no-plugin-settings`, both deployments pass the option and the imported plugin settings are checked.
+The end-to-end test `npm run test:e2e -- --pack <pack> --host-apk <AutoJs6 package> [--api 24,35] [--password-file <file>]` creates a temporary emulator for each API level, deploys to all of them at once, checks AutoJs6, plugins, settings, files, the storage permission, the empty inbox and that no dialog is shown on the device with adb, deploys again to check that every item is skipped or unchanged, and deletes the emulators; the report goes to `docs/evidence/`. It needs the Android SDK (emulator, avdmanager and the system images) and runs only on a development machine; CI runs only its self-check (`--self-check`). With `--plugin-settings <names>` or `--no-plugin-settings`, both deployments pass the option and the imported plugin settings are checked. With `--serial <serial>` (repeatable) it creates no emulator and uses emulators started beforehand that have neither AutoJs6 nor the plugins of the pack, and leaves them running at the end; `--events` makes both deployments print the progress stream and checks it (told apart by device, every phase present, the last line matching the devices); `--cancel` first cancels a deployment through the standard input when the first plugin starts installing and checks exit status 32, the installed packages and the empty inbox, then deploys again to fill in the rest.
 
 `test/fixtures/samples/` holds copies of the sample packs in `tools/companion/samples/` of the AutoJs6 repository, with the results of AutoJs6's `pack_inspect.py` for them; the tests require this tool to reach the same results. After the samples change, run `npm run samples:sync` with the AutoJs6 repository next to this one to copy them again; `npm run samples:check` only checks that both agree.
 
@@ -211,6 +227,16 @@ python -m unittest discover -s .python/tests
 `npm run docs:generate`, `npm run docs:check` and `npm run docs:test` are also available. CI on Ubuntu and Windows checks language file inventories, fields and list lengths, release dates and versions, ASCII punctuation, unresolved placeholders, and missing, stale or extra generated files. Each language produces `.readme/README-<code>.md` and `.changelog/CHANGELOG-<code>.md`. The root `README.md` mirrors Simplified Chinese; language READMEs and changelogs stay only in their directories. The npm package includes all generated language documents.
 
 ## Changelog
+
+### v1.2.0
+
+_2026/11/27_
+
+- `Hint` With `--events` the password can only come from the environment variable `AUTOJS6_COMPANION_PASSWORD`; `--password` together with `--events` is a usage error (exit status 2)
+- `Feature` The `plugins` command lists the plugins of the official plugin index: the short name (the name `build --plugin` takes), the latest release and the title, and the retired package names with the names that replace them; `--json` also gives the package name, the description, the AutoJs6 version needed, the ABIs and the package sizes; the index is cached for an hour, `--refresh` reads it again, and the cache is used when the index cannot be reached
+- `Feature` `deploy` and `build` add `--events` to print the progress and the result as JSON lines: a `start` line first, then events told apart by device (serial) (downloads, installs, writing to the inbox, task phases, the end of a device), and a `result` or `error` line last, for IDEs and other programs to show the progress
+- `Feature` `deploy` and `build` can be cancelled safely: press Ctrl+C, or with `--events` write a line `cancel` to the standard input; the steps under way finish and the others are left out, a download stops and leaves no file, and `build` cancelled before writing does not write the pack; a cancelled run exits with 32 and the summary marks it cancelled; the packages already installed are complete and usable, and deploying again fills in the rest; pressing Ctrl+C a second time stops at once (exit status 130)
+- `Feature` Library interface: `listPlugins` (with `renderPluginsText` / `renderPluginsJson`), the `signal` option (AbortSignal) of `deploy` and `build` with `CancelledError`, `removePartial`, the progress event `cancel` and the device status `cancelled`, and the progress stream version `EVENT_STREAM_SCHEMA`
 
 ### v1.1.0
 

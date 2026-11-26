@@ -5,6 +5,18 @@
   "changelog_label_improvement": "Amélioration",
   "changelog_label_dependency": "Dépendance",
   "$data": {
+    "v1.2.0": {
+      "released_date": "2026/11/27",
+      "hint": [
+        "Avec `--events`, le mot de passe ne peut venir que de la variable d'environnement `AUTOJS6_COMPANION_PASSWORD`; `--password` avec `--events` est une erreur d'utilisation (code de sortie 2)"
+      ],
+      "feature": [
+        "La commande `plugins` liste les plugins de l'index officiel: le nom court (celui que prend `build --plugin`), la dernière version publiée et le titre, ainsi que les noms de paquets retirés et ceux qui les remplacent; `--json` donne aussi le nom de paquet, la description, la version d'AutoJs6 requise, les ABI et la taille des paquets; l'index est mis en cache une heure, `--refresh` le relit, et le cache sert quand l'index est injoignable",
+        "`deploy` et `build` ajoutent `--events` pour afficher la progression et le résultat en lignes JSON: d'abord une ligne `start`, puis des événements distingués par appareil (serial) (téléchargements, installations, écriture dans la boîte de réception, phases de la tâche, fin d'un appareil), et enfin une ligne `result` ou `error`, pour que les IDE et d'autres programmes affichent la progression",
+        "`deploy` et `build` peuvent être annulés sans risque: appuyer sur Ctrl+C, ou avec `--events` écrire une ligne `cancel` sur l'entrée standard; les étapes en cours se terminent et les autres sont laissées de côté, un téléchargement s'arrête sans laisser de fichier, et `build` annulé avant l'écriture n'écrit pas le pack; une exécution annulée se termine avec le code 32 et le résumé l'indique cancelled; les paquets déjà installés sont complets et utilisables, et un nouveau déploiement complète le reste; un second Ctrl+C arrête immédiatement (code de sortie 130)",
+        "Interface de bibliothèque: `listPlugins` (avec `renderPluginsText` / `renderPluginsJson`), l'option `signal` (AbortSignal) de `deploy` et `build` avec `CancelledError`, `removePartial`, l'événement de progression `cancel` et l'état d'appareil `cancelled`, et la version du flux de progression `EVENT_STREAM_SCHEMA`"
+      ]
+    },
     "v1.1.0": {
       "released_date": "2026/11/17",
       "hint": [

@@ -15,6 +15,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ar.md)
 
+## v1.2.0
+
+_2026/11/27_
+
+- `Hint` With `--events` the password can only come from the environment variable `AUTOJS6_COMPANION_PASSWORD`; `--password` together with `--events` is a usage error (exit status 2)
+- `Feature` The `plugins` command lists the plugins of the official plugin index: the short name (the name `build --plugin` takes), the latest release and the title, and the retired package names with the names that replace them; `--json` also gives the package name, the description, the AutoJs6 version needed, the ABIs and the package sizes; the index is cached for an hour, `--refresh` reads it again, and the cache is used when the index cannot be reached
+- `Feature` `deploy` and `build` add `--events` to print the progress and the result as JSON lines: a `start` line first, then events told apart by device (serial) (downloads, installs, writing to the inbox, task phases, the end of a device), and a `result` or `error` line last, for IDEs and other programs to show the progress
+- `Feature` `deploy` and `build` can be cancelled safely: press Ctrl+C, or with `--events` write a line `cancel` to the standard input; the steps under way finish and the others are left out, a download stops and leaves no file, and `build` cancelled before writing does not write the pack; a cancelled run exits with 32 and the summary marks it cancelled; the packages already installed are complete and usable, and deploying again fills in the rest; pressing Ctrl+C a second time stops at once (exit status 130)
+- `Feature` Library interface: `listPlugins` (with `renderPluginsText` / `renderPluginsJson`), the `signal` option (AbortSignal) of `deploy` and `build` with `CancelledError`, `removePartial`, the progress event `cancel` and the device status `cancelled`, and the progress stream version `EVENT_STREAM_SCHEMA`
+
 ## v1.1.0
 
 _2026/11/17_

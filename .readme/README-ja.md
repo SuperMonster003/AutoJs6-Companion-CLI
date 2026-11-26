@@ -17,7 +17,7 @@
 
 [AutoJs6](https://github.com/SuperMonster003/AutoJs6) のコンパニオンパック (`.aj6pack`) を PC で扱うコマンドラインツールです. コンパニオンパックは AutoJs6 が書き出す 1 つのファイルで, 設定アーカイブ, プラグインのパッケージ (またはプラグインの一覧のみ), 任意で AutoJs6 本体のパッケージとスクリプトファイルを含み, 1 台の端末の構成をほかの端末へ複製するために使います. 本ツールは PC 上でパックを読み取って検証し (AutoJs6 がコンパニオンパックを読み込むときと同じ規則), adb 経由で 1 台または複数の端末へ展開します. 端末での操作は不要です. 公式プラグインインデックスのプラグイン, 端末でエクスポートした設定アーカイブ, 権限, ファイルから, コンピューター上でコンパニオンパックを作ることもできます.
 
-このバージョンは `inspect`, `deploy`, `build` の 3 つのコマンドと, ほかのプログラムから使えるライブラリ (パックの読み取りと検証, adb, 公式プラグインインデックス, 展開, 作成, 進捗イベント) を提供します. `deploy` には端末上の AutoJs6 6.8.1 以降が必要です (本ツールでインストールすることもできます). そのうち `--plugin-settings` と `--no-plugin-settings` には, プラグイン設定を選べる AutoJs6 (6.8.1 正式版以降) が必要です.
+このバージョンは `inspect`, `deploy`, `build`, `plugins` の 4 つのコマンドと, ほかのプログラムから使えるライブラリ (パックの読み取りと検証, adb, 公式プラグインインデックス, 展開, 作成, 進捗イベントとキャンセル) を提供します. `deploy` には端末上の AutoJs6 6.8.1 以降が必要です (本ツールでインストールすることもできます). そのうち `--plugin-settings` と `--no-plugin-settings` には, プラグイン設定を選べる AutoJs6 (6.8.1 正式版以降) が必要です.
 
 ## 要件
 
@@ -25,7 +25,7 @@
 - `inspect` はローカルファイルだけを読み, 端末は不要です. `--index` には公式プラグインインデックス (GitHub または jsDelivr のミラー) への接続が必要です.
 - `deploy` には Android 7.0 (API 24) 以降で, USB デバッグを有効にしてこの PC を許可した端末が必要です. 端末上の AutoJs6 は 6.8.1 以降であるか, パック内または `--host-apk` の AutoJs6 でインストールされます. プラグインの一覧のみのプラグインをダウンロードするには公式プラグインインデックスへの接続が必要です.
 - adb 層 (`deploy` とライブラリ) には Android platform-tools (`adb`) が必要です. `--adb`, 環境変数 `AUTOJS6_COMPANION_ADB`, `ANDROID_HOME` / `ANDROID_SDK_ROOT` 配下の `platform-tools`, PATH, 一般的な SDK のインストール先の順に探します.
-- `build` でプラグインを指定するときは公式プラグインインデックスへのアクセスが必要です. 設定アーカイブは端末の "AutoJs6 の設定を管理 > 設定をエクスポート" でエクスポートします.
+- `build` でプラグインを指定するときと `plugins` には公式プラグインインデックスへのアクセスが必要です (`plugins` はアクセスできないときローカルにキャッシュしたインデックスを使います). 設定アーカイブは端末の "AutoJs6 の設定を管理 > 設定をエクスポート" でエクスポートします.
 
 ## インストール
 
@@ -44,8 +44,10 @@ autojs6-companion <command> [options]
   inspect <pack>          コンパニオンパック (.aj6pack) を要約して検証
   deploy <pack>           adb 経由でコンパニオンパックを端末へ展開: AutoJs6, プラグイン, 権限, 設定, ファイル (端末での操作は不要)
   build <pack>            コンパニオンパックを作成: 公式インデックスのプラグイン, 設定, 権限, ファイル, AutoJs6
+  plugins                 公式インデックスのプラグインを一覧表示 (build --plugin に渡す名前)
 
-  --json                  結果を JSON で出力 (inspect, deploy, build)
+  --json                  結果を JSON で出力 (inspect, deploy, build, plugins)
+  --events                deploy / build: 進捗と結果を JSON 行で出力. このときパスワードは AUTOJS6_COMPANION_PASSWORD から取り, 標準入力の cancel の 1 行で Ctrl+C と同じくキャンセル
   --index                 inspect: 公式プラグインインデックスと照合 (最新バージョン, 廃止されたパッケージ名)
   -s, --serial <serial>   deploy: 対象の端末 (繰り返し指定可. 複数の端末へ並行して展開)
   --all                   deploy: 接続済みで準備のできたすべての端末
@@ -72,6 +74,7 @@ autojs6-companion <command> [options]
   --files-dir <dir>       build: このディレクトリのファイルを AutoJs6 の作業ディレクトリへ入れる
   --name <name>           build: 端末に表示するパックの名前
   --force                 build: パックが既にあれば置き換える
+  --refresh               plugins: キャッシュを使わず公式インデックスを読み直す (キャッシュは最長 1 時間)
   -h, --help              ヘルプを表示
   -v, --version           バージョンを表示
 ```
@@ -86,8 +89,11 @@ autojs6-companion deploy backup.aj6pack --all --dry-run
 autojs6-companion deploy backup.aj6pack --serial emulator-5554 --serial R58M1234ABC --password
 autojs6-companion deploy backup.aj6pack --all --categories appearance,running --files overwrite --json
 autojs6-companion deploy backup.aj6pack --all --plugin-settings mcp.server,three.macaw.speech
+autojs6-companion deploy backup.aj6pack --all --events
 autojs6-companion build lab.aj6pack --plugin mcp.server --plugin pinyin4j@40 --abi arm64-v8a,x86_64 --settings settings.zip --permissions all_files_access,accessibility_service --files-dir scripts
 autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only --settings backup.aj6pack --name "Lab phones"
+autojs6-companion plugins
+autojs6-companion plugins --json --refresh
 ```
 
 ## `inspect` が検証する内容
@@ -114,12 +120,12 @@ autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only -
 - 複数の端末へ並行して展開します (`--serial` の繰り返し, または `--all`). 1 台が失敗してもほかの端末には影響しません.
 - すべて adb で行います. Android 7 - 15 のエミュレータと Sony, MIUI 14, HyperOS 2 の端末では, 端末での操作は不要でした (実測). ColorOS 15 では, 端末になかったプラグインをインストールするたびにシステムの確認が 1 回表示され, 端末で "インストール" をタップする必要があります (AutoJs6 の更新では表示されません). 端末上でしかできないこと (一部の権限, MIUI / HyperOS の USB インストール制限など) は要約に記載します.
 - `--dry-run` は端末の状態を読み取って各端末の計画を示すだけで, インストール, 権限の付与, 書き込みは行いません.
-- パスワード: `--password` を指定すると表示されない状態で入力できます. または事前に環境変数 `AUTOJS6_COMPANION_PASSWORD` を設定します. パスワードがなければ, パスワードが必要な暗号化部分はインポートせず, 要約に記載します.
+- パスワード: `--password` を指定すると表示されない状態で入力できます. または事前に環境変数 `AUTOJS6_COMPANION_PASSWORD` を設定します (`--events` 付きのときは環境変数のみ). パスワードがなければ, パスワードが必要な暗号化部分はインポートせず, 要約に記載します.
 - 同じパックを再度展開しても安全です. インストール済みの AutoJs6 とプラグインはスキップし, 内容が同じファイルはそのまま, 内容が異なるファイルは `--files` またはパックのファイル方針に従います (上書きした古いファイルは AutoJs6 のゴミ箱へ). インポートした設定は端末上の "前回のインポートを元に戻す" で取り消せます.
 - 端末上の AutoJs6 が 6.8.1 より古い (無人インポート入口がない) 場合は, 先にパック内または `--host-apk` の新しいバージョンをインストールします. どちらもなければ, その端末は何も変更しないうちに案内とともに失敗します (`--dry-run` でも分かります).
 - `--plugin-settings` と `--no-plugin-settings` には, プラグイン設定を選べる AutoJs6 の無人インポート入口が必要です (`info` が機能 `plugins` を返す). 対応していない場合, その端末はプラグインのインストールと権限の付与の前に失敗し, オプションが黙って無視されることはありません. パック内の設定にないプラグイン名もそのまま端末に渡し, 要約の `settings` 行にインポートしなかったプラグイン設定を示します.
 
-要約の表の列は `DEVICE`, `ITEM`, `RESULT`, `DETAIL` で, 項目は `AutoJs6`, 各プラグイン, `permissions`, `inbox`, `settings`, `files`, `task`, `device` の順です. `--json` は同じ内容 (各端末の `host`, `plugins`, `grants`, `inbox`, `task`, `result` などのフィールド) と `exitCode` を出力し, フィールド名は変わりません.
+要約の表の列は `DEVICE`, `ITEM`, `RESULT`, `DETAIL` で, 項目は `AutoJs6`, 各プラグイン, `permissions`, `inbox`, `settings`, `files`, `task`, `device` の順です. `--json` は同じ内容 (各端末の `host`, `plugins`, `grants`, `inbox`, `task`, `result` などのフィールド) と `exitCode` を出力し, フィールド名は変わりません. キャンセルされた端末の結果は `cancelled`, キャンセルのため行わなかった項目は `CANCELLED` です (1.2.0 以降).
 
 ## `build` が行うこと
 
@@ -133,6 +139,16 @@ autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only -
 - 作成したパックは `inspect` で検査, `deploy` で展開でき, 端末にコピーしてコンパニオンパックウィザードで開くこともできます.
 
 要約表の列は `ITEM`, `RESULT`, `DETAIL` です: `AutoJs6` (`EMBEDDED` または `NAMED`), 各プラグイン (`EMBEDDED` または `MANIFEST-ONLY`), `settings`, `permissions`, `files` と注記. 最後の行にパックのパス, サイズ, SHA-256 を示します. 進捗は標準エラーに出力します. `--json` は同じ内容と `exitCode` を返します.
+
+## `plugins` が表示する内容
+
+テキスト出力は表で, 短い名前 (`NAME`, `build --plugin` に渡す名前), 最新の正式版 (`VERSION`, versionCode 付き), タイトル (`TITLE`) を示し, 続く表に廃止されたパッケージ名と後継のパッケージ名を示します. プレリリース版しかないプラグインは表示しません. `--json` ではプラグインごとにパッケージ名, 説明, アイコンの URL, versionCode, 必要な AutoJs6 のバージョン (`requiresHostVersion`), 対応 ABI, 各パッケージのサイズも出力します. インデックスはローカルに 1 時間キャッシュし, `--refresh` で読み直します. インデックスにアクセスできないときはキャッシュを使い (期限切れでも), キャッシュがなければ終了コードは 20 です.
+
+## 進捗ストリームとキャンセル
+
+- `--events` を付けると, `deploy` と `build` は標準出力に 1 行ずつ JSON オブジェクトを出力します: 最初は `type` が `start` の行 (`schema`, バージョン, コマンド, 端末のシリアルを含む), 続いて 1 行に 1 つの進捗イベント (`device`, `download`, `install`, `inbox`, `task`, `cancel` など. 端末に関するものは `serial` を持つ), 最後は `type` が `result` の行 (終了コードと `--json` と同じレポートを含む) または `error` の行 (終了コードと説明を含む). 1.x の間, 行の形式は追加のみで変更しません. フィールドは [ライブラリのインターフェース](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md) を参照してください.
+- `--events` 付きのとき, パスワードは環境変数 `AUTOJS6_COMPANION_PASSWORD` からのみ渡せます (標準入力はキャンセルに使います). `--password` と `--events` の併用は使い方の誤り (終了コード 2) です. 進捗ストリームに設定値やパスワードが出ることはありません.
+- キャンセル: Ctrl+C を押すか, `--events` 付きのとき標準入力に `cancel` の 1 行を書き込みます (標準入力の終わりはキャンセルではありません). 進行中のステップは最後まで行い, 残りは行いません. ダウンロードは止めてファイルを残しません. 始まったインポートのタスクは終わるまで待ちます. 書き出しを始める前にキャンセルした `build` はパックを書き出しません. キャンセルのため行わなかった項目があれば終了コードは 32 です (失敗した端末があれば 30 のまま). もう一度 Ctrl+C を押すとすぐに終了し, 終了コードは 130 です. インストール済みのパッケージはそのまま使え, もう一度展開すれば残りを補えます.
 
 ## 終了コード
 
@@ -170,15 +186,15 @@ autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only -
 
 ## ライブラリとして使う
 
-Node.js のプログラムから `import { ... } from 'autojs6-companion'` で同じ実装を使えます (型定義を同梱). アプリケーション向けの入口は `inspectPackFile`, `deploy`, `build` で, `companionEnvironment` (adb の検索, 公式インデックスのクライアント, ローカルのパッケージストア) と進捗イベントを組み合わせて使います. [ライブラリのインターフェース](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md) を参照してください. 1.x の間, 既存のエクスポート, オプション, レポートのフィールド, イベントは追加のみで変更しません (セマンティックバージョニング). 主なモジュール:
+Node.js のプログラムから `import { ... } from 'autojs6-companion'` で同じ実装を使えます (型定義を同梱). アプリケーション向けの入口は `inspectPackFile`, `deploy`, `build`, `listPlugins` で, `companionEnvironment` (adb の検索, 公式インデックスのクライアント, ローカルのパッケージストア) と進捗イベントを組み合わせて使います. `deploy` と `build` は `signal` (AbortSignal) でキャンセルできます. [ライブラリのインターフェース](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md) を参照してください. 1.x の間, 既存のエクスポート, オプション, レポートのフィールド, イベントは追加のみで変更しません (セマンティックバージョニング). 主なモジュール:
 
 - パックの読み取りと検証: `inspectFile`, `inspectSource`, `extractEntry` (エントリを 1 つ検証付きで取り出す), `writePack` (コンパニオンパックを書き出す), `decodeManifest` / `encodeManifest`.
 - 署名: `readApkSigners`, `checkApkSignature`.
 - adb: `Adb` (adb の検出, 端末の一覧, 端末情報, インストール済みパッケージとバージョン, インストールと失敗理由の解析 (MIUI / HyperOS の USB インストール制限の案内を含む), プッシュ, `content call`).
-- 公式プラグインインデックス: `IndexClient` (パッケージ名, versionCode, ABI によるリリースマニフェストとパッケージの URL, ミラー, ローカルキャッシュ, 最新バージョン, 廃止されたパッケージ名) と `downloadPackage` (レジューム, SHA-256 の検証).
+- 公式プラグインインデックス: `IndexClient` (パッケージ名, versionCode, ABI によるリリースマニフェストとパッケージの URL, ミラー, ローカルキャッシュ, 最新バージョン, 廃止されたパッケージ名), `downloadPackage` (レジューム, SHA-256 の検証), `removePartial` (ダウンロードしかけのファイルを削除), そして `listPlugins` (`plugins` コマンドの一覧, `renderPluginsText` / `renderPluginsJson` と併用).
 - 展開: `deploy` (処理全体. adb, インデックス, 進捗のコールバックを差し替え可能), `EntryClient` (無人インポート入口の `info`, `apply`, `status`, `cancel`), `planHost` / `planPlugins`, `grantPlan`, `writeInbox`, `readApkInfo` (APK マニフェストのパッケージ名, バージョン, 最小 Android バージョン, ネイティブ ABI), `renderDeployText` / `renderDeployJson`.
 - 作成: `build` (プラグイン, 設定, 権限, ファイル, AutoJs6. インデックスと進捗を差し替え可能), `parsePluginSpec` / `parsePluginList`, `readPermissions`, `readSettingsArchiveFacts`, `renderBuildText` / `renderBuildJson`.
-- 環境と進捗イベント: `companionEnvironment`, イベントの種類 `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write`, `check` (それぞれコマンドラインが表示する行を持ち, 設定値やパスワードは決して含まない), `VERSION`.
+- 環境, 進捗イベント, キャンセル: `companionEnvironment`, イベントの種類 `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write`, `check`, `cancel` (それぞれコマンドラインが表示する行を持ち, 設定値やパスワードは決して含まない), オプション `signal` とキャンセルされた `build` が投げる `CancelledError`, 進捗ストリームのバージョン `EVENT_STREAM_SCHEMA`, `VERSION`.
 
 ## 開発
 
@@ -192,7 +208,7 @@ npm run pack:check
 
 単体テストに端末やネットワークは不要です. adb 層は記録した adb の出力 (`test/fixtures/adb/`) で, インデックスクライアントはローカルの偽サーバーで, `deploy` は模擬の adb と端末 (`test/helpers/fake-adb.mjs`) でテストします. `npm run test:online` は実際の公式インデックスから小さなプラグインをダウンロードし, SHA-256 と公式署名を確認します. `npm test` は `test/types/usage.ts` をライブラリの型定義に対してコンパイルし, エクスポート名を一覧 (`test/fixtures/api/`) と照合します.
 
-エンドツーエンドテスト `npm run test:e2e -- --pack <パック> --host-apk <AutoJs6 のパッケージ> [--api 24,35] [--password-file <ファイル>]` は API レベルごとに一時的なエミュレーターを作り, すべてへ同時に展開し, adb で AutoJs6, プラグイン, 設定, ファイル, ストレージ権限, 受信箱が空であること, 端末にダイアログが出ていないことを確認します. さらにもう一度展開してすべての項目がスキップまたは変更なしになることを確かめ, 最後にエミュレーターを削除します. レポートは `docs/evidence/` に書き出します. Android SDK (emulator, avdmanager, 対応する system image) が必要なため開発機でだけ実行し, CI ではその自己チェック (`--self-check`) だけを実行します. `--plugin-settings <名前,...>` または `--no-plugin-settings` を付けると, 2 回の展開の両方にそのオプションを渡し, インポートされたプラグイン設定を確認します.
+エンドツーエンドテスト `npm run test:e2e -- --pack <パック> --host-apk <AutoJs6 のパッケージ> [--api 24,35] [--password-file <ファイル>]` は API レベルごとに一時的なエミュレーターを作り, すべてへ同時に展開し, adb で AutoJs6, プラグイン, 設定, ファイル, ストレージ権限, 受信箱が空であること, 端末にダイアログが出ていないことを確認します. さらにもう一度展開してすべての項目がスキップまたは変更なしになることを確かめ, 最後にエミュレーターを削除します. レポートは `docs/evidence/` に書き出します. Android SDK (emulator, avdmanager, 対応する system image) が必要なため開発機でだけ実行し, CI ではその自己チェック (`--self-check`) だけを実行します. `--plugin-settings <名前,...>` または `--no-plugin-settings` を付けると, 2 回の展開の両方にそのオプションを渡し, インポートされたプラグイン設定を確認します. `--serial <シリアル>` (繰り返し可) を付けるとエミュレーターを作らず, 起動済みで AutoJs6 もパックのプラグインも入っていないエミュレーターを使い, 終了後も止めません. `--events` を付けると 2 回の展開とも進捗ストリームを出力して検査します (端末ごとに区別, 段階がそろう, 最終行が端末の実際と一致). `--cancel` を付けると, 最初のプラグインのインストールが始まったときに標準入力で展開を 1 回キャンセルし, 終了コード 32, インストール済みのパッケージ, 空の受信箱を確認してから, もう一度展開して残りを補います.
 
 `test/fixtures/samples/` は AutoJs6 リポジトリの `tools/companion/samples/` にあるサンプルパックのコピーと, それらに対する AutoJs6 の `pack_inspect.py` の結果です. テストは本ツールが同じ結論になることを求めます. サンプルが更新されたら, AutoJs6 リポジトリをこのリポジトリの隣に置いて `npm run samples:sync` で再コピーしてください. `npm run samples:check` は一致しているかを確認するだけです.
 
@@ -211,6 +227,16 @@ python -m unittest discover -s .python/tests
 `npm run docs:generate`, `npm run docs:check`, `npm run docs:test` でも実行できます. CI は Ubuntu と Windows で言語ファイルの集合, キーとリストの長さ, リリース日とバージョン, ASCII 句読点, 未置換のプレースホルダー, 生成ファイルの不足, 不一致, 余分なファイルを検証します. 各言語の出力は `.readme/README-<code>.md` と `.changelog/CHANGELOG-<code>.md` です. ルートの `README.md` は簡体字中国語版と同期します. 各言語の README と変更履歴はそれぞれのディレクトリにのみ保存します. npm パッケージには全言語の生成ドキュメントが含まれます.
 
 ## 変更履歴
+
+### v1.2.0
+
+_2026/11/27_
+
+- `ヒント` `--events` を付けた場合, パスワードは環境変数 `AUTOJS6_COMPANION_PASSWORD` からのみ渡せます. `--password` と `--events` の併用は使い方の誤り (終了コード 2) です
+- `機能` `plugins` コマンドで公式プラグインインデックスのプラグインを一覧表示: 短い名前 (`build --plugin` に渡す名前), 最新の正式版とタイトル, 廃止されたパッケージ名とその後継のパッケージ名. `--json` ではパッケージ名, 説明, 必要な AutoJs6 のバージョン, ABI, パッケージのサイズも出力. インデックスは 1 時間キャッシュし, `--refresh` で読み直し, インデックスにアクセスできないときはキャッシュを使用
+- `機能` `deploy` と `build` に `--events` を追加し, 進捗と結果を JSON 行で出力: 最初に `start` 行, 続いて端末 (serial) ごとに区別したイベント (ダウンロード, インストール, 受信箱への書き込み, タスクの段階, 端末の終了), 最後に `result` または `error` 行. IDE などのプログラムで進捗を表示するため
+- `機能` `deploy` と `build` を安全にキャンセル可能に: Ctrl+C を押すか, `--events` 付きのとき標準入力に `cancel` の 1 行を書き込みます. 進行中のステップは最後まで行い, 残りは行わず, ダウンロードは止めてファイルを残さず, 書き出し前にキャンセルした `build` はパックを書き出しません. キャンセルされた場合の終了コードは 32 で, 要約には cancelled と表示. インストール済みのパッケージはそのまま使え, もう一度展開すれば残りを補えます. もう一度 Ctrl+C を押すとすぐに終了 (終了コード 130)
+- `機能` ライブラリのインターフェース: `listPlugins` (`renderPluginsText` / `renderPluginsJson` と併用), `deploy` と `build` の `signal` オプション (AbortSignal) と `CancelledError`, `removePartial`, 進捗イベント `cancel` と端末の状態 `cancelled`, 進捗ストリームのバージョン `EVENT_STREAM_SCHEMA`
 
 ### v1.1.0
 

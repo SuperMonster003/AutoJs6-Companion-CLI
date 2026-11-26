@@ -24,9 +24,10 @@ EXTRA_NON_ASCII = re.compile("[\u2190-\u21ff\u3000\uff01-\uff65]")
 PLACEHOLDER_MARKERS = ("TODO_TRANSLATION", "TRANSLATION_PENDING", "MACHINE_TRANSLATION_PLACEHOLDER")
 ROOT = Path(__file__).resolve().parents[1]
 # The commands and options of `autojs6-companion --help` (src/cli/main.ts); the descriptions are translated.
-USAGE_COMMANDS = ["inspect <pack>", "deploy <pack>", "build <pack>"]
+USAGE_COMMANDS = ["inspect <pack>", "deploy <pack>", "build <pack>", "plugins"]
 USAGE_OPTIONS = [
     "--json",
+    "--events",
     "--index",
     "-s, --serial <serial>",
     "--all",
@@ -53,6 +54,7 @@ USAGE_OPTIONS = [
     "--files-dir <dir>",
     "--name <name>",
     "--force",
+    "--refresh",
     "-h, --help",
     "-v, --version",
 ]
@@ -270,7 +272,7 @@ def build_artifacts(root: Path) -> dict[Path, str]:
     for code, content in languages.items():
         values = dict(content)
         values["placeholder_ul_languages_all_supported"] = language_list(code, languages, ".readme", "README")
-        for key in ("requirements", "inspect_checks", "deploy_notes", "build_notes", "security_points", "library_modules"):
+        for key in ("requirements", "inspect_checks", "deploy_notes", "build_notes", "security_points", "library_modules", "events_points"):
             values[f"placeholder_{key}"] = bullet_list(content[key])
         values["placeholder_deploy_steps"] = numbered_list(content["deploy_steps"])
         values["placeholder_build_steps"] = numbered_list(content["build_steps"])

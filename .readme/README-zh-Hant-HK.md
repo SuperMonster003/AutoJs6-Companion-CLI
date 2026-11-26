@@ -17,7 +17,7 @@
 
 [AutoJs6](https://github.com/SuperMonster003/AutoJs6) 伴生包 (`.aj6pack`) 的電腦端命令行工具. 伴生包是 AutoJs6 匯出的單一檔案, 內含設定歸檔, 插件安裝包 (或僅插件清單), 可選的 AutoJs6 安裝包與腳本檔案, 用於把一部裝置的設定複製到其他裝置. 本工具在電腦上讀取並校驗伴生包 (校驗規則與 AutoJs6 讀取伴生包時相同), 並經 adb 把它部署到一部或多部裝置, 裝置上無需點按. 亦可以用官方插件索引中的插件, 裝置上匯出的設定歸檔, 權限與檔案在電腦上製作伴生包.
 
-目前版本提供 `inspect`, `deploy` 與 `build` 三個命令, 以及可供其他程式呼叫的程式庫 (讀取與校驗伴生包, adb, 官方插件索引, 部署, 製作, 進度事件). `deploy` 需要裝置上的 AutoJs6 6.8.1 或更新版本 (可由本工具一併安裝); 其中 `--plugin-settings` 與 `--no-plugin-settings` 需要可選擇插件設定的 AutoJs6 (6.8.1 正式版起).
+目前版本提供 `inspect`, `deploy`, `build` 與 `plugins` 四個命令, 以及可供其他程式呼叫的程式庫 (讀取與校驗伴生包, adb, 官方插件索引, 部署, 製作, 進度事件與取消). `deploy` 需要裝置上的 AutoJs6 6.8.1 或更新版本 (可由本工具一併安裝); 其中 `--plugin-settings` 與 `--no-plugin-settings` 需要可選擇插件設定的 AutoJs6 (6.8.1 正式版起).
 
 ## 需求
 
@@ -25,7 +25,7 @@
 - `inspect` 只讀取本機檔案, 不需要裝置; `--index` 需要能連上官方插件索引 (GitHub 或 jsDelivr 鏡像).
 - `deploy` 需要 Android 7.0 (API 24) 或更新版本的裝置, 已開啟 USB 偵錯並授權本電腦; 裝置上的 AutoJs6 須為 6.8.1 或更新版本, 或由伴生包內或 `--host-apk` 提供的 AutoJs6 安裝. 下載僅清單的插件時需要能連上官方插件索引.
 - adb 層 (`deploy` 與程式庫) 需要 Android platform-tools (`adb`): 依次查找 `--adb`, 環境變數 `AUTOJS6_COMPANION_ADB`, `ANDROID_HOME` / `ANDROID_SDK_ROOT` 下的 `platform-tools`, PATH 與常見的 SDK 安裝位置.
-- `build` 列出插件時需要能存取官方插件索引; 設定歸檔在裝置上以 "管理 AutoJs6 設定 > 匯出設定" 匯出.
+- `build` 列出插件時與 `plugins` 需要能存取官方插件索引 (`plugins` 無法存取時使用本機快取的索引); 設定歸檔在裝置上以 "管理 AutoJs6 設定 > 匯出設定" 匯出.
 
 ## 安裝
 
@@ -44,8 +44,10 @@ autojs6-companion <command> [options]
   inspect <pack>          匯總並校驗伴生包 (.aj6pack)
   deploy <pack>           經 adb 把伴生包部署到裝置: AutoJs6, 插件, 權限, 設定與檔案, 裝置上無需點按
   build <pack>            以官方索引中的插件, 設定, 權限, 檔案與 AutoJs6 製作伴生包
+  plugins                 列出官方索引中的插件 (即 build --plugin 使用的名稱)
 
-  --json                  以 JSON 輸出結果 (inspect, deploy 與 build)
+  --json                  以 JSON 輸出結果 (inspect, deploy, build 與 plugins)
+  --events                deploy / build: 以 JSON 行輸出進度與結果; 此時密碼取自 AUTOJS6_COMPANION_PASSWORD, 標準輸入的一行 cancel 與 Ctrl+C 一樣取消
   --index                 inspect: 與官方插件索引比對 (最新版本, 已退役的套件名稱)
   -s, --serial <serial>   deploy: 目標裝置 (可重複, 多部裝置並行部署)
   --all                   deploy: 所有已連接且就緒的裝置
@@ -72,6 +74,7 @@ autojs6-companion <command> [options]
   --files-dir <dir>       build: 該目錄中的檔案放入 AutoJs6 的工作目錄
   --name <name>           build: 裝置上顯示的伴生包名稱
   --force                 build: 目標檔案已存在時取代它
+  --refresh               plugins: 重新讀取官方索引, 不使用快取 (快取最長一小時)
   -h, --help              顯示說明
   -v, --version           顯示版本
 ```
@@ -86,8 +89,11 @@ autojs6-companion deploy backup.aj6pack --all --dry-run
 autojs6-companion deploy backup.aj6pack --serial emulator-5554 --serial R58M1234ABC --password
 autojs6-companion deploy backup.aj6pack --all --categories appearance,running --files overwrite --json
 autojs6-companion deploy backup.aj6pack --all --plugin-settings mcp.server,three.macaw.speech
+autojs6-companion deploy backup.aj6pack --all --events
 autojs6-companion build lab.aj6pack --plugin mcp.server --plugin pinyin4j@40 --abi arm64-v8a,x86_64 --settings settings.zip --permissions all_files_access,accessibility_service --files-dir scripts
 autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only --settings backup.aj6pack --name "Lab phones"
+autojs6-companion plugins
+autojs6-companion plugins --json --refresh
 ```
 
 ## `inspect` 檢查的內容
@@ -114,12 +120,12 @@ autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only -
 - 多部裝置並行部署 (多次 `--serial` 或 `--all`); 一部裝置失敗不影響其他裝置.
 - 全程只經 adb. 實測 Android 7 - 15 的模擬器, Sony, MIUI 14 與 HyperOS 2 裝置上不需要點按; ColorOS 15 每安裝一個裝置上原本沒有的插件, 系統會彈出一次安裝確認, 需要在裝置上點 "安裝" (升級 AutoJs6 時不彈出). 只能在裝置上完成的事項 (個別權限, MIUI / HyperOS 的 USB 安裝限制等) 會在匯總中寫明.
 - `--dry-run` 只讀取裝置狀態並列出每部裝置的計劃, 不安裝, 不授權, 也不寫入.
-- 密碼: 指定 `--password` 時以不顯示的方式輸入, 或預先設定環境變數 `AUTOJS6_COMPANION_PASSWORD`. 不提供密碼時, 需要密碼的加密部分不匯入, 並在匯總中列出.
+- 密碼: 指定 `--password` 時以不顯示的方式輸入, 或預先設定環境變數 `AUTOJS6_COMPANION_PASSWORD` (帶 `--events` 時只能用環境變數). 不提供密碼時, 需要密碼的加密部分不匯入, 並在匯總中列出.
 - 可以放心再次部署同一個伴生包: 已安裝的 AutoJs6 與插件會略過, 內容相同的檔案不變, 內容不同的檔案按 `--files` 或伴生包內的檔案策略處理 (覆寫時舊檔案移入 AutoJs6 的回收站). 匯入的設定可以在裝置上以 "撤銷上次匯入" 撤回.
 - 裝置上的 AutoJs6 早於 6.8.1 (沒有無人值守入口) 時, 先安裝伴生包內或 `--host-apk` 提供的新版本; 兩者都沒有時, 該裝置在改動任何內容之前失敗並給出提示 (`--dry-run` 也會指出).
 - `--plugin-settings` 與 `--no-plugin-settings` 需要 AutoJs6 的無人值守入口支援選擇插件設定 (`info` 列出能力 `plugins`); 不支援時該裝置在安裝插件與授予權限之前失敗, 不會靜默略過. 伴生包設定中沒有的插件名稱照樣交給裝置, 匯總的 `settings` 一行列出未匯入的插件設定.
 
-匯總表的欄為 `DEVICE`, `ITEM`, `RESULT` 與 `DETAIL`, 項目依次是 `AutoJs6`, 各插件, `permissions`, `inbox`, `settings`, `files`, `task` 與 `device`. `--json` 提供同樣的內容 (每部裝置的 `host`, `plugins`, `grants`, `inbox`, `task`, `result` 等欄位) 以及 `exitCode`, 欄位名稱保持穩定.
+匯總表的欄為 `DEVICE`, `ITEM`, `RESULT` 與 `DETAIL`, 項目依次是 `AutoJs6`, 各插件, `permissions`, `inbox`, `settings`, `files`, `task` 與 `device`. `--json` 提供同樣的內容 (每部裝置的 `host`, `plugins`, `grants`, `inbox`, `task`, `result` 等欄位) 以及 `exitCode`, 欄位名稱保持穩定. 被取消的裝置結果為 `cancelled`, 因取消而沒有進行的項目為 `CANCELLED` (1.2.0 起).
 
 ## `build` 做甚麼
 
@@ -133,6 +139,16 @@ autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only -
 - 製作的伴生包可以用 `inspect` 檢查, 用 `deploy` 部署, 亦可複製到裝置上用伴生包精靈開啟.
 
 匯總表的欄為 `ITEM`, `RESULT` 與 `DETAIL`: `AutoJs6` (`EMBEDDED` 或 `NAMED`), 各插件 (`EMBEDDED` 或 `MANIFEST-ONLY`), `settings`, `permissions`, `files` 與提示; 最後一行列出伴生包的路徑, 大小與 SHA-256. 進度寫到標準錯誤. `--json` 給出同樣的內容以及 `exitCode`.
+
+## `plugins` 列出的內容
+
+文字輸出是一張表: 短名稱 (`NAME`, 即 `build --plugin` 使用的名稱), 最新正式版本 (`VERSION`, 含 versionCode) 與標題 (`TITLE`); 另有一張表列出已退役的套件名稱及替代套件名稱. 只有預發佈版本的插件不列出. `--json` 還提供每個插件的套件名稱, 說明, 圖示位址, versionCode, 所需 AutoJs6 版本 (`requiresHostVersion`), 支援的 ABI 與各安裝包的大小. 索引在本機快取一小時, `--refresh` 重新讀取; 無法存取索引時使用快取 (即使已過期), 沒有快取時結束代碼為 20.
+
+## 進度流與取消
+
+- `--events` 讓 `deploy` 與 `build` 在標準輸出逐行印出 JSON 物件: 首行 `type` 為 `start` (含 `schema`, 版本, 命令與裝置序號), 之後每行一個進度事件 (`device`, `download`, `install`, `inbox`, `task`, `cancel` 等, 與裝置有關的帶 `serial`), 末行 `type` 為 `result` (含結束代碼與和 `--json` 相同的報告) 或 `error` (含結束代碼與說明). 1.x 版本內行格式只增不改, 欄位見 [程式庫介面說明](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md).
+- 帶 `--events` 時密碼只能經環境變數 `AUTOJS6_COMPANION_PASSWORD` 提供 (標準輸入用於取消), 與 `--password` 同用為用法錯誤 (結束代碼 2). 進度流中從不出現設定值與密碼.
+- 取消: 按 Ctrl+C, 或帶 `--events` 時在標準輸入寫一行 `cancel` (標準輸入結束不算取消). 進行中的步驟做完, 其餘不再進行; 下載停止且不留檔案; 已開始的匯入任務會等它結束. `build` 在開始寫出之前取消則不寫出包. 有項目因取消而沒有進行時結束代碼為 32 (有裝置失敗時仍為 30). 再按一次 Ctrl+C 立即結束, 結束代碼 130. 已安裝的套件完整可用, 再部署一次即可補齊.
 
 ## 結束代碼
 
@@ -170,15 +186,15 @@ autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only -
 
 ## 作為程式庫使用
 
-Node.js 程式可以用 `import { ... } from 'autojs6-companion'` 呼叫同一套實作 (隨套件提供類型宣告). 面向應用程式的入口是 `inspectPackFile`, `deploy` 與 `build`, 配合 `companionEnvironment` (尋找 adb, 官方索引用戶端, 本機快取) 與進度事件, 見 [程式庫介面說明](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md). 1.x 版本內已有的匯出, 選項, 報告欄位與事件只增不改 (語義化版本). 主要模組:
+Node.js 程式可以用 `import { ... } from 'autojs6-companion'` 呼叫同一套實作 (隨套件提供類型宣告). 面向應用程式的入口是 `inspectPackFile`, `deploy`, `build` 與 `listPlugins`, 配合 `companionEnvironment` (尋找 adb, 官方索引用戶端, 本機快取) 與進度事件; `deploy` 與 `build` 可以用 `signal` (AbortSignal) 取消. 見 [程式庫介面說明](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md). 1.x 版本內已有的匯出, 選項, 報告欄位與事件只增不改 (語義化版本). 主要模組:
 
 - 讀取與校驗伴生包: `inspectFile`, `inspectSource`, `extractEntry` (匯出單個條目並校驗), `writePack` (寫出伴生包), `decodeManifest` / `encodeManifest`.
 - 簽名: `readApkSigners`, `checkApkSignature`.
 - adb: `Adb` (定位 adb, 列出裝置, 讀取裝置資訊, 已安裝的套件與版本, 安裝並解析失敗原因 (含 MIUI / HyperOS 的 USB 安裝限制提示), 推送, `content call`).
-- 官方插件索引: `IndexClient` (按套件名稱, versionCode 與 ABI 取得發佈清單與安裝包位址, 鏡像, 本機快取, 最新版本, 已退役的套件名稱) 與 `downloadPackage` (斷點續傳, SHA-256 校驗).
+- 官方插件索引: `IndexClient` (按套件名稱, versionCode 與 ABI 取得發佈清單與安裝包位址, 鏡像, 本機快取, 最新版本, 已退役的套件名稱), `downloadPackage` (斷點續傳, SHA-256 校驗) 與 `removePartial` (刪除未下載完的檔案), 以及 `listPlugins` (`plugins` 命令的列表, 配合 `renderPluginsText` / `renderPluginsJson`).
 - 部署: `deploy` (完整流程; adb, 索引與進度回呼可注入), `EntryClient` (無人值守入口的 `info`, `apply`, `status`, `cancel`), `planHost` / `planPlugins`, `grantPlan`, `writeInbox`, `readApkInfo` (APK 資訊清單中的套件名稱, 版本, 最低 Android 版本與原生 ABI), `renderDeployText` / `renderDeployJson`.
 - 製作: `build` (插件, 設定, 權限, 檔案與 AutoJs6; 索引與進度可注入), `parsePluginSpec` / `parsePluginList`, `readPermissions`, `readSettingsArchiveFacts`, `renderBuildText` / `renderBuildJson`.
-- 環境與進度事件: `companionEnvironment`, 事件類型 `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write` 與 `check` (每個事件帶有命令列印出的那一行, 從不含設定值與密碼), `VERSION`.
+- 環境, 進度事件與取消: `companionEnvironment`, 事件類型 `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write`, `check` 與 `cancel` (每個事件帶有命令列印出的那一行, 從不含設定值與密碼), 選項 `signal` 與 `build` 被取消時拋出的 `CancelledError`, 進度流版本 `EVENT_STREAM_SCHEMA`, `VERSION`.
 
 ## 開發
 
@@ -192,7 +208,7 @@ npm run pack:check
 
 單元測試不需要裝置或網絡: adb 層使用錄製的 adb 輸出 (`test/fixtures/adb/`), 索引用戶端使用本機假伺服器, `deploy` 使用模擬的 adb 與裝置 (`test/helpers/fake-adb.mjs`). `npm run test:online` 從真實的官方索引下載一個小插件, 核對其 SHA-256 與官方簽名. `npm test` 亦按 `test/types/usage.ts` 編譯檢查程式庫的類型宣告, 並核對匯出名稱清單 (`test/fixtures/api/`).
 
-端到端測試 `npm run test:e2e -- --pack <伴生包> --host-apk <AutoJs6 安裝包> [--api 24,35] [--password-file <檔案>]` 為每個 API 級別建立一部臨時模擬器, 同時部署到它們, 以 adb 核對 AutoJs6, 插件, 設定, 檔案, 儲存權限, 收件匣已清空以及裝置上沒有彈出對話框, 再部署一次確認所有項目都被略過或不變, 最後刪除模擬器; 報告寫入 `docs/evidence/`. 它需要 Android SDK (emulator, avdmanager 與相應的 system image), 只在開發機上執行; CI 只執行它的自我檢查 (`--self-check`). 加上 `--plugin-settings <名稱,...>` 或 `--no-plugin-settings` 時, 兩次部署都帶該選項, 並核對匯入的插件設定.
+端到端測試 `npm run test:e2e -- --pack <伴生包> --host-apk <AutoJs6 安裝包> [--api 24,35] [--password-file <檔案>]` 為每個 API 級別建立一部臨時模擬器, 同時部署到它們, 以 adb 核對 AutoJs6, 插件, 設定, 檔案, 儲存權限, 收件匣已清空以及裝置上沒有彈出對話框, 再部署一次確認所有項目都被略過或不變, 最後刪除模擬器; 報告寫入 `docs/evidence/`. 它需要 Android SDK (emulator, avdmanager 與相應的 system image), 只在開發機上執行; CI 只執行它的自我檢查 (`--self-check`). 加上 `--plugin-settings <名稱,...>` 或 `--no-plugin-settings` 時, 兩次部署都帶該選項, 並核對匯入的插件設定. 加上 `--serial <序號>` (可重複) 時不建立模擬器, 改用已啟動且沒有安裝 AutoJs6 與包內插件的模擬器, 結束後不關閉它們; `--events` 讓兩次部署都輸出進度流並核對它 (按裝置區分, 階段齊全, 末行與裝置實況一致); `--cancel` 先在第一個插件開始安裝時經標準輸入取消一次部署, 核對結束代碼 32, 已安裝的套件與清空的收件匣, 再部署一次補齊.
 
 `test/fixtures/samples/` 是 AutoJs6 儲存庫 `tools/companion/samples/` 中樣本包的副本, 以及 AutoJs6 的 `pack_inspect.py` 對它們的結果; 測試要求本工具的結論與之一致. 樣本更新後, 在 AutoJs6 儲存庫位於本儲存庫旁邊時執行 `npm run samples:sync` 重新複製; `npm run samples:check` 只檢查兩者是否一致.
 
@@ -211,6 +227,16 @@ python -m unittest discover -s .python/tests
 也可使用 `npm run docs:generate`, `npm run docs:check` 與 `npm run docs:test`. CI 在 Ubuntu 與 Windows 上檢查語言檔案集合, 欄位與清單長度, 發行日期與版本, ASCII 標點, 未替換預留位置, 以及缺少, 過期或多餘的生成檔案. 每種語言生成 `.readme/README-<code>.md` 與 `.changelog/CHANGELOG-<code>.md`. 根目錄 `README.md` 同步簡體中文版本, 各語言 README 與更新日誌僅存放在對應目錄中. npm 套件包含全部生成的語言文件.
 
 ## 更新日誌
+
+### v1.2.0
+
+_2026/11/27_
+
+- `提示` 帶 `--events` 時密碼只能經環境變數 `AUTOJS6_COMPANION_PASSWORD` 提供, 與 `--password` 同用為用法錯誤 (結束代碼 2)
+- `新增` `plugins` 命令列出官方插件索引中的插件: 短名稱 (即 `build --plugin` 使用的名稱), 最新正式版本與標題, 以及已退役的套件名稱與替代套件名稱; `--json` 還提供套件名稱, 說明, 所需 AutoJs6 版本, ABI 與安裝包大小; 索引快取一小時, `--refresh` 重新讀取, 無法存取索引時使用快取
+- `新增` `deploy` 與 `build` 新增 `--events`, 以 JSON 行輸出進度與結果: 首行為 `start`, 之後是按裝置 (serial) 區分的事件 (下載, 安裝, 寫入收件匣, 任務階段, 裝置結束), 末行為 `result` 或 `error`, 供 IDE 與其他程式顯示進度
+- `新增` `deploy` 與 `build` 可以安全取消: 按 Ctrl+C, 或帶 `--events` 時在標準輸入寫一行 `cancel`; 進行中的步驟做完, 其餘不再進行, 下載停止且不留檔案, `build` 在寫出之前取消則不寫出包; 被取消時結束代碼為 32, 匯總中標為 cancelled; 已安裝的套件完整可用, 再部署一次即可補齊; 再按一次 Ctrl+C 立即結束 (結束代碼 130)
+- `新增` 程式庫介面: `listPlugins` (配合 `renderPluginsText` / `renderPluginsJson`), `deploy` 與 `build` 的 `signal` 選項 (AbortSignal) 與 `CancelledError`, `removePartial`, 進度事件 `cancel` 與裝置狀態 `cancelled`, 進度流版本 `EVENT_STREAM_SCHEMA`
 
 ### v1.1.0
 

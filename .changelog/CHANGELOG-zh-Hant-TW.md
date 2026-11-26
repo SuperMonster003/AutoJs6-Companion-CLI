@@ -15,6 +15,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ar.md)
 
+## v1.2.0
+
+_2026/11/27_
+
+- `提示` 帶 `--events` 時密碼只能透過環境變數 `AUTOJS6_COMPANION_PASSWORD` 提供, 與 `--password` 同時使用為用法錯誤 (結束代碼 2)
+- `新增` `plugins` 命令列出官方外掛索引中的外掛: 短名稱 (即 `build --plugin` 使用的名稱), 最新正式版本與標題, 以及已退役的套件名稱與替代套件名稱; `--json` 還提供套件名稱, 說明, 所需 AutoJs6 版本, ABI 與安裝檔大小; 索引快取一小時, `--refresh` 重新讀取, 無法存取索引時使用快取
+- `新增` `deploy` 與 `build` 新增 `--events`, 以 JSON 行輸出進度與結果: 第一行為 `start`, 之後是依裝置 (serial) 區分的事件 (下載, 安裝, 寫入收件匣, 工作階段, 裝置結束), 最後一行為 `result` 或 `error`, 供 IDE 與其他程式顯示進度
+- `新增` `deploy` 與 `build` 可以安全取消: 按 Ctrl+C, 或帶 `--events` 時在標準輸入寫一行 `cancel`; 進行中的步驟做完, 其餘不再進行, 下載停止且不留檔案, `build` 在寫出之前取消則不寫出套件; 被取消時結束代碼為 32, 彙整中標為 cancelled; 已安裝的套件完整可用, 再部署一次即可補齊; 再按一次 Ctrl+C 立即結束 (結束代碼 130)
+- `新增` 函式庫介面: `listPlugins` (搭配 `renderPluginsText` / `renderPluginsJson`), `deploy` 與 `build` 的 `signal` 選項 (AbortSignal) 與 `CancelledError`, `removePartial`, 進度事件 `cancel` 與裝置狀態 `cancelled`, 進度串流版本 `EVENT_STREAM_SCHEMA`
+
 ## v1.1.0
 
 _2026/11/17_

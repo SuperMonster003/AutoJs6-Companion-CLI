@@ -5,6 +5,18 @@
   "changelog_label_improvement": "优化",
   "changelog_label_dependency": "依赖",
   "$data": {
+    "v1.2.0": {
+      "released_date": "2026/11/27",
+      "hint": [
+        "带 `--events` 时口令只能经环境变量 `AUTOJS6_COMPANION_PASSWORD` 提供, 与 `--password` 同用为用法错误 (退出码 2)"
+      ],
+      "feature": [
+        "`plugins` 命令列出官方插件索引中的插件: 短名称 (即 `build --plugin` 使用的名称), 最新正式版本与标题, 以及已退役的包名与替代包名; `--json` 还给出包名, 说明, 所需 AutoJs6 版本, ABI 与安装包大小; 索引缓存一小时, `--refresh` 重新读取, 无法访问索引时使用缓存",
+        "`deploy` 与 `build` 新增 `--events`, 以 JSON 行输出进度与结果: 首行为 `start`, 之后是按设备 (serial) 区分的事件 (下载, 安装, 写入收件箱, 任务阶段, 设备结束), 末行为 `result` 或 `error`, 供 IDE 与其他程序显示进度",
+        "`deploy` 与 `build` 可以安全取消: 按 Ctrl+C, 或带 `--events` 时在标准输入写一行 `cancel`; 进行中的步骤做完, 其余不再进行, 下载停止且不留文件, `build` 在写出之前取消则不写出包; 被取消时退出码为 32, 汇总中标为 cancelled; 已安装的包完整可用, 再部署一次即可补齐; 再按一次 Ctrl+C 立即结束 (退出码 130)",
+        "库接口: `listPlugins` (配合 `renderPluginsText` / `renderPluginsJson`), `deploy` 与 `build` 的 `signal` 选项 (AbortSignal) 与 `CancelledError`, `removePartial`, 进度事件 `cancel` 与设备状态 `cancelled`, 进度流版本 `EVENT_STREAM_SCHEMA`"
+      ]
+    },
     "v1.1.0": {
       "released_date": "2026/11/17",
       "hint": [

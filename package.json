@@ -1,6 +1,6 @@
 {
   "name": "autojs6-companion",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Command line tool and library for AutoJs6 companion packs (.aj6pack): inspect a pack, deploy it to devices over adb, build one from official plugins",
   "keywords": [
     "autojs6",

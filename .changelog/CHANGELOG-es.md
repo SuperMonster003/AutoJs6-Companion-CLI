@@ -15,6 +15,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/.changelog/CHANGELOG-ar.md)
 
+## v1.2.0
+
+_2026/11/27_
+
+- `Aviso` Con `--events`, la contraseña solo puede venir de la variable de entorno `AUTOJS6_COMPANION_PASSWORD`; usar `--password` junto con `--events` es un error de uso (código de salida 2)
+- `Función` El comando `plugins` lista los plugins del índice oficial: el nombre corto (el que acepta `build --plugin`), la última versión publicada y el título, además de los nombres de paquete retirados y los que los sustituyen; `--json` también da el nombre de paquete, la descripción, la versión de AutoJs6 necesaria, las ABI y el tamaño de los paquetes; el índice se guarda en caché una hora, `--refresh` lo vuelve a leer y, si no se puede acceder al índice, se usa la caché
+- `Función` `deploy` y `build` añaden `--events` para mostrar el progreso y el resultado como líneas JSON: primero una línea `start`, luego eventos distinguidos por dispositivo (serial) (descargas, instalaciones, escritura en la bandeja de entrada, fases de la tarea, fin de un dispositivo) y al final una línea `result` o `error`, para que los IDE y otros programas muestren el progreso
+- `Función` `deploy` y `build` se pueden cancelar con seguridad: pulsar Ctrl+C o, con `--events`, escribir una línea `cancel` en la entrada estándar; los pasos en curso terminan y los demás se omiten, una descarga se detiene sin dejar archivos, y `build` cancelado antes de escribir no escribe el paquete; una ejecución cancelada termina con el código 32 y el resumen la marca como cancelled; los paquetes ya instalados quedan completos y utilizables, y otro despliegue completa el resto; pulsar Ctrl+C una segunda vez detiene al instante (código de salida 130)
+- `Función` Interfaz de biblioteca: `listPlugins` (con `renderPluginsText` / `renderPluginsJson`), la opción `signal` (AbortSignal) de `deploy` y `build` con `CancelledError`, `removePartial`, el evento de progreso `cancel` y el estado de dispositivo `cancelled`, y la versión del flujo de progreso `EVENT_STREAM_SCHEMA`
+
 ## v1.1.0
 
 _2026/11/17_

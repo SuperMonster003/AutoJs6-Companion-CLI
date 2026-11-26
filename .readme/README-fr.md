@@ -17,7 +17,7 @@
 
 Outil en ligne de commande pour les packs compagnons (`.aj6pack`) d'[AutoJs6](https://github.com/SuperMonster003/AutoJs6) sur l'ordinateur. Un pack compagnon est un fichier unique exporté par AutoJs6: il contient une archive des paramètres, les paquets des plugins (ou seulement la liste des plugins), et en option le paquet d'AutoJs6 et des fichiers de scripts, afin de copier la configuration d'un appareil sur d'autres. Cet outil lit et vérifie les packs compagnons sur l'ordinateur (avec les mêmes règles qu'AutoJs6 lorsqu'il en lit un) et les déploie via adb sur un ou plusieurs appareils, sans aucune touche sur l'appareil. Il fabrique aussi des packs compagnons sur l'ordinateur à partir de plugins de l'index officiel, d'une archive de paramètres exportée sur un appareil, d'autorisations et de fichiers.
 
-Cette version fournit les commandes `inspect`, `deploy` et `build` et une bibliothèque pour d'autres programmes (lecture et vérification des packs, adb, index officiel des plugins, déploiement, fabrication, événements de progression). `deploy` nécessite AutoJs6 6.8.1 ou ultérieur sur l'appareil (cet outil peut l'installer); ses options `--plugin-settings` et `--no-plugin-settings` nécessitent un AutoJs6 capable de choisir les paramètres des plugins (à partir de la version publiée 6.8.1).
+Cette version fournit les commandes `inspect`, `deploy`, `build` et `plugins` et une bibliothèque pour d'autres programmes (lecture et vérification des packs, adb, index officiel des plugins, déploiement, fabrication, événements de progression et annulation). `deploy` nécessite AutoJs6 6.8.1 ou ultérieur sur l'appareil (cet outil peut l'installer); ses options `--plugin-settings` et `--no-plugin-settings` nécessitent un AutoJs6 capable de choisir les paramètres des plugins (à partir de la version publiée 6.8.1).
 
 ## Prérequis
 
@@ -25,7 +25,7 @@ Cette version fournit les commandes `inspect`, `deploy` et `build` et une biblio
 - `inspect` ne lit que des fichiers locaux et ne nécessite aucun appareil; `--index` nécessite l'accès à l'index officiel des plugins (GitHub ou les miroirs jsDelivr).
 - `deploy` nécessite des appareils sous Android 7.0 (API 24) ou ultérieur, avec le débogage USB activé et cet ordinateur autorisé; AutoJs6 doit être en version 6.8.1 ou ultérieure sur l'appareil, ou être installé depuis le pack ou `--host-apk`. Le téléchargement des plugins présents seulement dans la liste nécessite l'accès à l'index officiel des plugins.
 - La couche adb (`deploy` et la bibliothèque) nécessite Android platform-tools (`adb`): elle cherche dans l'ordre `--adb`, la variable d'environnement `AUTOJS6_COMPANION_ADB`, `platform-tools` sous `ANDROID_HOME` / `ANDROID_SDK_ROOT`, le PATH et les emplacements habituels du SDK.
-- `build` a besoin d'accéder à l'index officiel des plugins quand il en liste; une archive de paramètres s'exporte sur un appareil avec "Gérer les paramètres d'AutoJs6 > Exporter les paramètres".
+- `build` (quand il liste des plugins) et `plugins` ont besoin d'accéder à l'index officiel des plugins (`plugins` utilise l'index mis en cache localement quand l'index est injoignable); une archive de paramètres s'exporte sur un appareil avec "Gérer les paramètres d'AutoJs6 > Exporter les paramètres".
 
 ## Installation
 
@@ -44,8 +44,10 @@ autojs6-companion <command> [options]
   inspect <pack>          Résumer et vérifier un pack compagnon (.aj6pack)
   deploy <pack>           Déployer un pack compagnon sur des appareils via adb: AutoJs6, plugins, autorisations, paramètres et fichiers, sans toucher l'appareil
   build <pack>            Fabriquer un pack compagnon: plugins de l'index officiel, paramètres, autorisations, fichiers et AutoJs6
+  plugins                 Lister les plugins de l'index officiel (les noms que prend build --plugin)
 
-  --json                  Afficher le résultat en JSON (inspect, deploy et build)
+  --json                  Afficher le résultat en JSON (inspect, deploy, build et plugins)
+  --events                deploy / build: afficher la progression et le résultat en lignes JSON; le mot de passe vient alors d'AUTOJS6_COMPANION_PASSWORD, et une ligne cancel sur l'entrée standard annule comme Ctrl+C
   --index                 inspect: comparer avec l'index officiel des plugins (dernières versions, noms retirés)
   -s, --serial <serial>   deploy: l'appareil (à répéter pour plusieurs appareils, déployés en parallèle)
   --all                   deploy: tous les appareils connectés et prêts
@@ -72,6 +74,7 @@ autojs6-companion <command> [options]
   --files-dir <dir>       build: un dossier dont les fichiers vont dans le dossier de travail d'AutoJs6
   --name <name>           build: le nom du pack affiché sur l'appareil
   --force                 build: remplacer le pack s'il existe
+  --refresh               plugins: relire l'index officiel au lieu de la copie en cache (gardée au plus une heure)
   -h, --help              Afficher l'aide
   -v, --version           Afficher la version
 ```
@@ -86,8 +89,11 @@ autojs6-companion deploy backup.aj6pack --all --dry-run
 autojs6-companion deploy backup.aj6pack --serial emulator-5554 --serial R58M1234ABC --password
 autojs6-companion deploy backup.aj6pack --all --categories appearance,running --files overwrite --json
 autojs6-companion deploy backup.aj6pack --all --plugin-settings mcp.server,three.macaw.speech
+autojs6-companion deploy backup.aj6pack --all --events
 autojs6-companion build lab.aj6pack --plugin mcp.server --plugin pinyin4j@40 --abi arm64-v8a,x86_64 --settings settings.zip --permissions all_files_access,accessibility_service --files-dir scripts
 autojs6-companion build lab.aj6pack --plugins-file plugins.txt --manifest-only --settings backup.aj6pack --name "Lab phones"
+autojs6-companion plugins
+autojs6-companion plugins --json --refresh
 ```
 
 ## Ce que vérifie `inspect`
@@ -114,12 +120,12 @@ La sortie texte présente le résumé du pack, un tableau des plugins (nom du pa
 - Plusieurs appareils sont déployés en parallèle (`--serial` répété, ou `--all`); un appareil en échec n'affecte pas les autres.
 - Tout passe par adb. Mesuré sur des émulateurs Android 7 - 15 et sur des appareils Sony, MIUI 14 et HyperOS 2, aucune touche n'est nécessaire sur l'appareil; sous ColorOS 15, le système demande une confirmation pour chaque plugin absent de l'appareil, à valider en touchant "Installer" sur l'appareil (pas lors de la mise à jour d'AutoJs6). Ce qui ne peut se faire que sur l'appareil (certaines autorisations, la restriction d'installation USB de MIUI / HyperOS, etc.) est indiqué dans le résumé.
 - `--dry-run` lit seulement l'état des appareils et affiche le plan de chacun: rien n'est installé, accordé ni écrit.
-- Mot de passe: avec `--password`, il est saisi sans être affiché; on peut aussi définir au préalable la variable d'environnement `AUTOJS6_COMPANION_PASSWORD`. Sans mot de passe, les parties chiffrées qui en ont besoin ne sont pas importées et sont listées dans le résumé.
+- Mot de passe: avec `--password`, il est saisi sans être affiché; on peut aussi définir au préalable la variable d'environnement `AUTOJS6_COMPANION_PASSWORD` (avec `--events`, seule la variable d'environnement convient). Sans mot de passe, les parties chiffrées qui en ont besoin ne sont pas importées et sont listées dans le résumé.
 - Déployer à nouveau le même pack est sans risque: AutoJs6 et les plugins installés sont ignorés, les fichiers au contenu identique restent inchangés, les fichiers au contenu différent suivent `--files` ou la règle de fichiers du pack (les fichiers écrasés vont dans la corbeille d'AutoJs6). Les paramètres importés peuvent être annulés sur l'appareil avec "Annuler la dernière importation".
 - Si AutoJs6 sur l'appareil est antérieur à 6.8.1 (sans entrée sans surveillance), la version plus récente du pack ou de `--host-apk` est installée d'abord; sans l'une ni l'autre, l'appareil échoue avec une indication avant que rien n'y soit modifié (`--dry-run` le signale aussi).
 - `--plugin-settings` et `--no-plugin-settings` nécessitent une entrée sans surveillance d'AutoJs6 capable de choisir les paramètres des plugins (`info` liste la capacité `plugins`); sinon l'appareil échoue avant l'installation des plugins et l'octroi des autorisations, et l'option n'est jamais ignorée en silence. Les noms de plugins absents des paramètres du pack sont tout de même transmis à l'appareil; la ligne `settings` du résumé liste les paramètres de plugins non importés.
 
-Le tableau du résumé a les colonnes `DEVICE`, `ITEM`, `RESULT` et `DETAIL`; les éléments sont, dans l'ordre, `AutoJs6`, chaque plugin, `permissions`, `inbox`, `settings`, `files`, `task` et `device`. `--json` donne le même contenu (les champs `host`, `plugins`, `grants`, `inbox`, `task`, `result` et autres de chaque appareil) ainsi que `exitCode`, avec des noms de champs stables.
+Le tableau du résumé a les colonnes `DEVICE`, `ITEM`, `RESULT` et `DETAIL`; les éléments sont, dans l'ordre, `AutoJs6`, chaque plugin, `permissions`, `inbox`, `settings`, `files`, `task` et `device`. `--json` donne le même contenu (les champs `host`, `plugins`, `grants`, `inbox`, `task`, `result` et autres de chaque appareil) ainsi que `exitCode`, avec des noms de champs stables. Un appareil annulé a le résultat `cancelled`, et les éléments laissés de côté à cause d'une annulation sont `CANCELLED` (à partir de 1.2.0).
 
 ## Ce que fait `build`
 
@@ -133,6 +139,16 @@ Le tableau du résumé a les colonnes `DEVICE`, `ITEM`, `RESULT` et `DETAIL`; le
 - Un pack fabriqué se vérifie avec `inspect`, se déploie avec `deploy`, ou se copie sur un appareil pour l'ouvrir avec l'assistant des packs compagnons.
 
 Le tableau de résumé a les colonnes `ITEM`, `RESULT` et `DETAIL`: `AutoJs6` (`EMBEDDED` ou `NAMED`), chaque plugin (`EMBEDDED` ou `MANIFEST-ONLY`), `settings`, `permissions`, `files` et des remarques; la dernière ligne donne le chemin, la taille et le SHA-256 du pack. La progression va sur la sortie d'erreur standard. `--json` donne le même contenu et `exitCode`.
+
+## Ce que liste `plugins`
+
+La sortie texte est un tableau du nom court (`NAME`, celui que prend `build --plugin`), de la dernière version publiée (`VERSION`, avec le versionCode) et du titre (`TITLE`), suivi d'un tableau des noms de paquets retirés et de ceux qui les remplacent. Les plugins qui n'ont que des préversions ne sont pas listés. `--json` donne aussi le nom de paquet, la description, l'adresse de l'icône, le versionCode, la version d'AutoJs6 requise (`requiresHostVersion`), les ABI prises en charge et la taille de chaque paquet. L'index est mis en cache localement une heure et `--refresh` le relit; quand l'index est injoignable, le cache sert (même expiré), et sans cache le code de sortie est 20.
+
+## Flux de progression et annulation
+
+- `--events` fait afficher à `deploy` et `build` un objet JSON par ligne sur la sortie standard: d'abord une ligne dont le `type` est `start` (avec `schema`, la version, la commande et les numéros de série des appareils), puis un événement de progression par ligne (`device`, `download`, `install`, `inbox`, `task`, `cancel` et d'autres; ceux qui concernent un appareil portent `serial`), et enfin une ligne dont le `type` est `result` (avec le code de sortie et le même rapport que `--json`) ou `error` (avec le code de sortie et un message). Dans la série 1.x, le format des lignes ne fait que s'enrichir, sans changer; les champs sont décrits dans [l'interface de la bibliothèque](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md).
+- Avec `--events`, le mot de passe ne peut venir que de la variable d'environnement `AUTOJS6_COMPANION_PASSWORD` (l'entrée standard sert à annuler); `--password` avec `--events` est une erreur d'utilisation (code de sortie 2). Le flux de progression ne contient jamais de valeur de paramètre ni le mot de passe.
+- Annulation: appuyer sur Ctrl+C, ou avec `--events` écrire une ligne `cancel` sur l'entrée standard (la fin de l'entrée standard n'est pas une annulation). Les étapes en cours se terminent et les autres sont laissées de côté; un téléchargement s'arrête sans laisser de fichier; une tâche d'importation déjà commencée est attendue. Un `build` annulé avant de commencer l'écriture n'écrit pas le pack. Quand des éléments sont laissés de côté à cause d'une annulation, le code de sortie est 32 (30 reste valable quand un appareil a échoué). Un second Ctrl+C arrête immédiatement avec le code de sortie 130. Les paquets déjà installés sont complets et utilisables, et un nouveau déploiement complète le reste.
 
 ## Codes de sortie
 
@@ -170,15 +186,15 @@ Les codes de sortie sont stables et les scripts peuvent s'y fier. Les problèmes
 
 ## Utilisation comme bibliothèque
 
-Les programmes Node.js peuvent utiliser la même implémentation avec `import { ... } from 'autojs6-companion'` (les déclarations de types sont incluses). Les points d'entrée pour les applications sont `inspectPackFile`, `deploy` et `build`, avec `companionEnvironment` (recherche d'adb, client de l'index officiel, magasin local de paquets) et les événements de progression; voir [l'interface de la bibliothèque](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md). Dans la série 1.x, les exports, options, champs de rapport et événements existants ne font que s'enrichir, sans changer (versionnage sémantique). Les modules principaux:
+Les programmes Node.js peuvent utiliser la même implémentation avec `import { ... } from 'autojs6-companion'` (les déclarations de types sont incluses). Les points d'entrée pour les applications sont `inspectPackFile`, `deploy`, `build` et `listPlugins`, avec `companionEnvironment` (recherche d'adb, client de l'index officiel, magasin local de paquets) et les événements de progression; `deploy` et `build` peuvent être annulés avec `signal` (AbortSignal). Voir [l'interface de la bibliothèque](https://github.com/SuperMonster003/AutoJs6-Companion-CLI/blob/master/docs/library.md). Dans la série 1.x, les exports, options, champs de rapport et événements existants ne font que s'enrichir, sans changer (versionnage sémantique). Les modules principaux:
 
 - Lecture et vérification des packs: `inspectFile`, `inspectSource`, `extractEntry` (extrait une entrée avec ses vérifications), `writePack` (écrit un pack compagnon), `decodeManifest` / `encodeManifest`.
 - Signatures: `readApkSigners`, `checkApkSignature`.
 - adb: `Adb` (localise adb, liste les appareils, lit les informations de l'appareil, les paquets installés et leurs versions, installe et explique les échecs (y compris la restriction d'installation USB de MIUI / HyperOS), envoie des fichiers, `content call`).
-- Index officiel des plugins: `IndexClient` (manifestes de version et adresses des paquets par nom de paquet, versionCode et ABI, miroirs, cache local, dernières versions, noms retirés) et `downloadPackage` (reprise, vérification SHA-256).
+- Index officiel des plugins: `IndexClient` (manifestes de version et adresses des paquets par nom de paquet, versionCode et ABI, miroirs, cache local, dernières versions, noms retirés), `downloadPackage` (reprise, vérification SHA-256) et `removePartial` (supprime un téléchargement inachevé), ainsi que `listPlugins` (la liste de la commande `plugins`, avec `renderPluginsText` / `renderPluginsJson`).
 - Déploiement: `deploy` (le processus complet; adb, l'index et les rappels de progression peuvent être injectés), `EntryClient` (`info`, `apply`, `status` et `cancel` de l'entrée sans surveillance), `planHost` / `planPlugins`, `grantPlan`, `writeInbox`, `readApkInfo` (nom du paquet, version, version minimale d'Android et ABI natives d'après le manifeste APK), `renderDeployText` / `renderDeployJson`.
 - Fabrication: `build` (plugins, paramètres, autorisations, fichiers et AutoJs6; l'index et la progression peuvent être injectés), `parsePluginSpec` / `parsePluginList`, `readPermissions`, `readSettingsArchiveFacts`, `renderBuildText` / `renderBuildJson`.
-- Environnement et événements de progression: `companionEnvironment`, les types d'événements `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write` et `check` (chacun avec la ligne qu'affiche la ligne de commande, jamais une valeur de paramètre ni le mot de passe), `VERSION`.
+- Environnement, événements de progression et annulation: `companionEnvironment`, les types d'événements `device`, `download`, `install`, `inbox`, `task`, `resolve`, `write`, `check` et `cancel` (chacun avec la ligne qu'affiche la ligne de commande, jamais une valeur de paramètre ni le mot de passe), l'option `signal` et le `CancelledError` que lève un `build` annulé, la version du flux de progression `EVENT_STREAM_SCHEMA`, `VERSION`.
 
 ## Développement
 
@@ -192,7 +208,7 @@ npm run pack:check
 
 Les tests unitaires ne nécessitent ni appareil ni réseau: la couche adb est testée avec des sorties adb enregistrées (`test/fixtures/adb/`), le client de l'index avec un faux serveur local, et `deploy` avec un adb et des appareils simulés (`test/helpers/fake-adb.mjs`). `npm run test:online` télécharge un petit plugin depuis le véritable index officiel et vérifie son SHA-256 et sa signature officielle. `npm test` compile aussi `test/types/usage.ts` avec les déclarations de types de la bibliothèque et compare les noms exportés à une liste (`test/fixtures/api/`).
 
-Le test de bout en bout `npm run test:e2e -- --pack <pack> --host-apk <paquet d'AutoJs6> [--api 24,35] [--password-file <fichier>]` crée un émulateur temporaire par niveau d'API, déploie sur tous à la fois, vérifie via adb AutoJs6, les plugins, les paramètres, les fichiers, l'autorisation de stockage, la boîte de réception vide et l'absence de boîte de dialogue sur l'appareil, déploie une seconde fois pour vérifier que chaque élément est ignoré ou inchangé, puis supprime les émulateurs; le rapport va dans `docs/evidence/`. Il nécessite le SDK Android (emulator, avdmanager et les system images) et ne s'exécute que sur une machine de développement; la CI n'exécute que son autocontrôle (`--self-check`). Avec `--plugin-settings <noms>` ou `--no-plugin-settings`, les deux déploiements passent l'option et les paramètres de plugins importés sont vérifiés.
+Le test de bout en bout `npm run test:e2e -- --pack <pack> --host-apk <paquet d'AutoJs6> [--api 24,35] [--password-file <fichier>]` crée un émulateur temporaire par niveau d'API, déploie sur tous à la fois, vérifie via adb AutoJs6, les plugins, les paramètres, les fichiers, l'autorisation de stockage, la boîte de réception vide et l'absence de boîte de dialogue sur l'appareil, déploie une seconde fois pour vérifier que chaque élément est ignoré ou inchangé, puis supprime les émulateurs; le rapport va dans `docs/evidence/`. Il nécessite le SDK Android (emulator, avdmanager et les system images) et ne s'exécute que sur une machine de développement; la CI n'exécute que son autocontrôle (`--self-check`). Avec `--plugin-settings <noms>` ou `--no-plugin-settings`, les deux déploiements passent l'option et les paramètres de plugins importés sont vérifiés. Avec `--serial <numéro de série>` (répétable), il ne crée pas d'émulateur et utilise des émulateurs démarrés au préalable qui n'ont ni AutoJs6 ni les plugins du pack, et les laisse tourner à la fin; `--events` fait afficher le flux de progression aux deux déploiements et le vérifie (distingué par appareil, toutes les phases présentes, la dernière ligne conforme aux appareils); `--cancel` annule d'abord un déploiement par l'entrée standard quand le premier plugin commence à s'installer, vérifie le code de sortie 32, les paquets installés et la boîte de réception vide, puis déploie de nouveau pour compléter le reste.
 
 `test/fixtures/samples/` contient des copies des packs d'exemple de `tools/companion/samples/` du dépôt AutoJs6, avec les résultats du `pack_inspect.py` d'AutoJs6 pour ces packs; les tests exigent que cet outil parvienne aux mêmes résultats. Lorsque les exemples changent, exécutez `npm run samples:sync` avec le dépôt AutoJs6 placé à côté de celui-ci pour les recopier; `npm run samples:check` vérifie seulement que les deux concordent.
 
@@ -211,6 +227,16 @@ python -m unittest discover -s .python/tests
 Les mêmes commandes sont disponibles via `npm run docs:generate`, `npm run docs:check` et `npm run docs:test`. La CI vérifie les fichiers de langue, les clés et longueurs des listes, les dates et versions, la ponctuation ASCII, les variables non remplacées et les fichiers générés manquants, périmés ou orphelins sur Ubuntu et Windows. Chaque langue produit `.readme/README-<code>.md` et `.changelog/CHANGELOG-<code>.md`. Le `README.md` racine reprend le chinois simplifié; les README et journaux localisés restent dans leurs répertoires respectifs. Le paquet npm inclut tous les documents générés.
 
 ## Journal des modifications
+
+### v1.2.0
+
+_2026/11/27_
+
+- `Note` Avec `--events`, le mot de passe ne peut venir que de la variable d'environnement `AUTOJS6_COMPANION_PASSWORD`; `--password` avec `--events` est une erreur d'utilisation (code de sortie 2)
+- `Fonctionnalité` La commande `plugins` liste les plugins de l'index officiel: le nom court (celui que prend `build --plugin`), la dernière version publiée et le titre, ainsi que les noms de paquets retirés et ceux qui les remplacent; `--json` donne aussi le nom de paquet, la description, la version d'AutoJs6 requise, les ABI et la taille des paquets; l'index est mis en cache une heure, `--refresh` le relit, et le cache sert quand l'index est injoignable
+- `Fonctionnalité` `deploy` et `build` ajoutent `--events` pour afficher la progression et le résultat en lignes JSON: d'abord une ligne `start`, puis des événements distingués par appareil (serial) (téléchargements, installations, écriture dans la boîte de réception, phases de la tâche, fin d'un appareil), et enfin une ligne `result` ou `error`, pour que les IDE et d'autres programmes affichent la progression
+- `Fonctionnalité` `deploy` et `build` peuvent être annulés sans risque: appuyer sur Ctrl+C, ou avec `--events` écrire une ligne `cancel` sur l'entrée standard; les étapes en cours se terminent et les autres sont laissées de côté, un téléchargement s'arrête sans laisser de fichier, et `build` annulé avant l'écriture n'écrit pas le pack; une exécution annulée se termine avec le code 32 et le résumé l'indique cancelled; les paquets déjà installés sont complets et utilisables, et un nouveau déploiement complète le reste; un second Ctrl+C arrête immédiatement (code de sortie 130)
+- `Fonctionnalité` Interface de bibliothèque: `listPlugins` (avec `renderPluginsText` / `renderPluginsJson`), l'option `signal` (AbortSignal) de `deploy` et `build` avec `CancelledError`, `removePartial`, l'événement de progression `cancel` et l'état d'appareil `cancelled`, et la version du flux de progression `EVENT_STREAM_SCHEMA`
 
 ### v1.1.0
 
