@@ -112,7 +112,7 @@ node dist/cli.js inspect lab.aj6pack
 
 ## 1. 发布点
 
-- 本仓库提交 `<发布点>` (`master`): 含 1.2.0 的全部代码, 文档, 版本号与 changelog. 其后只有在本节填写这一 hash 的提交, 只改本检查单 (不在 npm 包内), 所以在其后的 `HEAD` 发布, 包内容相同.
+- 本仓库提交 `edd33e8` (`master`): 含 1.2.0 的全部代码, 文档, 版本号与 changelog. 其后只有在本节填写这一 hash 的提交, 只改本检查单 (不在 npm 包内), 所以在其后的 `HEAD` 发布, 包内容相同.
 - `npm pack` 的包名: `autojs6-companion-1.2.0.tgz`.
 
 ## 2. 前置条件
