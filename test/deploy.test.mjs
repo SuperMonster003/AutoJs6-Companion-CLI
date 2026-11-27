@@ -579,10 +579,13 @@ test('--offline notes the official index only when a plugin needed it', async ()
     assert.equal(r2.code, EXIT.DEPLOY_INCOMPLETE, r2.stdout + r2.stderr);
     assert.ok(JSON.parse(r2.stdout).devices[0].notes.includes('official index not used (--offline)'));
     // P11.4: the text summary and stderr the same way; the rest of the text output does not depend on the note.
-    const t = await runCli(['deploy', pack, '--offline'], [fakeDevice('emulator-5554', { packages: all })], { env: {} });
+    // Both summaries include elapsed time. Advance the test clock one millisecond per read.
+    let tick = 0;
+    const textOptions = { io: { now: () => ++tick } };
+    const t = await runCli(['deploy', pack, '--offline'], [fakeDevice('emulator-5554', { packages: all })], textOptions);
     assert.equal(t.code, EXIT.OK, t.stdout + t.stderr);
     assert.ok(!(t.stdout + t.stderr).includes('--offline'), t.stdout + t.stderr);
-    const plain = await runCli(['deploy', pack], [fakeDevice('emulator-5554', { packages: all })], { env: {} });
+    const plain = await runCli(['deploy', pack], [fakeDevice('emulator-5554', { packages: all })], textOptions);
     assert.equal(t.stdout, plain.stdout);
     const t2 = await runCli(['deploy', pack, '--offline'], [fakeDevice('emulator-5554')], { env: {} });
     assert.equal(t2.code, EXIT.DEPLOY_INCOMPLETE);
