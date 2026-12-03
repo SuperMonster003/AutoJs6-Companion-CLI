@@ -169,7 +169,7 @@ The text output is a table of the short name (`NAME`, the name `build --plugin` 
 | `30` | `deploy`: at least one device failed (its deployment stopped at the step that went wrong) |
 | `31` | `deploy`: no device failed, but items were not done (e.g. a plugin does not suit the device, a permission could not be granted, a file conflict) |
 | `32` | `deploy` / `build` was cancelled (Ctrl+C, or `cancel` on the standard input with `--events`) and items were left out because of it |
-| `70` | Internal error (a bug: please report it) |
+| `70` | Internal error (a bug) |
 
 The exit statuses are stable and scripts can rely on them. Problems `deploy` meets before deploying use 1 - 15 (1 when the pack has problems or `--host-apk` is not AutoJs6 with the official signature); once deploying has started, the status is 30 when a device failed, else 31 when items were not done; the reasons of each device are in the summary table and `--json`. 20 is used by `inspect --index` and 21 by the downloads of the library; index and download problems during a deployment count for the plugin concerned. In `build`, index and download problems use 20 and 21; a plugin missing from the index or a package without the official signature gives 1. A cancelled `deploy` or `build` (Ctrl+C, or a line `cancel` on the standard input with `--events`) gives 32 when items were left out because of it; 30 still wins when a device failed, and when the cancel came after everything was done the status is the usual one. A second Ctrl+C ends at once with 130 (the convention of shells, not in the table).
 
@@ -183,6 +183,11 @@ The exit statuses are stable and scripts can rely on them. Problems `deploy` mee
 - AutoJs6 and plugins are never downgraded, and an app of the same name installed with another signature is never replaced.
 - The password never appears in command line arguments, output, logs or evidence: it reaches AutoJs6 through the standard input of `content write`, or through a temporary file only the current user can read and `adb push`; the local temporary file is zeroed and deleted after use, and the password file on the device is deleted when the task ends.
 - `build` packs only plugins of the official plugin index, checks the official signature and the manifest (package name, versionCode) of each download, and takes only an AutoJs6 with the official signature for `--host-apk`; its output has package names, versions, sizes and counts only.
+
+## Known issues
+
+- Right after AutoJs6 is installed or upgraded: the tool calls the unattended entry of AutoJs6 as soon as it is installed. On a busy device (for example a heavily loaded emulator) the first cold start of AutoJs6 may not publish the entry in time, and the device fails with `has no unattended entry` (exit status 30); the hint about `--host-apk` does not apply then. AutoJs6 is already installed: wait until it has started (for example open AutoJs6 once on the device, or wait about half a minute) and deploy again to finish; the installed AutoJs6 and plugins are skipped.
+- `--offline`: when GitHub and jsDelivr cannot be reached, `deploy` still tries to read the official index if the pack has manifest-only plugins or embedded plugins without the device's ABI, and waits up to 30 seconds for each address when the connection times out; after that these plugins are not installed and the other items are deployed as usual (exit status 31). When you know the index cannot be reached, `--offline` skips this wait with the same result for the plugins; to deploy every plugin without a network, use `build` to make a pack whose embedded packages include the device's ABI (without `--manifest-only`).
 
 ## Use as a library
 

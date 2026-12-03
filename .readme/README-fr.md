@@ -169,7 +169,7 @@ La sortie texte est un tableau du nom court (`NAME`, celui que prend `build --pl
 | `30` | `deploy`: au moins un appareil a échoué (son déploiement s'est arrêté à l'étape en erreur) |
 | `31` | `deploy`: aucun appareil n'a échoué, mais des éléments n'ont pas été faits (par exemple un plugin inadapté à l'appareil, une autorisation non accordée, un conflit de fichier) |
 | `32` | `deploy` / `build` a été annulé (Ctrl+C, ou `cancel` sur l'entrée standard avec `--events`) et des éléments n'ont pas été faits pour cette raison |
-| `70` | Erreur interne (un bogue: merci de le signaler) |
+| `70` | Erreur interne (un bogue) |
 
 Les codes de sortie sont stables et les scripts peuvent s'y fier. Les problèmes que `deploy` rencontre avant de déployer utilisent 1 à 15 (1 si le pack présente des problèmes ou si `--host-apk` n'est pas AutoJs6 avec la signature officielle); une fois le déploiement commencé, le code est 30 si un appareil a échoué, sinon 31 si des éléments n'ont pas été faits; les raisons de chaque appareil figurent dans le tableau du résumé et dans `--json`. Le code 20 sert à `inspect --index` et 21 aux téléchargements de la bibliothèque; les problèmes d'index et de téléchargement pendant un déploiement comptent pour le plugin concerné. Dans `build`, les problèmes d'index et de téléchargement utilisent 20 et 21; un plugin absent de l'index ou un paquet sans la signature officielle donne 1. Un `deploy` ou un `build` annulé (Ctrl+C, ou une ligne `cancel` sur l'entrée standard avec `--events`) donne 32 si des éléments n'ont pas été faits pour cette raison; 30 reste prioritaire si un appareil a échoué, et si l'annulation arrive une fois tout terminé, le code est le code habituel. Un second Ctrl+C arrête aussitôt avec 130 (convention des shells, absente du tableau).
 
@@ -183,6 +183,11 @@ Les codes de sortie sont stables et les scripts peuvent s'y fier. Les problèmes
 - AutoJs6 et les plugins ne sont jamais rétrogradés, et une application du même nom installée avec une autre signature n'est jamais remplacée.
 - Le mot de passe n'apparaît jamais dans les arguments de la ligne de commande, la sortie, les journaux ni les preuves: il parvient à AutoJs6 par l'entrée standard de `content write`, ou par un fichier temporaire lisible seulement par l'utilisateur courant et `adb push`; le fichier temporaire local est mis à zéro et supprimé après usage, et le fichier du mot de passe sur l'appareil est supprimé à la fin de la tâche.
 - `build` n'inclut que des plugins de l'index officiel, vérifie la signature officielle et le manifeste (nom de paquet, versionCode) de chaque téléchargement, et n'accepte qu'un AutoJs6 à la signature officielle pour `--host-apk`; sa sortie ne contient que des noms de paquets, des versions, des tailles et des nombres.
+
+## Problèmes connus
+
+- Juste après l'installation ou la mise à jour d'AutoJs6: l'outil appelle l'entrée sans surveillance d'AutoJs6 dès qu'il est installé. Sur un appareil chargé (par exemple un émulateur très sollicité), le premier démarrage à froid d'AutoJs6 peut ne pas publier l'entrée à temps, et l'appareil échoue avec `has no unattended entry` (code de sortie 30); l'indication sur `--host-apk` ne s'applique pas alors. AutoJs6 est déjà installé: attendez qu'il ait démarré (par exemple en ouvrant AutoJs6 une fois sur l'appareil, ou en attendant environ une demi-minute) puis déployez à nouveau pour terminer; AutoJs6 et les plugins installés sont ignorés.
+- `--offline`: quand GitHub et jsDelivr sont injoignables, `deploy` essaie quand même de lire l'index officiel si le pack contient des plugins présents seulement dans la liste ou des plugins inclus sans l'ABI de l'appareil, et attend jusqu'à 30 secondes par adresse lorsque la connexion expire; ces plugins ne sont alors pas installés et les autres éléments sont déployés normalement (code de sortie 31). Si vous savez que l'index est injoignable, `--offline` évite cette attente avec le même résultat pour les plugins; pour déployer tous les plugins sans réseau, utilisez `build` pour fabriquer un pack dont les paquets inclus couvrent l'ABI de l'appareil (sans `--manifest-only`).
 
 ## Utilisation comme bibliothèque
 

@@ -272,7 +272,7 @@ def build_artifacts(root: Path) -> dict[Path, str]:
     for code, content in languages.items():
         values = dict(content)
         values["placeholder_ul_languages_all_supported"] = language_list(code, languages, ".readme", "README")
-        for key in ("requirements", "inspect_checks", "deploy_notes", "build_notes", "security_points", "library_modules", "events_points"):
+        for key in ("requirements", "inspect_checks", "deploy_notes", "build_notes", "security_points", "known_issues", "library_modules", "events_points"):
             values[f"placeholder_{key}"] = bullet_list(content[key])
         values["placeholder_deploy_steps"] = numbered_list(content["deploy_steps"])
         values["placeholder_build_steps"] = numbered_list(content["build_steps"])

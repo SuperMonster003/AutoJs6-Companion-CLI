@@ -90,6 +90,10 @@ npm install -g {{ package_name }}
 
 {{ placeholder_security_points }}
 
+## {{ h2_known_issues }}
+
+{{ placeholder_known_issues }}
+
 ## {{ h2_library }}
 
 {{ p_library }}
